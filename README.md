@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="#tinh-nang">Tính năng</a> ·
+  <a href="#giao-dien">Giao diện</a> ·
   <a href="#kien-truc">Kiến trúc</a> ·
   <a href="#chay-du-an">Chạy dự án</a> ·
   <a href="#google">Thiết lập Google</a> ·
@@ -38,6 +39,19 @@
 | 🌌 | **Giao diện Việt và Anh** | Đổi ngôn ngữ trong app. Nền xanh đen và họa tiết quỹ đạo được dùng xuyên suốt các màn. |
 
 > Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Lưu checklist và bắt đầu phiên tập trung mới cần kết nối backend.
+
+---
+
+<a id="giao-dien"></a>
+
+## 🎨 Giao diện Orbit
+
+Ảnh chụp trên Android bằng tiếng Việt, với cùng một việc mẫu trong ba màn chính.
+
+| Hôm nay | Chia bước | Tập trung |
+| :---: | :---: | :---: |
+| <a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" width="220" alt="Màn Hôm nay hiển thị bước đang làm và nút Tiếp tục" /></a> | <a href="docs/screenshots/breakdown.png"><img src="docs/screenshots/breakdown.png" width="220" alt="Màn Chia bước hiển thị bước đầu tiên và danh sách bước có thể chỉnh sửa" /></a> | <a href="docs/screenshots/focus.png"><img src="docs/screenshots/focus.png" width="220" alt="Màn Tập trung hiển thị bước hiện tại, đồng hồ và checklist" /></a> |
+| Xem bước đang dở và quay lại bằng **Tiếp tục**. | Chọn hoặc sửa gợi ý trước khi bắt đầu. | Theo dõi thời gian và đánh dấu từng bước đã xong. |
 
 ---
 
