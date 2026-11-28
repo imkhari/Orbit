@@ -1,17 +1,82 @@
-# Orbit
+# 🌌 Orbit — Intelligent Task Orchestrator for ADHD Minds
 
-Orbit là ứng dụng quản lý việc cá nhân dành cho người dùng ADHD. Luồng chính đi từ ghi nhanh một việc đến chọn bước vừa sức, bắt đầu tập trung và quay lại đúng bước sau khi mở app lần nữa.
+<p align="center">
+  <strong>Ứng dụng quản lý việc cá nhân giúp người dùng ADHD tìm và bắt đầu bước tiếp theo.</strong>
+</p>
 
-## Tính năng hiện tại
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-MVP-38BDF8?style=for-the-badge" alt="Trạng thái MVP" />
+  <img src="https://img.shields.io/badge/Mobile-React%20Native%20%7C%20Expo-61DAFB?style=for-the-badge&amp;logo=react&amp;logoColor=black" alt="React Native và Expo" />
+  <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203-6DB33F?style=for-the-badge&amp;logo=springboot&amp;logoColor=white" alt="Spring Boot 3" />
+  <img src="https://img.shields.io/badge/Local%20DB-SQLite-3B82F6?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite cục bộ" />
+  <img src="https://img.shields.io/badge/AI-Gemini-8AB4F8?style=for-the-badge&amp;logo=googlegemini&amp;logoColor=white" alt="Google Gemini" />
+</p>
 
-- **Hôm nay và Bảng** giúp ghi nhiều việc, tìm lại việc đang chờ và tiếp tục việc dang dở. Orbit có thể gợi ý một việc theo mức năng lượng và thời gian người dùng chọn.
-- **Chia việc thành bước nhỏ** bằng Gemini. Người dùng xem trước, chỉnh sửa và bỏ chọn từng bước trước khi lưu. Khi Gemini không khả dụng, Orbit đưa ra gợi ý dự phòng.
-- **Tập trung vào một việc** với checklist và đồng hồ. Orbit giữ bước đang làm và trạng thái đồng hồ qua các lần mở lại app.
-- **Ghi việc ngoại tuyến** và đồng bộ lại khi có mạng. Lưu checklist và bắt đầu một phiên tập trung mới cần kết nối backend.
-- **Tài khoản riêng** với đăng ký và đăng nhập bằng email. Đăng nhập Google và đồng bộ ngày hẹn hai chiều qua lịch riêng **Orbit Tasks** hoạt động sau khi thiết lập OAuth.
-- **Giao diện tiếng Việt và tiếng Anh** với nền xanh đen và họa tiết quỹ đạo xuyên suốt. Ngày hẹn có bộ chọn ngày giờ của thiết bị.
+<p align="center">
+  <a href="#tinh-nang">Tính năng</a> ·
+  <a href="#kien-truc">Kiến trúc</a> ·
+  <a href="#chay-du-an">Chạy dự án</a> ·
+  <a href="#google">Thiết lập Google</a> ·
+  <a href="#tai-lieu">Tài liệu</a>
+</p>
 
-## Chạy trên máy ảo Android
+---
+
+<a id="tinh-nang"></a>
+
+## 📌 Tổng quan sản phẩm
+
+**Orbit** là ứng dụng quản lý việc cá nhân dành cho người dùng ADHD. Màn **Hôm nay** đưa hành động tiếp theo lên trước để người dùng có thể ghi việc, chọn một bước vừa sức hoặc tiếp tục việc đang dở.
+
+| | Tính năng | Trải nghiệm |
+| --- | --- | --- |
+| ⚡ | **Ghi nhanh** | Nhập tên việc trên **Hôm nay** hoặc **Bảng**. Việc ghi ngoại tuyến được lưu trên thiết bị và đồng bộ khi có mạng. |
+| 🧩 | **Chia bước với Gemini** | Xem trước, chỉnh sửa và bỏ chọn từng bước trước khi lưu. Orbit đưa ra gợi ý dự phòng nếu Gemini không khả dụng. |
+| 🧭 | **Gợi ý theo năng lượng** | Chọn mức năng lượng và thời gian hiện có để tìm một việc vừa sức. |
+| 🎯 | **Tập trung vào một việc** | Một việc **Đang làm** tại một thời điểm. Checklist và đồng hồ giúp quay lại đúng bước sau khi mở app. |
+| 📅 | **Ngày hẹn và Google Calendar** | Chọn ngày giờ trong app. Sau khi thiết lập OAuth, Orbit đồng bộ ngày hẹn hai chiều với lịch riêng **Orbit Tasks**. |
+| 🌌 | **Giao diện Việt và Anh** | Đổi ngôn ngữ trong app. Nền xanh đen và họa tiết quỹ đạo được dùng xuyên suốt các màn. |
+
+> Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Lưu checklist và bắt đầu phiên tập trung mới cần kết nối backend.
+
+---
+
+<a id="kien-truc"></a>
+
+## 🏛️ Kiến trúc hệ thống
+
+```mermaid
+flowchart LR
+    subgraph Mobile["Mobile · React Native + Expo"]
+        UI["Hôm nay · Bảng · Tập trung"] <--> State["Zustand"]
+        State <--> Cache["AsyncStorage · Việc và phiên tập trung"]
+        State <--> Session["SecureStore · Phiên đăng nhập"]
+    end
+
+    subgraph Server["Backend · Spring Boot 3"]
+        API["REST API · Spring Security + JWT"] --> Services["Service layer"]
+        Services --> JPA["Spring Data JPA"]
+        JPA --> DB[("SQLite cục bộ / PostgreSQL")]
+    end
+
+    State <-->|REST + JWT| API
+    Services --> Gemini["Gemini · Chia bước"]
+    Services <--> Google["Google OAuth + Calendar API"]
+```
+
+### 🛠️ Công nghệ
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| Mobile | React Native, Expo, TypeScript, Zustand |
+| Backend | Java 17+, Spring Boot 3, Spring Data JPA |
+| Xác thực | Spring Security, JWT và Google OAuth |
+| Dữ liệu | SQLite cho profile cục bộ. PostgreSQL qua cấu hình riêng. |
+| Tích hợp | Gemini GenerateContent API và Google Calendar API |
+
+<a id="chay-du-an"></a>
+
+## 🚀 Chạy trên máy ảo Android
 
 Chuẩn bị JDK 17 trở lên, Node.js, npm, Android SDK và một máy ảo Android có Expo Go. Chạy các lệnh dưới đây từ thư mục gốc của repo, mỗi nhóm trong một cửa sổ Terminal riêng.
 
@@ -49,20 +114,9 @@ npm run start -- --go --localhost --android
 (cd mobile && npx expo export --platform android)
 ```
 
-## Mã nguồn và tài liệu
+<a id="google"></a>
 
-| Thành phần | Nội dung |
-| --- | --- |
-| [`mobile/`](mobile/) | React Native, Expo và TypeScript. Zustand quản lý trạng thái, AsyncStorage lưu bộ nhớ đệm việc, SecureStore lưu phiên đăng nhập trên thiết bị. |
-| [`backend/`](backend/) | Spring Boot 3, Spring Security, JWT và Spring Data JPA. SQLite dùng cho profile chạy cục bộ, PostgreSQL có cấu hình riêng. Backend gọi Gemini và Google Calendar. |
-| [`docs/`](docs/) | Tài liệu yêu cầu, thiết kế, kiến trúc và nhật ký phát triển. |
-
-- [Tóm tắt đề tài](docs/prd/01_PROJECT_BRIEF.md), [yêu cầu sản phẩm](docs/prd/02_PRD.md) và [tiêu chí nghiệm thu](docs/prd/03_USER_STORIES_AC.md)
-- [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md), [tổng quan mã nguồn](docs/codebase-summary.md) và [quy chuẩn mã](docs/code-standards.md)
-- [Luồng thao tác](docs/design/01_USER_FLOWS.md), [wireframe](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md) và [đánh giá trợ năng](docs/design/03_AI_DESIGN_REVIEW.md)
-- [Quy tắc làm việc trong repo](AGENTS.md). Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
-
-## Đăng nhập Google và đồng bộ Google Calendar
+## 📅 Đăng nhập Google và đồng bộ Google Calendar
 
 Tạo OAuth client loại **Web application** trong Google Cloud và bật **Google Calendar API**.
 Trong cấu hình OAuth, đăng ký URI chuyển hướng trỏ đến `/api/v1/google/callback`
@@ -99,3 +153,28 @@ Khi ngắt kết nối, Orbit dừng đồng bộ và giữ các sự kiện hi�
 
 - [Cấu hình OAuth cho máy chủ](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [Quyền truy cập Google Calendar](https://developers.google.com/workspace/calendar/api/auth)
+
+---
+
+<a id="tai-lieu"></a>
+
+## 📚 Mã nguồn và tài liệu
+
+```text
+Orbit/
+├── mobile/           # Màn hình, thành phần giao diện và trạng thái ứng dụng
+│   ├── src/ui/       # Màu, ngôn ngữ và họa tiết quỹ đạo
+│   └── assets/       # Icon ứng dụng và splash
+├── backend/          # REST API, tài khoản, công việc và tích hợp Google
+├── docs/             # Yêu cầu, thiết kế, kiến trúc và nhật ký phát triển
+└── AGENTS.md         # Quy tắc làm việc trong repo
+```
+
+| Nhóm | Tài liệu |
+| --- | --- |
+| Sản phẩm | [Đề tài ban đầu](docs/prd/01_PROJECT_BRIEF.md) · [PRD](docs/prd/02_PRD.md) · [Tiêu chí nghiệm thu](docs/prd/03_USER_STORIES_AC.md) |
+| Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
+| Thiết kế | [Luồng thao tác](docs/design/01_USER_FLOWS.md) · [Wireframe](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md) · [Đánh giá trợ năng](docs/design/03_AI_DESIGN_REVIEW.md) |
+| Đóng góp | [Quy tắc làm việc](AGENTS.md) · [Nhật ký phát triển](docs/) |
+
+Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
