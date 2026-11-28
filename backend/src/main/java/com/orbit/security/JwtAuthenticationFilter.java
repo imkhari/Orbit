@@ -76,6 +76,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return anonymousDemo
                 && LOOPBACK.contains(request.getRemoteAddr())
                 && request.getRequestURI().startsWith("/api/v1/")
+                && !request.getRequestURI().startsWith("/api/v1/google/")
                 && !PUBLIC_PATHS.contains(request.getRequestURI())
                 && request.getHeader("Authorization") == null
                 && request.getHeader("Origin") == null

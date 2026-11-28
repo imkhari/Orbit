@@ -28,6 +28,7 @@ public class DatabaseIndexInitializer implements ApplicationRunner {
                 PRIMARY KEY (owner_id, capture_key)
             )
             """);
+        jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_subject ON users (google_subject)");
         try {
             jdbcTemplate.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_single_active_doing " +

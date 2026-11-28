@@ -30,6 +30,8 @@ public class User {
 
     private String avatarUrl;
 
+    private String googleSubject;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

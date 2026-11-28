@@ -20,7 +20,22 @@ export interface TaskDetailModalProps {
   onStartFocus: (id: string, step?: Subtask) => Promise<boolean>;
 }
 
-type Draft = Pick<Task, 'title' | 'description' | 'energyRequired' | 'urgency'>;
+type Draft = Pick<Task, 'title' | 'description' | 'energyRequired' | 'urgency'> & { deadlineText: string; originalDeadlineText: string };
+
+function formatDeadline(value?: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function parseDeadline(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(value.replace(' ', 'T') + ':00');
+  if (!Number.isFinite(date.getTime())) return null;
+  const iso = date.toISOString();
+  return formatDeadline(iso) === value ? iso : null;
+}
 const urgencyLevels: UrgencyLevel[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTask, onDeleteTask,
@@ -76,14 +91,20 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
       const title = draft.title.trim();
       const description = draft.description?.trim() ?? '';
       const saved = await onUpdateTask(task.id, {
-        ...draft, title: title === task.title ? undefined : title,
+        energyRequired: draft.energyRequired,
+        urgency: draft.urgency,
+        deadline: deadlineText === draft.originalDeadlineText ? undefined : deadline,
+        title: title === task.title ? undefined : title,
         description: description === (task.description ?? '') ? undefined : description,
       });
       if (saved) setDraft(null);
       else setFailure(true);
     });
   };
-  const validDraft = !!draft && (draft.title.trim() === task.title || draft.title.trim().length >= 2);
+  const deadlineText = draft?.deadlineText.trim() ?? '';
+  const deadline = parseDeadline(deadlineText);
+  const invalidDeadline = !!deadlineText && !deadline;
+  const validDraft = !!draft && !invalidDeadline && (draft.title.trim() === task.title || draft.title.trim().length >= 2);
   const minutes = Number(stepMinutes);
   const validStep = !!stepTitle.trim() && Number.isInteger(minutes) && minutes >= 1 && minutes <= 20;
   const saveStep = () => {
@@ -99,7 +120,9 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
     });
   };
   const openEditor = () => {
-    setDraft({ title: task.title, description: task.description, energyRequired: task.energyRequired, urgency: task.urgency });
+    const deadlineText = formatDeadline(task.deadline);
+    setDraft({ title: task.title, description: task.description, energyRequired: task.energyRequired,
+      urgency: task.urgency, deadlineText, originalDeadlineText: deadlineText });
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const status = done ? t('Đã xong') : active ? t('Đang làm') : t('Chờ làm');
@@ -146,7 +169,15 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                   {urgencyLevels.map((urgency) => <Option key={urgency} label={urgencyNames[urgency]}
                     selected={draft.urgency === urgency} onPress={() => setDraft({ ...draft, urgency })} />)}
                 </View>
-                {!validDraft && <Text style={styles.warning}>{t('Tên việc cần ít nhất 2 ký tự.', 'Use at least 2 characters for the task name.')}</Text>}
+                <Text style={styles.label}>{t('Ngày hẹn', 'Deadline')}</Text>
+                <TextInput style={styles.input} value={draft.deadlineText} onChangeText={(deadlineText) => setDraft({ ...draft, deadlineText })}
+                  accessibilityLabel={t('Ngày hẹn theo giờ trên máy', 'Deadline in local time')} editable={!busy}
+                  placeholder="YYYY-MM-DD HH:mm" placeholderTextColor={colors.muted} autoCorrect={false} maxLength={16} />
+                {invalidDeadline && <Text style={styles.warning}>{t('Nhập ngày giờ hợp lệ, ví dụ 2026-12-04 14:30.',
+                  'Enter a valid date and time, for example 2026-12-04 14:30.')}</Text>}
+                {draft.deadlineText !== '' && <ActionButton variant="quiet" label={t('Bỏ ngày hẹn', 'Clear deadline')}
+                  disabled={busy} onPress={() => setDraft({ ...draft, deadlineText: '' })} />}
+                {!invalidDeadline && !validDraft && <Text style={styles.warning}>{t('Tên việc cần ít nhất 2 ký tự.', 'Use at least 2 characters for the task name.')}</Text>}
                 <ActionButton label={t('Lưu')} disabled={busy || !validDraft} onPress={saveDraft} />
                 <ActionButton label={t('Hủy')} variant="quiet" disabled={busy} onPress={back} />
               </View>
@@ -154,6 +185,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
               <>
                 <Text style={[styles.label, done && styles.success]}>{status}</Text>
                 <Text style={styles.heading} accessibilityRole="header">{task.title}</Text>
+                {!!task.deadline && <Text style={styles.muted}>{t('Ngày hẹn', 'Deadline')} · {new Date(task.deadline).toLocaleString()}</Text>}
                 <View style={styles.panel}>
                   {done ? (
                     <ActionButton variant="secondary" label={t('Mở lại')} disabled={busy}

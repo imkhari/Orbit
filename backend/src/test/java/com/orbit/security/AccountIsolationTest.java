@@ -1,5 +1,6 @@
 package com.orbit.security;
 
+import com.orbit.service.GoogleClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.http.HttpMethod.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,6 +40,9 @@ class AccountIsolationTest {
 
     @Autowired
     private ObjectMapper json;
+
+    @org.springframework.boot.test.mock.mockito.MockBean
+    private GoogleClient google;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -199,6 +205,121 @@ class AccountIsolationTest {
         assertThat(response.get("user").get("id").asText()).isEqualTo(account.id());
         call(GET, "/auth/me", response.get("accessToken").asText(), null)
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(account.id()));
+    }
+
+    @Test
+    void googleLoginRequiresTheOneTimeTicketAndKeepsTheSameOrbitAccount() throws Exception {
+        stubGoogle(false);
+        var first = startGoogle("/google/sign-in/start", null);
+        String ticket = first.path("ticket").asText();
+        call(POST, "/google/sign-in/finish", null, Map.of("ticket", ticket))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.pending").value(true));
+        call(POST, "/google/sign-in/finish", null, Map.of("ticket", "A".repeat(43))).andExpect(status().isBadRequest());
+        googleCallback(first);
+        var loggedIn = data(call(POST, "/google/sign-in/finish", null, Map.of("ticket", ticket)), 200).path("auth");
+        String id = loggedIn.path("user").path("id").asText();
+        assertThat(id).isNotBlank();
+        call(GET, "/auth/me", loggedIn.path("accessToken").asText(), null)
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(id));
+        call(POST, "/google/sign-in/finish", null, Map.of("ticket", ticket)).andExpect(status().isBadRequest());
+
+        var again = startGoogle("/google/sign-in/start", null);
+        googleCallback(again);
+        call(POST, "/google/sign-in/finish", null, Map.of("ticket", again.path("ticket").asText()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.auth.user.id").value(id));
+    }
+
+    @Test
+    void googleCannotTakeOverAnExistingEmailAccountWithoutExplicitLinking() throws Exception {
+        stubGoogle(false);
+        Account account = register("link");
+        String email = data(call(GET, "/auth/me", account.access(), null), 200).path("email").asText();
+        when(google.profile("external")).thenReturn(json.valueToTree(Map.of("sub", "new-sub",
+            "email", email, "email_verified", true)));
+        var signIn = startGoogle("/google/sign-in/start", null);
+        googleCallback(signIn);
+        call(POST, "/google/sign-in/finish", null, Map.of("ticket", signIn.path("ticket").asText()))
+            .andExpect(status().isBadRequest());
+
+        call(POST, "/google/link/start", null, null).andExpect(status().isUnauthorized());
+        var link = startGoogle("/google/link/start", account.access());
+        googleCallback(link);
+        call(POST, "/google/account/finish", account.access(), Map.of("ticket", link.path("ticket").asText()))
+            .andExpect(status().isOk());
+
+        var again = startGoogle("/google/sign-in/start", null);
+        googleCallback(again);
+        call(POST, "/google/sign-in/finish", null, Map.of("ticket", again.path("ticket").asText()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.auth.user.id").value(account.id()));
+    }
+
+    @Test
+    void calendarConsentIsAccountBoundAndDeadlineMovesInBothDirections() throws Exception {
+        stubGoogle(true);
+        Account owner = register("calendar");
+        Account other = register("no-calendar");
+        var flow = startGoogle("/google/calendar/start", owner.access());
+        googleCallback(flow);
+        var ticket = Map.of("ticket", flow.path("ticket").asText());
+        call(POST, "/google/account/finish", other.access(), ticket).andExpect(status().isBadRequest());
+        call(POST, "/google/account/finish", owner.access(), ticket).andExpect(status().isOk());
+        call(GET, "/google/calendar", other.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.connected").value(false));
+        call(GET, "/google/calendar", null, null).andExpect(status().isUnauthorized());
+
+        String taskId = data(call(POST, "/tasks", owner.access(), Map.of("title", "Ôn TOPIK")), 201).path("id").asText();
+        String path = "/tasks/" + taskId;
+        String eventId = "orbit" + taskId.replace("-", "");
+        String local = "2026-12-04T07:30:00Z";
+        String remote = "2026-12-04T08:30:00Z";
+        call(PUT, path, owner.access(), Map.of("deadline", local, "estimatedMinutes", 20)).andExpect(status().isOk());
+        when(google.events("refreshed", "orbit-calendar", null)).thenReturn(json.readTree("{\"items\":[]}"));
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.lastSyncedAt").exists());
+        verify(google).writeEvent(eq("refreshed"), eq("orbit-calendar"), eq(eventId), isNull(), argThat(event ->
+            Map.of("dateTime", local).equals(event.get("end"))
+                && Map.of("dateTime", "2026-12-04T07:10:00Z").equals(event.get("start"))));
+
+        var props = Map.of("private", Map.of("orbitOwner", owner.id(), "orbitTask", taskId, "orbitDeadline", local));
+        var event = Map.of("id", eventId, "etag", "\"v2\"", "updated", "2026-12-01T14:00:00Z",
+            "summary", "Ôn TOPIK", "start", Map.of("dateTime", "2026-12-04T08:10:00Z"), "end",
+            Map.of("dateTime", remote), "extendedProperties", props);
+        when(google.events("refreshed", "orbit-calendar", null)).thenReturn(json.valueToTree(Map.of("items", java.util.List.of(event))));
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk());
+        call(GET, path, owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.deadline").value(remote)).andExpect(jsonPath("$.data.status").value("BACKLOG"));
+        verify(google).writeEvent(eq("refreshed"), eq("orbit-calendar"), eq(eventId), eq("\"v2\""), argThat(body ->
+            Map.of("dateTime", remote).equals(body.get("end"))));
+        call(PUT, path, owner.access(), Map.of("clearDeadline", true)).andExpect(status().isOk());
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk());
+        verify(google).deleteEvent("refreshed", "orbit-calendar", eventId, "\"v2\"");
+
+        call(DELETE, "/google/calendar", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.connected").value(false));
+    }
+
+    private void stubGoogle(boolean calendar) throws Exception {
+        when(google.ready(calendar)).thenReturn(true);
+        when(google.authorizationUrl(anyString(), anyString(), eq(calendar))).thenAnswer(call ->
+            "https://accounts.google.com/auth?state=" + call.getArgument(0));
+        when(google.exchange(eq("test-code"), anyString())).thenReturn(json.valueToTree(Map.of("access_token", "external",
+            "refresh_token", "renew", "scope", GoogleClient.CALENDAR_SCOPE)));
+        when(google.profile("external")).thenReturn(json.valueToTree(Map.of("sub", "test-google-sub",
+            "email", "google-test@example.com", "email_verified", true, "name", "Google Test")));
+        when(google.createCalendar("external")).thenReturn("orbit-calendar");
+        when(google.encrypt("renew")).thenReturn("encrypted");
+        when(google.decrypt("encrypted")).thenReturn("renew");
+        when(google.refresh("renew")).thenReturn(json.valueToTree(Map.of("access_token", "refreshed")));
+    }
+
+    private JsonNode startGoogle(String path, String access) throws Exception {
+        return data(call(POST, path, access, null), 200);
+    }
+
+    private void googleCallback(JsonNode flow) throws Exception {
+        String state = flow.path("authorizationUrl").asText().split("state=")[1];
+        mvc.perform(request(GET, "/api/v1/google/callback").param("state", state).param("code", "test-code"))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
     }
 
     private record Account(String id, String access, String refresh) {

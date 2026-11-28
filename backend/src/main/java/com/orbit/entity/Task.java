@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "tasks")
 @Getter
 @Setter
@@ -54,6 +55,8 @@ public class Task {
     private EnergyRequirement energyRequired = EnergyRequirement.MEDIUM;
 
     private Instant deadline;
+
+    private Instant deadlineUpdatedAt;
 
     private Integer estimatedMinutes;
 

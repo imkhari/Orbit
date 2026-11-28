@@ -5,7 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -49,6 +52,13 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     Optional<Task> findFirstByStatus(Task.TaskStatus status);
 
     List<Task> findByUserId(UUID userId);
+
+    @Modifying
+    @Query("""
+        update Task t set t.deadline = :deadline, t.deadlineUpdatedAt = :updated
+        where t.id = :taskId and t.user.id = :userId and t.deadline = :previous
+        """)
+    int applyCalendarDeadline(UUID taskId, UUID userId, Instant previous, Instant deadline, Instant updated);
 
     long countByBoardIdAndStatus(UUID boardId, Task.TaskStatus status);
 

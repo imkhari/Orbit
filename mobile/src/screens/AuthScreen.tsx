@@ -1,9 +1,10 @@
 import { useLocale } from '../ui/locale';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { authorizeGoogle, googleError } from '../services/google';
 import { useAuthStore } from '../store/useAuthStore';
 import { ActionButton, LanguageButton } from '../ui/Controls';
 import { OrbitIcon } from '../ui/OrbitIcon';
@@ -43,6 +44,10 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [registered, setRegistered] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState('');
+  const googleAttempt = useRef<AbortController | null>(null);
+  useEffect(() => () => googleAttempt.current?.abort(), []);
 
   const { login, register, skipAuth, requiresSignIn, isLoading, error, clearError } = useAuthStore();
   const renderError = (message: string) => t(message, englishErrors[message]
@@ -64,8 +69,35 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
     setIsRegisterMode(nextRegisterMode);
   };
 
+  const signInWithGoogle = async () => {
+    if (googleAttempt.current || isLoading) return;
+    const controller = new AbortController();
+    googleAttempt.current = controller;
+    const revision = useAuthStore.getState().sessionRevision;
+    Keyboard.dismiss();
+    setGooglePending(true);
+    setGoogleNotice('');
+    clearError();
+    try {
+      const auth = await authorizeGoogle('sign-in', controller.signal);
+      if (!auth || controller.signal.aborted || useAuthStore.getState().sessionRevision !== revision) return;
+      useAuthStore.setState({
+        user: auth.user, token: auth.accessToken, refreshToken: auth.refreshToken, isAuthenticated: true,
+        requiresSignIn: false, sessionRevision: revision + 1, hasCompletedOnboarding: true, error: null,
+      });
+      onSuccess();
+    } catch (failure) {
+      if (!controller.signal.aborted) setGoogleNotice(googleError(failure, t));
+    } finally {
+      if (googleAttempt.current === controller) {
+        googleAttempt.current = null;
+        setGooglePending(false);
+      }
+    }
+  };
+
   const handleSubmit = async () => {
-    if (isLoading) return;
+    if (isLoading || googlePending) return;
     clearError();
     const cleanEmail = email.trim();
     const cleanName = displayName.trim();
@@ -161,7 +193,21 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
                 </View>
               )}
               <ActionButton label={isLoading ? (isRegisterMode ? t("Đang tạo tài khoản…", "Creating account…") : t("Đang đăng nhập…", "Signing in…")) : title}
-                onPress={handleSubmit} disabled={isLoading} />
+                onPress={handleSubmit} disabled={isLoading || googlePending} />
+              <ActionButton variant="secondary" label={googlePending
+                ? t('Đang chờ Google…', 'Waiting for Google…') : t('Tiếp tục với Google', 'Continue with Google')}
+                disabled={isLoading || googlePending} onPress={() => void signInWithGoogle()} />
+              {googlePending && <>
+                <Text style={styles.description} accessibilityLiveRegion="polite">
+                  {t('Quay lại Orbit sau khi hoàn tất trên trình duyệt.', 'Return to Orbit when you finish in the browser.')}
+                </Text>
+                <ActionButton variant="quiet" label={t('Hủy')} onPress={() => {
+                  googleAttempt.current?.abort();
+                  googleAttempt.current = null;
+                  setGooglePending(false);
+                }} />
+              </>}
+              {!!googleNotice && <Text style={styles.warningText} accessibilityLiveRegion="polite">{googleNotice}</Text>}
             </View>
 
             <ActionButton variant="quiet" disabled={isLoading}

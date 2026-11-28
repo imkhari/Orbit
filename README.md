@@ -158,3 +158,41 @@ Chạy kiểm thử bằng `./mvnw test` trong `backend` và
 
 Để bật Gemini cho “Chia nhỏ việc”, đặt `GEMINI_API_KEY` trong môi trường backend rồi khởi động lại.
 `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Khi thiếu key hoặc Gemini không trả về các bước hợp lệ trong 3 giây, Orbit dùng “Gợi ý nhanh” bằng ngôn ngữ giao diện.
+
+## Đăng nhập Google và đồng bộ Google Calendar
+
+Tạo OAuth client loại **Web application** trong Google Cloud và bật **Google Calendar API**.
+Trong cấu hình OAuth, đăng ký URI chuyển hướng trỏ đến `/api/v1/google/callback`
+của backend. URI phải khớp chính xác với `GOOGLE_REDIRECT_URI`. Với điện thoại thật,
+dùng địa chỉ HTTPS của backend. Để thử trên máy ảo Android cùng máy phát triển,
+có thể dùng `http://localhost:8080/api/v1/google/callback` và
+`adb reverse tcp:8080 tcp:8080` để trình duyệt trên máy ảo truy cập được địa chỉ đó.
+Nếu dự án Google ở chế độ Testing, thêm tài khoản Google dùng thử vào danh sách test users.
+
+Đặt các biến sau trong môi trường **backend** rồi khởi động lại với profile SQLite.
+
+| Biến | Giá trị |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | Client ID của OAuth client loại Web application |
+| `GOOGLE_CLIENT_SECRET` | Client secret của OAuth client |
+| `GOOGLE_REDIRECT_URI` | URI chuyển hướng đã đăng ký |
+| `GOOGLE_CALENDAR_ENCRYPTION_KEY` | Chuỗi Base64 của 32 byte, có thể tạo bằng `openssl rand -base64 32` |
+
+Giữ khóa mã hóa ổn định qua các lần khởi động để Orbit đọc được các kết nối đã lưu.
+Đăng nhập Google chỉ xin quyền nhận dạng. Nếu email đã có tài khoản Orbit, đăng
+nhập bằng mật khẩu rồi vào **Cài đặt → Tài khoản → Liên kết đăng nhập Google**.
+
+Để thử đồng bộ, chọn **Kết nối Google Calendar** trong cùng mục cài đặt. Hoàn tất
+trên trình duyệt rồi quay lại Orbit. Tạo một việc và đặt **Ngày hẹn** trong mục
+**Chỉnh sửa việc**. Chọn **Đồng bộ ngay** để thấy sự kiện trên lịch **Orbit Tasks**.
+Dời giờ sự kiện trong Google Calendar, chọn **Đồng bộ ngay** lần nữa và xem ngày hẹn
+đã cập nhật trên Orbit. Thời điểm kết thúc sự kiện là ngày hẹn của việc. Trạng thái
+công việc do Orbit quản lý. Khi cả hai bên sửa ngày hẹn, thay đổi mới hơn được ưu tiên.
+
+Backend tự kiểm tra đồng bộ mỗi 60 giây theo mặc định. App tải lại việc khi quay
+về từ nền hoặc sau khi nhấn đồng bộ. Orbit chỉ quản lý sự kiện do mình tạo trong
+lịch riêng. Sự kiện tạo trực tiếp trong Google Calendar không tự thành việc trong Orbit.
+Khi ngắt kết nối, Orbit dừng đồng bộ và giữ các sự kiện hiện có trên lịch Google.
+
+- [Cấu hình OAuth cho máy chủ](https://developers.google.com/identity/protocols/oauth2/web-server)
+- [Quyền truy cập Google Calendar](https://developers.google.com/workspace/calendar/api/auth)

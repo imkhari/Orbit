@@ -394,7 +394,8 @@ export const useTaskStore = create<TaskStoreState>()(
             energyRequired: updates.energyRequired,
             urgency: updates.urgency,
             estimatedMinutes: updates.estimatedMinutes,
-            deadline: updates.deadline,
+            deadline: updates.deadline ?? undefined,
+            clearDeadline: updates.deadline === null ? true : undefined,
           });
           if (get().workspaceOwner !== owner) return false;
           set((state) => ({ tasks: state.tasks.map((current) => current.id === task.id ? {

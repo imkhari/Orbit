@@ -51,7 +51,7 @@ export const apiClient = axios.create({
 });
 
 type SessionRequest = InternalAxiosRequestConfig & { orbitRevision?: number; orbitRetried?: boolean };
-const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh']);
+const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/google/sign-in/start', '/google/sign-in/finish']);
 
 // Resolve at request time because the auth store also uses this API client.
 const authStore = () => (require('../store/useAuthStore') as typeof import('../store/useAuthStore')).useAuthStore;

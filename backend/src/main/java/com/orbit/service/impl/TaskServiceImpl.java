@@ -200,8 +200,12 @@ public class TaskServiceImpl implements TaskService {
         if (request.estimatedMinutes() != null) {
             task.setEstimatedMinutes(request.estimatedMinutes());
         }
-        if (request.deadline() != null) {
-            task.setDeadline(request.deadline());
+        if (Boolean.TRUE.equals(request.clearDeadline()) || request.deadline() != null) {
+            Instant deadline = Boolean.TRUE.equals(request.clearDeadline()) ? null : request.deadline();
+            if (!java.util.Objects.equals(task.getDeadline(), deadline)) {
+                task.setDeadline(deadline);
+                task.setDeadlineUpdatedAt(Instant.now());
+            }
         }
         if (request.boardId() != null) {
             var board = boardRepository.findByIdAndUserId(request.boardId(), task.getUser().getId())

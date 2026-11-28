@@ -33,7 +33,7 @@ export interface Task {
   status: TaskStatus;
   urgency: UrgencyLevel;
   energyRequired: EnergyLevel;
-  deadline?: string;
+  deadline?: string | null;
   estimatedMinutes?: number;
   position: number;
   subtasks: Subtask[];
@@ -133,6 +133,7 @@ export interface UpdateTaskRequest {
   urgency?: UrgencyLevel;
   estimatedMinutes?: number;
   deadline?: string;
+  clearDeadline?: boolean;
 }
 
 export interface TaskResponse {

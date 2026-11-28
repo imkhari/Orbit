@@ -130,7 +130,10 @@ function OrbitApp() {
     ];
     start();
     const foreground = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && initialized) void syncPending();
+      if (state === 'active' && initialized) {
+        void syncPending();
+        if (useAuthStore.getState().isAuthenticated) void fetchTasks();
+      }
     });
     return () => {
       mounted = false;

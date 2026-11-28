@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { GoogleAccountSettings } from '../components/GoogleAccountSettings';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTaskStore } from '../store/useTaskStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -103,6 +104,7 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
                   setDisplayName(user.displayName);
                   setIsEditingName(true);
                 }} />}
+                {isAuthenticated && <GoogleAccountSettings key={user?.id} />}
                 {(isAuthenticated || onNavigateAuth) && <ActionButton variant="quiet"
                   label={isAuthenticated ? t("Đăng xuất", "Sign out") : t('Đăng nhập')}
                   onPress={isAuthenticated ? signOut : (onNavigateAuth ?? onBack)} />}

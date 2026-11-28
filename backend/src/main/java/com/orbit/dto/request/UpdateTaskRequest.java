@@ -28,6 +28,13 @@ public record UpdateTaskRequest(
 
     Instant deadline,
 
-    UUID boardId
+    UUID boardId,
+
+    Boolean clearDeadline
 ) {
+    public UpdateTaskRequest(String title, String description, Task.EnergyRequirement energyRequired,
+                             Task.UrgencyLevel urgency, Integer estimatedMinutes, Instant deadline, UUID boardId) {
+        this(title, description, energyRequired, urgency, estimatedMinutes, deadline, boardId, null);
+    }
+
 }
