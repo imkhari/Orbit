@@ -2,10 +2,12 @@ package com.orbit.exception;
 
 import com.orbit.dto.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -16,6 +18,26 @@ import java.util.Map;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(TaskCaptureGoneException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCaptureGone(TaskCaptureGoneException ex) {
+        return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.error("Việc này đã được xóa."));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAuthentication(AuthenticationException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidRequest(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(ApiResponse.error("Thông tin gửi lên chưa hợp lệ."));
+    }
+
+    @ExceptionHandler(RegistrationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRegistration(RegistrationException ex) {
+        return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+    }
 
     /**
      * Bắt lỗi vi phạm giới hạn đơn nhiệm (WIP Limit = 1 ở cột DOING).
@@ -39,6 +61,16 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 java.time.Instant.now()
             ));
+    }
+
+    /**
+     * Bắt lỗi vi phạm toàn vẹn dữ liệu Database (Ví dụ: Race condition vi phạm Partial Unique Index WIP = 1).
+     * Trả về HTTP 409 Conflict với thông điệp nhẹ nhàng, trấn an theo công thái học nhận thức ADHD.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        log.warn("Database data integrity violation intercepted (concurrency/WIP conflict): {}", ex.getMessage());
+        return handleWipLimitExceeded(new WipLimitExceededException());
     }
 
     /**

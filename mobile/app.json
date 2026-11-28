@@ -22,11 +22,12 @@
     },
     "plugins": [
       "expo-asset",
-      "expo-status-bar",
+      "expo-secure-store",
       [
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
+          "imageWidth": 164,
           "resizeMode": "contain",
           "backgroundColor": "#0F172A"
         }

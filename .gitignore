@@ -24,17 +24,15 @@ dist/
 web-build/
 
 # iOS / Android build outputs
-ios/Pods/
-ios/build/
-ios/*.xcworkspace
-ios/*.xcodeproj/xcuserdata/
-android/app/build/
-android/.gradle/
-android/build/
+ios/
+android/
+mobile/ios/
+mobile/android/
 *.keystore
 *.jks
 
 # Java / Spring Boot / Maven / Gradle
+/backend/orbit-local.sqlite*
 target/
 build/
 .gradle/
@@ -52,6 +50,9 @@ bin/
 .env.production.local
 application-secret.yml
 application-secret.properties
+application-local.yml
+*.secret.yml
+*.secret.properties
 
 # Logs
 logs/
@@ -59,3 +60,8 @@ logs/
 
 # Scratch directory
 scratch/
+
+# Python
+__pycache__/
+*.py[cod]
+*.class

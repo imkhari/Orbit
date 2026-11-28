@@ -3,6 +3,7 @@ package com.orbit.service.impl;
 import com.orbit.dto.response.StreakResponse;
 import com.orbit.entity.StreakHistory;
 import com.orbit.entity.User;
+import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.repository.StreakHistoryRepository;
 import com.orbit.repository.UserRepository;
 import com.orbit.service.StreakService;
@@ -30,7 +31,7 @@ public class StreakServiceImpl implements StreakService {
         User user = resolveUser(userId);
         StreakHistory history = getOrCreateStreakHistory(user);
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = resolveToday();
         String message = evaluateAndApplyFreezeShield(history, today);
 
         return StreakResponse.fromEntity(history, message);
@@ -42,7 +43,7 @@ public class StreakServiceImpl implements StreakService {
         User user = resolveUser(userId);
         StreakHistory history = getOrCreateStreakHistory(user);
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = resolveToday();
         evaluateAndApplyFreezeShield(history, today);
 
         // 1. Cộng XP và tính toán lại level (Zero Penalty: không bao giờ trừ điểm)
@@ -160,24 +161,26 @@ public class StreakServiceImpl implements StreakService {
         );
     }
 
-    private User resolveUser(UUID userId) {
-        if (userId != null) {
-            return userRepository.findById(userId).orElseGet(this::getOrCreateDemoUser);
+    private LocalDate resolveToday() {
+        try {
+            org.springframework.web.context.request.ServletRequestAttributes attrs =
+                (org.springframework.web.context.request.ServletRequestAttributes)
+                    org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attrs != null) {
+                String tzHeader = attrs.getRequest().getHeader("X-Timezone-Offset");
+                if (tzHeader != null && !tzHeader.isBlank()) {
+                    java.time.ZoneId zoneId = java.time.ZoneId.of(tzHeader.trim());
+                    return LocalDate.now(zoneId);
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Could not parse timezone header, falling back to server date: {}", e.getMessage());
         }
-        return getOrCreateDemoUser();
+        return LocalDate.now();
     }
 
-    private User getOrCreateDemoUser() {
-        return userRepository.findByEmail("demo@orbit.app").orElseGet(() ->
-            userRepository.save(User.builder()
-                .email("demo@orbit.app")
-                .displayName("ADHD Explorer")
-                .passwordHash("$2a$10$demoHashPlaceholderForOrbitDemoUser")
-                .currentEnergyLevel(User.EnergyLevel.MEDIUM)
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
-                .build()
-            )
-        );
+    private User resolveUser(UUID userId) {
+        return userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Tài khoản", userId));
     }
 }

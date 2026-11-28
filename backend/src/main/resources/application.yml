@@ -6,6 +6,10 @@ server:
 spring:
   application:
     name: orbit-backend
+  config:
+    import:
+      - optional:classpath:application-secret.yml
+      - optional:file:application-secret.yml
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/orbit_db}
@@ -23,8 +27,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
 orbit:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:}
+    encryption-key: ${GOOGLE_CALENDAR_ENCRYPTION_KEY:}
+    sync-interval-ms: ${GOOGLE_CALENDAR_SYNC_INTERVAL_MS:60000}
+
   jwt:
-    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    secret: ${JWT_SECRET:}
     access-token-expiration-ms: 900000 # 15 minutes
     refresh-token-expiration-ms: 604800000 # 7 days
 
@@ -32,4 +43,4 @@ orbit:
     provider: gemini
     gemini:
       api-key: ${GEMINI_API_KEY:demo_key}
-      model: gemini-1.5-flash
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}

@@ -1,6 +1,7 @@
 package com.orbit.controller;
 
 import com.orbit.dto.request.CreateTaskRequest;
+import com.orbit.dto.request.UpdateTaskRequest;
 import com.orbit.dto.request.UpdateTaskStatusRequest;
 import com.orbit.dto.response.ApiResponse;
 import com.orbit.dto.response.TaskResponse;
@@ -28,18 +29,16 @@ public class TaskController {
     private final com.orbit.service.SubtaskService subtaskService;
 
     /**
-     * Yêu cầu AI Gemini 1.5 Flash bẻ nhỏ việc thành 3-5 vi bước (<20m) hoặc kích hoạt Heuristic Fallback (Edge Case 01).
+     * Gợi ý 3–5 bước từ Gemini hoặc gợi ý nhanh khi không kết nối được.
      */
     @PostMapping("/{id}/ai-decompose")
     public ResponseEntity<ApiResponse<com.orbit.dto.response.AIDecomposeResponse>> decomposeTaskWithAI(
-        @PathVariable UUID id
+        @PathVariable UUID id,
+        @RequestParam(defaultValue = "vi") String language
     ) {
         log.info("REST request to decompose task ID {} using AI", id);
-        com.orbit.dto.response.AIDecomposeResponse response = aiService.decomposeTask(id);
-        String message = Boolean.TRUE.equals(response.isFallback())
-            ? "Orbit đã kích hoạt Heuristic Fallback chuẩn bị sẵn 3 bước mồi khởi động vừa sức giúp bạn!"
-            : "AI đã phân rã nhiệm vụ thành công thành các vi bước vừa sức!";
-        return ResponseEntity.ok(ApiResponse.ok(response, message));
+        var response = aiService.decomposeTask(id, "en".equalsIgnoreCase(language));
+        return ResponseEntity.ok(ApiResponse.ok(response, response.reasoningSummary()));
     }
 
     /**
@@ -88,14 +87,27 @@ public class TaskController {
      * Hỗ trợ Edge Case 05: Tự động chia tách tiêu đề dài mà không làm gián đoạn dòng suy nghĩ.
      */
     @PostMapping
-    public ResponseEntity<ApiResponse<TaskResponse>> createTask(@Valid @RequestBody CreateTaskRequest request) {
-        log.info("REST request to create task: '{}'", request.title());
-        TaskResponse response = taskService.createTask(request);
+    public ResponseEntity<ApiResponse<TaskResponse>> createTask(@Valid @RequestBody CreateTaskRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String captureKey) {
+        TaskResponse response = taskService.createTask(request, captureKey);
         String message = (request.title().trim().length() > 100)
             ? "Orbit đã giúp bạn tóm gọn tiêu đề và lưu phần chi tiết còn lại vào mục ghi chú rồi nhé! 🌿"
             : "Nhiệm vụ đã được ghi nhận an toàn vào Backlog!";
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.ok(response, message));
+    }
+
+    /**
+     * Cập nhật thông tin chi tiết nhiệm vụ (tiêu đề, ghi chú, năng lượng, deadline, thời lượng ước tính).
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<TaskResponse>> updateTask(
+        @PathVariable UUID id,
+        @Valid @RequestBody UpdateTaskRequest request
+    ) {
+        log.info("REST request to update task details for ID {}", id);
+        TaskResponse response = taskService.updateTask(id, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Nhiệm vụ đã được cập nhật thành công!"));
     }
 
     /**
@@ -112,15 +124,23 @@ public class TaskController {
     }
 
     /**
-     * Lấy danh sách nhiệm vụ (hỗ trợ lọc theo trạng thái cột Kanban và mức năng lượng nhận thức).
+     * Lấy danh sách nhiệm vụ (hỗ trợ lọc theo trạng thái cột Kanban, theo bảng, và theo mức năng lượng nhận thức).
      */
     @GetMapping
     public ResponseEntity<ApiResponse<List<TaskResponse>>> getTasks(
         @RequestParam(required = false) Task.TaskStatus status,
+        @RequestParam(required = false) UUID boardId,
         @RequestParam(required = false) Task.EnergyRequirement userEnergy,
         @RequestParam(required = false, defaultValue = "false") Boolean sortByPriority
     ) {
-        List<TaskResponse> tasks = taskService.getTasks(status, userEnergy, sortByPriority);
+        List<TaskResponse> tasks;
+        if (boardId != null) {
+            tasks = (status != null)
+                ? taskService.getTasksByBoardAndStatus(boardId, status)
+                : taskService.getTasksByBoard(boardId);
+        } else {
+            tasks = taskService.getTasks(status, userEnergy, sortByPriority);
+        }
         return ResponseEntity.ok(ApiResponse.ok(tasks, "Lấy danh sách nhiệm vụ thành công"));
     }
 
@@ -137,6 +157,22 @@ public class TaskController {
     }
 
     /**
+     * Giải cứu người dùng khỏi trạng thái tê liệt nhận thức (Analysis Paralysis Rescue):
+     * Thuật toán P(T) tự động chọn DUY NHẤT 1 việc tối ưu nhất kèm vi bước khởi động (< 5 phút).
+     */
+    @PostMapping("/rescue")
+    public ResponseEntity<ApiResponse<com.orbit.dto.response.RescueTaskResponse>> recommendRescueTask(
+        @RequestBody(required = false) com.orbit.dto.request.RescueTaskRequest request
+    ) {
+        log.info("REST request for ADHD Analysis Paralysis Rescue with energy: {}",
+            request != null ? request.currentEnergy() : "DEFAULT");
+        com.orbit.dto.response.RescueTaskResponse response = taskService.recommendRescueTask(
+            request != null ? request : new com.orbit.dto.request.RescueTaskRequest(null, null, null)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(response, "Orbit đã tìm thấy nhiệm vụ khởi động nhẹ nhàng nhất cho bạn! 🌿"));
+    }
+
+    /**
      * Lấy thông tin chi tiết nhiệm vụ theo ID.
      */
     @GetMapping("/{id}")
@@ -148,6 +184,12 @@ public class TaskController {
     /**
      * Xóa nhiệm vụ theo ID.
      */
+    @DeleteMapping("/captures/{captureKey}")
+    public ResponseEntity<ApiResponse<Void>> cancelCapture(@PathVariable String captureKey) {
+        taskService.cancelCapture(captureKey);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteTask(@PathVariable UUID id) {
         taskService.deleteTask(id);

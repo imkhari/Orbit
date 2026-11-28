@@ -1,29 +1,74 @@
-import React, { useState, useEffect } from 'react';
+import { useLocale } from './src/ui/locale';
+import { OrbitBackdrop, OrbitMark } from './src/ui/OrbitArtwork';
+import React, { useState, useEffect, useRef } from 'react';
 import {
+  AppState,
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   View,
   Text,
   TouchableOpacity,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { BoardScreen } from './src/screens/BoardScreen';
+import { BoardScreen, type BoardView } from './src/screens/BoardScreen';
 import { FocusScreen } from './src/screens/FocusScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { AuthScreen } from './src/screens/AuthScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 import { NotificationToast } from './src/components/NotificationToast';
-import { BoardSkeleton } from './src/components/BoardSkeleton';
+import { API_BASE_URL } from './src/services/api';
 import { useTaskStore } from './src/store/useTaskStore';
-import { Task } from './src/types';
+import { useAuthStore } from './src/store/useAuthStore';
+import { useBoardStore } from './src/store/useBoardStore';
+import { useFocusStore } from './src/store/useFocusStore';
+import { useSettingsStore } from './src/store/useSettingsStore';
+import { TodayScreen } from './src/screens/TodayScreen';
+import { OrbitIcon, IconName } from './src/ui/OrbitIcon';
+import { colors } from './src/ui/theme';
+import { ActionButton } from './src/ui/Controls';
+import { EnergyLevel, Subtask } from './src/types';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<'BOARD' | 'FOCUS'>('BOARD');
+  return (
+    <SafeAreaProvider>
+      <OrbitApp />
+    </SafeAreaProvider>
+  );
+}
+
+type Tab = 'TODAY' | 'BOARD' | 'SETTINGS';
+function OrbitApp() {
+  const t = useLocale();
+  const tabs: { id: Tab; label: string; icon: IconName }[] = [
+    { id: 'TODAY', label: t('Hôm nay'), icon: 'today' },
+    { id: 'BOARD', label: t('Bảng'), icon: 'board' },
+    { id: 'SETTINGS', label: t('Cài đặt'), icon: 'settings' },
+  ];
+  const {
+    user,
+    requiresSignIn,
+    hasCompletedOnboarding,
+    completeOnboarding,
+    setEnergyLevel,
+  } = useAuthStore();
+
+  const [currentScreen, setCurrentScreen] = useState<Tab | 'ONBOARDING' | 'AUTH' | 'FOCUS'>(
+    hasCompletedOnboarding ? 'TODAY' : 'ONBOARDING'
+  );
+  const [boardView, setBoardView] = useState<BoardView>({ column: 'WAITING', filter: 'ALL' });
 
   // Quản lý trạng thái toàn cục với Zustand + AsyncStorage Cache
   const {
     tasks,
-    streak,
     isLoading,
+    error,
     fetchTasks,
     addTask,
+    updateTaskDetails,
+    deleteTask,
     moveTask,
     toggleSubtask,
     applySubtasks,
@@ -31,18 +76,138 @@ export default function App() {
     rollbackTaskId,
     toast,
     hideToast,
+    pendingDeletes,
+    isSyncing,
+    syncPending,
   } = useTaskStore();
 
-  // Đồng bộ danh sách nhiệm vụ và streak từ backend ngay khi mở app
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+  const { fetchBoards } = useBoardStore();
 
-  // Nhiệm vụ đang được tập trung duy nhất ở cột DOING (WIP = 1)
-  const doingTask = tasks.find((t) => t.status === 'DOING') || null;
+  const startingFocus = useRef(false);
+  const focusOrigin = useRef<Tab>('TODAY');
+  const [ready, setReady] = useState(false);
+  const doingTask = tasks.find((task) => task.status === 'DOING') ?? null;
+  const waitingToSync = tasks.some((task) => task.id.startsWith('temp-'));
+
+  useEffect(() => {
+    let mounted = true;
+    let initialized = false;
+    let stopAccountSubscription: (() => void) | undefined;
+    const bindAccount = (state: ReturnType<typeof useAuthStore.getState>) => {
+      const owner = state.isAuthenticated && state.user
+        ? `${API_BASE_URL}#${state.user.id}`
+        : state.requiresSignIn ? 'locked' : `${API_BASE_URL}#local-preview`;
+      useTaskStore.getState().bindWorkspace(owner);
+      useBoardStore.getState().bindWorkspace(owner);
+      useFocusStore.getState().bindWorkspace(owner);
+      void syncPending();
+    };
+    const start = () => {
+      if (!mounted || initialized || !useTaskStore.persist.hasHydrated() || !useAuthStore.persist.hasHydrated()
+        || !useBoardStore.persist.hasHydrated() || !useFocusStore.persist.hasHydrated()
+        || !useSettingsStore.persist.hasHydrated()) return;
+      initialized = true;
+      const account = useAuthStore.getState();
+      bindAccount(account);
+      stopAccountSubscription = useAuthStore.subscribe((next, previous) => {
+        if (next.sessionRevision !== previous.sessionRevision) bindAccount(next);
+      });
+      if (account.hasCompletedOnboarding) {
+        setCurrentScreen((screen) => screen === 'ONBOARDING' ? 'TODAY' : screen);
+      }
+      if (!account.requiresSignIn) {
+        void fetchTasks();
+        void fetchBoards();
+      }
+      setReady(true);
+    };
+
+    const unsubscribe = [
+      useTaskStore.persist.onFinishHydration(start),
+      useAuthStore.persist.onFinishHydration(start),
+      useBoardStore.persist.onFinishHydration(start),
+      useFocusStore.persist.onFinishHydration(start),
+      useSettingsStore.persist.onFinishHydration(start),
+    ];
+    start();
+    const foreground = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && initialized) {
+        void syncPending();
+        if (useAuthStore.getState().isAuthenticated) void fetchTasks();
+      }
+    });
+    return () => {
+      mounted = false;
+      foreground.remove();
+      stopAccountSubscription?.();
+      unsubscribe.forEach((stop) => stop());
+    };
+  }, [fetchTasks, fetchBoards, syncPending]);
+
+  const exitFocus = () => {
+    useFocusStore.getState().pause();
+    setCurrentScreen(focusOrigin.current);
+  };
+
+  useEffect(() => {
+    if (currentScreen !== 'FOCUS') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      exitFocus();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [currentScreen]);
+
+  const startFocus = async (taskId: string, step?: Subtask): Promise<boolean> => {
+    if (startingFocus.current) return false;
+    startingFocus.current = true;
+    const revision = useAuthStore.getState().sessionRevision;
+    try {
+      const taskStore = useTaskStore.getState();
+      const active = taskStore.tasks.find((task) => task.status === 'DOING');
+      if (active && active.id !== taskId && active.clientId !== taskId) {
+        await moveTask(taskId, 'DOING');
+        return false;
+      }
+
+      let task = await taskStore.ensureTask(taskId);
+      if (!task) {
+        taskStore.showToast(t("Chưa lưu được việc này. Bạn có thể thử lại.", "Could not save this task. Try again."), 'warning');
+        return false;
+      }
+
+      let selected = step && task.subtasks.find((item) => !item.isCompleted && (
+        step.id ? item.id === step.id : item.title === step.title && item.estimatedMinutes === step.estimatedMinutes
+      ));
+      if (step && !step.id && !selected) {
+        // Một gợi ý chưa thuộc checklist được lưu cùng các bước hiện có.
+        const checklist = [step, ...[...task.subtasks].sort((a, b) => a.stepOrder - b.stepOrder)]
+          .map((item, index) => ({ ...item, stepOrder: index + 1 }));
+        task = await applySubtasks(task.id, checklist);
+        selected = task?.subtasks.find((item) => item.stepOrder === 1);
+      }
+
+      if (!task || (step && !selected)) {
+        taskStore.showToast(t("Chưa lưu được bước khởi động. Bạn có thể thử lại.", "Could not save the first step. Try again."), 'warning');
+        return false;
+      }
+      if (!await moveTask(task.id, 'DOING') || revision !== useAuthStore.getState().sessionRevision) return false;
+
+      useFocusStore.getState().open(task.id, selected?.id);
+      focusOrigin.current = currentScreen === 'BOARD' ? 'BOARD' : 'TODAY';
+      setCurrentScreen('FOCUS');
+      return true;
+    } finally {
+      startingFocus.current = false;
+    }
+  };
 
   return (
-    <View style={styles.appRoot}>
+    <KeyboardAvoidingView
+      enabled={!requiresSignIn && (currentScreen === 'BOARD' || currentScreen === 'TODAY')}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.appRoot}
+    >
       <StatusBar style="light" />
 
       {/* Floating Empathetic Toast Notification for WIP=1 and System notices */}
@@ -56,147 +221,105 @@ export default function App() {
 
       {/* Screen Presentation */}
       <View style={styles.screenContainer}>
-        {isLoading && tasks.length === 0 ? (
-          // Hiển thị Skeleton mờ dịu mắt (thay thế spinner xoay tròn gây lo âu cho người ADHD)
-          <BoardSkeleton />
+        {!ready ? (
+          <View style={styles.launch} accessibilityRole="progressbar" accessibilityLabel={t("Đang mở Orbit", "Opening Orbit")}>
+            <OrbitBackdrop />
+            <OrbitMark size={106} />
+            <Text importantForAccessibility="no" style={styles.launchName}>Orbit</Text>
+          </View>
+        ) : requiresSignIn || currentScreen === 'AUTH' ? (
+          <AuthScreen
+            onBack={() => setCurrentScreen(hasCompletedOnboarding ? 'TODAY' : 'ONBOARDING')}
+            onSuccess={() => {
+              void fetchTasks();
+              void fetchBoards();
+              setCurrentScreen('TODAY');
+            }}
+          />
+        ) : currentScreen === 'ONBOARDING' ? (
+          <OnboardingScreen
+            onComplete={(energy: EnergyLevel) => {
+              completeOnboarding(energy);
+              setEnergyLevel(energy);
+              setCurrentScreen('TODAY');
+            }}
+            onNavigateAuth={() => setCurrentScreen('AUTH')}
+          />
+        ) : currentScreen === 'TODAY' ? (
+          <TodayScreen
+            tasks={tasks} doingTask={doingTask} energy={user?.currentEnergyLevel ?? 'MEDIUM'}
+            isLoading={isLoading} hasLoadError={!!error}
+            onEnergyChange={setEnergyLevel} onRetry={() => void fetchTasks()}
+            onCreate={addTask} onApplySubtasks={applySubtasks} onStartFocus={startFocus}
+            onUpdateTask={updateTaskDetails} onDeleteTask={deleteTask} onToggleSubtask={toggleSubtask}
+            onMoveTask={moveTask}
+          />
         ) : currentScreen === 'BOARD' ? (
           <BoardScreen
-            tasks={tasks}
-            streak={streak}
-            onMoveTask={moveTask}
-            onQuickAdd={addTask}
-            onApplySubtasks={applySubtasks}
-            onToggleSubtask={toggleSubtask}
-            onNavigateFocus={() => setCurrentScreen('FOCUS')}
-            onFocusTask={async (task: Task) => {
-              if (task.status !== 'DOING') {
-                const moved = await moveTask(task.id, 'DOING');
-                if (!moved) {
-                  return; // Chặn không chuyển màn hình sang FOCUS nếu vi phạm WIP=1
-                }
-              }
-              setCurrentScreen('FOCUS');
-            }}
-            rollbackTaskId={rollbackTaskId}
-            isLoading={isLoading}
+            tasks={tasks} onMoveTask={moveTask} onQuickAdd={addTask}
+            view={boardView} onViewChange={setBoardView}
+            onUpdateTask={updateTaskDetails} onDeleteTask={deleteTask}
+            onApplySubtasks={applySubtasks} onToggleSubtask={toggleSubtask}
+            onFocusTask={startFocus} rollbackTaskId={rollbackTaskId}
+          />
+        ) : currentScreen === 'SETTINGS' ? (
+          <SettingsScreen
+            onBack={() => setCurrentScreen('TODAY')}
+            onNavigateAuth={() => setCurrentScreen('AUTH')}
           />
         ) : (
           <FocusScreen
             doingTask={doingTask}
-            onExitFocus={() => setCurrentScreen('BOARD')}
+            onExitFocus={exitFocus}
             onCompleteTask={completeTask}
             onToggleSubtask={toggleSubtask}
           />
         )}
       </View>
 
-      {/* Persistent Bottom Tab Navigation */}
-      <SafeAreaView style={styles.bottomNavSafeArea}>
-        <View style={styles.bottomNavBar}>
-          <TouchableOpacity
-            style={[
-              styles.navTabItem,
-              currentScreen === 'BOARD' && styles.navTabItemActive,
-            ]}
-            onPress={() => setCurrentScreen('BOARD')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.navTabIcon}>📋</Text>
-            <Text
-              style={[
-                styles.navTabLabel,
-                currentScreen === 'BOARD' && styles.navTabLabelActive,
-              ]}
-            >
-              Bảng Kanban
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.navTabItem,
-              currentScreen === 'FOCUS' && styles.navTabItemActive,
-            ]}
-            onPress={() => setCurrentScreen('FOCUS')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.focusIconWrapper}>
-              <Text style={styles.navTabIcon}>🎯</Text>
-              {doingTask && <View style={styles.activeDoingIndicator} />}
+      {ready && !requiresSignIn && tabs.some((tab) => tab.id === currentScreen) && (
+        <SafeAreaView style={styles.bottomNavSafeArea} edges={['bottom', 'left', 'right']}>
+          {(waitingToSync || pendingDeletes.length > 0) && (
+            <View style={styles.syncBar}>
+              <Text accessibilityLiveRegion="polite" style={styles.syncStatus}>
+                {[waitingToSync && (isSyncing ? t('Đang đồng bộ', 'Syncing') : t('Đã lưu trên máy', 'Saved on this device')),
+                  pendingDeletes.length > 0 && t(`Đang chờ xóa ${pendingDeletes.length} việc`, `${pendingDeletes.length} pending deletion(s)`)]
+                  .filter(Boolean).join(' · ')}
+              </Text>
+              {!isSyncing && <ActionButton label={t('Thử lại')} variant="quiet" onPress={() => void syncPending(true)} />}
             </View>
-            <Text
-              style={[
-                styles.navTabLabel,
-                currentScreen === 'FOCUS' && styles.navTabLabelActive,
-              ]}
-            >
-              Tập trung (25m)
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    </View>
+          )}
+          <View style={styles.bottomNavBar}>
+            {tabs.map((tab) => {
+              const selected = currentScreen === tab.id;
+              return (
+                <TouchableOpacity key={tab.id} style={[styles.navTabItem, selected && styles.navTabItemActive]}
+                  onPress={() => setCurrentScreen(tab.id)} activeOpacity={0.7}
+                  accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }}>
+                  <OrbitIcon name={tab.icon} color={selected ? colors.accent : colors.muted} size={22} />
+                  <Text style={[styles.navTabLabel, selected && styles.navTabLabelActive]}>{tab.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </SafeAreaView>
+      )}
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  appRoot: {
-    flex: 1,
-    backgroundColor: '#0F172A',
-  },
-  screenContainer: {
-    flex: 1,
-  },
-  bottomNavSafeArea: {
-    backgroundColor: '#0B1120',
-  },
-  bottomNavBar: {
-    flexDirection: 'row',
-    backgroundColor: '#0B1120',
-    borderTopWidth: 1,
-    borderTopColor: '#1E293B',
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  navTabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-    borderRadius: 12,
-    minHeight: 48,
-  },
-  navTabItemActive: {
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
-  },
-  navTabIcon: {
-    fontSize: 20,
-    marginBottom: 2,
-  },
-  focusIconWrapper: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activeDoingIndicator: {
-    position: 'absolute',
-    top: 0,
-    right: -4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#10B981',
-    borderWidth: 1.5,
-    borderColor: '#0B1120',
-  },
-  navTabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#94A3B8',
-  },
-  navTabLabelActive: {
-    color: '#38BDF8',
-    fontWeight: '700',
-  },
+  syncBar: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border },
+  syncStatus: { flex: 1, color: colors.text, fontSize: 14 },
+  launchName: { color: colors.text, fontSize: 28, fontWeight: '800' },
+  launch: { gap: 18, flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
+  appRoot: { flex: 1, backgroundColor: colors.canvas },
+  screenContainer: { flex: 1 },
+  bottomNavSafeArea: { backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.border },
+  bottomNavBar: { flexDirection: 'row', padding: 8, gap: 8 },
+  navTabItem: { flex: 1, minHeight: 48, minWidth: 44, paddingVertical: 4, justifyContent: 'center', alignItems: 'center', gap: 2, borderRadius: 10 },
+  navTabItemActive: { backgroundColor: colors.surface },
+  navTabLabel: { fontSize: 12, fontWeight: '600', color: colors.muted, textAlign: 'center' },
+  navTabLabelActive: { color: colors.text },
 });

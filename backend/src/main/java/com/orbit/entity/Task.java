@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "tasks")
 @Getter
 @Setter
@@ -25,11 +26,18 @@ public class Task {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "board_id")
+    private Board board;
+
     @Column(nullable = false)
     private String title;
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(length = 96)
+    private String captureKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -47,6 +55,8 @@ public class Task {
     private EnergyRequirement energyRequired = EnergyRequirement.MEDIUM;
 
     private Instant deadline;
+
+    private Instant deadlineUpdatedAt;
 
     private Integer estimatedMinutes;
 

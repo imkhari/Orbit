@@ -2,9 +2,14 @@ package com.orbit.repository;
 
 import com.orbit.entity.Task;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -26,13 +31,36 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
      */
     List<Task> findByUserIdOrderByPositionAsc(UUID userId);
 
-    /**
-     * Lấy danh sách nhiệm vụ theo trạng thái và thứ tự vị trí.
-     */
-    List<Task> findByStatusOrderByPositionAsc(Task.TaskStatus status);
+    Optional<Task> findByIdAndUserId(UUID taskId, UUID userId);
 
-    /**
-     * Lấy toàn bộ nhiệm vụ sắp xếp theo thời điểm tạo mới nhất.
-     */
-    List<Task> findAllByOrderByCreatedAtDesc();
+    @EntityGraph(attributePaths = "subtasks")
+    List<Task> findByUserIdOrderByCreatedAtDesc(UUID userId);
+
+    @EntityGraph(attributePaths = "subtasks")
+    List<Task> findByUserIdAndStatusOrderByPositionAsc(UUID userId, Task.TaskStatus status);
+
+    @EntityGraph(attributePaths = "subtasks")
+    List<Task> findByUserIdAndBoardIdOrderByPositionAsc(UUID userId, UUID boardId);
+
+    @EntityGraph(attributePaths = "subtasks")
+    List<Task> findByUserIdAndBoardIdAndStatusOrderByPositionAsc(UUID userId, UUID boardId, Task.TaskStatus status);
+
+    long countByBoardId(UUID boardId);
+
+    Optional<Task> findFirstByUserIdAndStatus(UUID userId, Task.TaskStatus status);
+
+    Optional<Task> findFirstByStatus(Task.TaskStatus status);
+
+    List<Task> findByUserId(UUID userId);
+
+    @Modifying
+    @Query("""
+        update Task t set t.deadline = :deadline, t.deadlineUpdatedAt = :updated
+        where t.id = :taskId and t.user.id = :userId and t.deadline = :previous
+        """)
+    int applyCalendarDeadline(UUID taskId, UUID userId, Instant previous, Instant deadline, Instant updated);
+
+    long countByBoardIdAndStatus(UUID boardId, Task.TaskStatus status);
+
+    List<Task> findByUserIdAndBoardIsNull(UUID userId);
 }

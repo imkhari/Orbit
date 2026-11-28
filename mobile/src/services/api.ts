@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { CanceledError, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import {
   Task,
@@ -12,6 +12,16 @@ import {
   StreakResponse,
   FocusSessionResponse,
   LogFocusSessionRequest,
+  UpdateTaskRequest,
+  AuthResponse,
+  RegisterRequest,
+  LoginRequest,
+  UserProfile,
+  BoardResponse,
+  CreateBoardRequest,
+  UpdateBoardRequest,
+  RescueTaskRequest,
+  RescueTaskResponse,
 } from '../types';
 
 /**
@@ -40,35 +50,104 @@ export const apiClient = axios.create({
   },
 });
 
+type SessionRequest = InternalAxiosRequestConfig & { orbitRevision?: number; orbitRetried?: boolean };
+const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/google/sign-in/start', '/google/sign-in/finish']);
+
+// Resolve at request time because the auth store also uses this API client.
+const authStore = () => (require('../store/useAuthStore') as typeof import('../store/useAuthStore')).useAuthStore;
+
+apiClient.interceptors.request.use((config: SessionRequest) => {
+  const session = authStore().getState();
+  if (config.orbitRevision !== undefined && config.orbitRevision !== session.sessionRevision) {
+    throw new CanceledError('Orbit account changed');
+  }
+  config.orbitRevision = session.sessionRevision;
+  config.headers.set('X-Timezone-Offset', Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh');
+  if (session.token && !publicAuthPaths.has(config.url ?? '')) {
+    config.headers.set('Authorization', `Bearer ${session.token}`);
+  } else {
+    config.headers.delete('Authorization');
+  }
+  return config;
+}, (error: unknown) => { throw error; }, { synchronous: true });
+
+apiClient.interceptors.response.use(
+  (response) => {
+    if ((response.config as SessionRequest).orbitRevision !== authStore().getState().sessionRevision) {
+      throw new CanceledError('Orbit account changed');
+    }
+    return response;
+  },
+  async (error: unknown) => {
+    if (!isAxiosError(error) || !error.config) throw error;
+    const config = error.config as SessionRequest;
+    const revision = config.orbitRevision;
+    const session = authStore().getState();
+    if (revision !== session.sessionRevision) throw new CanceledError('Orbit account changed');
+    if (error.response?.status !== 401 || publicAuthPaths.has(config.url ?? '')) throw error;
+    if (config.orbitRetried || !session.refreshToken) {
+      session.requireSignIn();
+      throw error;
+    }
+
+    const alreadyRefreshed = session.token && config.headers.get('Authorization') !== `Bearer ${session.token}`;
+    if (alreadyRefreshed || await session.refreshSession(session.sessionRevision)) {
+      config.orbitRetried = true;
+      return apiClient.request(config);
+    }
+    throw error;
+  }
+);
+
 /**
  * Hàm trợ giúp chuyển đổi TaskResponse từ Backend Spring Boot sang Task domain model trên Mobile.
  */
 export const mapTaskResponseToTask = (
   res: TaskResponse,
   existingSubtasks: Subtask[] = []
-): Task => ({
-  id: res.id,
-  boardId: 'board-main',
-  title: res.title,
-  description: res.description,
-  status: res.status,
-  urgency: res.urgency,
-  energyRequired: res.energyRequired,
-  deadline: res.deadline,
-  estimatedMinutes: res.estimatedMinutes,
-  position: res.position ?? 0,
-  subtasks: existingSubtasks,
-  createdAt: res.createdAt,
-  completedAt: res.completedAt,
-});
+): Task => {
+  const mappedSubtasks: Subtask[] = (res.subtasks ?? []).map((s) => ({
+    id: s.id,
+    taskId: s.taskId || res.id,
+    title: s.title,
+    estimatedMinutes: s.estimatedMinutes ?? 15,
+    energyLevel: s.energyLevel ?? 'LOW',
+    stepOrder: s.stepOrder ?? 1,
+    isCompleted: Boolean(s.isCompleted),
+    completedAt: s.completedAt,
+  }));
+
+  return {
+    id: res.id,
+    captureKey: res.captureKey ?? undefined,
+    boardId: res.boardId || 'board-main',
+    title: res.title,
+    description: res.description,
+    status: res.status,
+    urgency: res.urgency,
+    energyRequired: res.energyRequired,
+    deadline: res.deadline,
+    estimatedMinutes: res.estimatedMinutes,
+    position: res.position ?? 0,
+    subtasks: existingSubtasks.length > 0 ? existingSubtasks : mappedSubtasks,
+    priorityScore: res.priorityScore,
+    isOverdue: res.isOverdue,
+    isDimmed: res.isDimmed,
+    createdAt: res.createdAt,
+    completedAt: res.completedAt,
+  };
+};
 
 export const TaskService = {
   /**
-   * Lấy danh sách nhiệm vụ từ backend (GET /api/v1/tasks)
+   * Lấy danh sách nhiệm vụ từ backend (GET /api/v1/tasks?boardId=...)
    */
-  getTasks: async (status?: TaskStatus): Promise<Task[]> => {
+  getTasks: async (status?: TaskStatus, boardId?: string): Promise<Task[]> => {
     const response = await apiClient.get<ApiResponse<TaskResponse[]> | TaskResponse[]>('/tasks', {
-      params: status ? { status } : undefined,
+      params: {
+        ...(status ? { status } : {}),
+        ...(boardId ? { boardId } : {}),
+      },
     });
 
     const rawList: TaskResponse[] = Array.isArray(response.data)
@@ -76,6 +155,33 @@ export const TaskService = {
       : (response.data as ApiResponse<TaskResponse[]>)?.data ?? [];
 
     return rawList.map((item) => mapTaskResponseToTask(item));
+  },
+
+  /**
+   * Lấy danh sách nhiệm vụ ưu tiên theo năng lượng não bộ P(T) (GET /api/v1/tasks/prioritized)
+   */
+  getPrioritizedTasks: async (energy: EnergyLevel = 'MEDIUM', status: TaskStatus = 'TODO'): Promise<Task[]> => {
+    const response = await apiClient.get<ApiResponse<TaskResponse[]> | TaskResponse[]>('/tasks/prioritized', {
+      params: { userEnergy: energy, status },
+    });
+
+    const rawList: TaskResponse[] = Array.isArray(response.data)
+      ? response.data
+      : (response.data as ApiResponse<TaskResponse[]>)?.data ?? [];
+
+    return rawList.map((item) => mapTaskResponseToTask(item));
+  },
+
+  /**
+   * Giải cứu trạng thái tê liệt nhận thức (POST /api/v1/tasks/rescue)
+   */
+  getRescueRecommendation: async (request?: RescueTaskRequest): Promise<RescueTaskResponse | null> => {
+    const response = await apiClient.post<ApiResponse<RescueTaskResponse> | RescueTaskResponse>(
+      '/tasks/rescue',
+      request || {}
+    );
+
+    return 'success' in response.data ? response.data.data ?? null : response.data;
   },
 
   /**
@@ -105,14 +211,47 @@ export const TaskService = {
   /**
    * Quick Capture: Ghi nhận nhanh việc dưới 5 giây (POST /api/v1/tasks)
    */
-  quickCapture: async (title: string, energyLevel: EnergyLevel = 'MEDIUM'): Promise<Task> => {
+  quickCapture: async (
+    title: string,
+    energyLevel: EnergyLevel = 'MEDIUM',
+    description?: string,
+    boardId?: string,
+    captureKey?: string,
+    signal?: AbortSignal
+  ): Promise<Task> => {
     const response = await apiClient.post<ApiResponse<TaskResponse> | TaskResponse>('/tasks', {
       title,
       energyRequired: energyLevel,
-    });
+      description,
+      boardId,
+    }, { headers: captureKey ? { 'Idempotency-Key': captureKey } : undefined, signal });
 
     const item: TaskResponse = (response.data as ApiResponse<TaskResponse>)?.data ?? (response.data as TaskResponse);
     return mapTaskResponseToTask(item);
+  },
+
+  /**
+   * Cập nhật thông tin chi tiết nhiệm vụ (PUT /api/v1/tasks/{id})
+   */
+  updateTask: async (taskId: string, updates: UpdateTaskRequest): Promise<Task> => {
+    const response = await apiClient.put<ApiResponse<TaskResponse> | TaskResponse>(
+      `/tasks/${taskId}`,
+      updates
+    );
+
+    const item: TaskResponse = (response.data as ApiResponse<TaskResponse>)?.data ?? (response.data as TaskResponse);
+    return mapTaskResponseToTask(item);
+  },
+
+  /**
+   * Xóa vĩnh viễn nhiệm vụ (DELETE /api/v1/tasks/{id})
+   */
+  deleteTask: async (taskId: string, signal?: AbortSignal): Promise<void> => {
+    await apiClient.delete(`/tasks/${taskId}`, { signal });
+  },
+
+  cancelCapture: async (captureKey: string, signal?: AbortSignal): Promise<void> => {
+    await apiClient.delete(`/tasks/captures/${encodeURIComponent(captureKey)}`, { signal });
   },
 
   /**
@@ -131,9 +270,11 @@ export const TaskService = {
   /**
    * AI Task Decomposition: Yêu cầu AI Gemini bẻ nhỏ việc lớn (POST /api/v1/tasks/{id}/ai-decompose)
    */
-  decomposeWithAI: async (taskId: string): Promise<AIDecomposeResponse> => {
+  decomposeWithAI: async (taskId: string, language: 'vi' | 'en'): Promise<AIDecomposeResponse> => {
     const response = await apiClient.post<ApiResponse<AIDecomposeResponse> | AIDecomposeResponse>(
-      `/tasks/${taskId}/ai-decompose`
+      `/tasks/${taskId}/ai-decompose`,
+      undefined,
+      { timeout: 3500, params: { language } }
     );
 
     return (response.data as ApiResponse<AIDecomposeResponse>)?.data ?? (response.data as AIDecomposeResponse);
@@ -170,24 +311,8 @@ export const TaskService = {
 
     const item: TaskResponse = (response.data as ApiResponse<TaskResponse>)?.data ?? (response.data as TaskResponse);
 
-    // Cố gắng lấy danh sách subtasks thực tế vừa tạo trên server (có UUID chuẩn)
-    let savedSubtasks: Subtask[] = [];
-    try {
-      savedSubtasks = await TaskService.getSubtasks(taskId);
-    } catch {
-      savedSubtasks = subtasks.map((s, idx) => ({
-        id: s.id || `subtask-${Date.now()}-${idx}`,
-        taskId,
-        title: s.title,
-        estimatedMinutes: s.estimatedMinutes ?? 15,
-        energyLevel: s.energyLevel ?? 'LOW',
-        stepOrder: s.stepOrder ?? idx + 1,
-        isCompleted: Boolean(s.isCompleted),
-      }));
-    }
-
-    const task = mapTaskResponseToTask(item, savedSubtasks);
-    return { task, subtasks: savedSubtasks };
+    const task = mapTaskResponseToTask(item);
+    return { task, subtasks: task.subtasks };
   },
 
   /**
@@ -228,3 +353,102 @@ export const FocusSessionService = {
     return (response.data as ApiResponse<FocusSessionResponse>)?.data ?? (response.data as FocusSessionResponse);
   },
 };
+
+export const AuthService = {
+  /**
+   * Đăng ký tài khoản người dùng mới (POST /api/v1/auth/register)
+   */
+  register: async (req: RegisterRequest): Promise<void> => {
+    await apiClient.post('/auth/register', req);
+  },
+
+  /**
+   * Đăng nhập người dùng (POST /api/v1/auth/login)
+   */
+  login: async (req: LoginRequest): Promise<AuthResponse> => {
+    const response = await apiClient.post<ApiResponse<AuthResponse> | AuthResponse>(
+      '/auth/login',
+      req
+    );
+    return (response.data as ApiResponse<AuthResponse>)?.data ?? (response.data as AuthResponse);
+  },
+
+  /**
+   * Làm mới Access Token (POST /api/v1/auth/refresh)
+   */
+  refreshToken: async (refreshToken: string): Promise<AuthResponse> => {
+    const response = await apiClient.post<ApiResponse<AuthResponse> | AuthResponse>(
+      '/auth/refresh',
+      { refreshToken }
+    );
+    return (response.data as ApiResponse<AuthResponse>)?.data ?? (response.data as AuthResponse);
+  },
+
+  /**
+   * Lấy thông tin người dùng hiện tại (GET /api/v1/auth/me)
+   */
+  getCurrentUser: async (): Promise<UserProfile> => {
+    const response = await apiClient.get<ApiResponse<UserProfile> | UserProfile>(
+      '/auth/me'
+    );
+    return (response.data as ApiResponse<UserProfile>)?.data ?? (response.data as UserProfile);
+  },
+
+  /**
+   * Cập nhật mức năng lượng hiện tại của người dùng (PATCH /api/v1/auth/me/energy)
+   */
+  updateEnergyLevel: async (energyLevel: EnergyLevel): Promise<UserProfile> => {
+    const response = await apiClient.patch<ApiResponse<UserProfile> | UserProfile>(
+      '/auth/me/energy',
+      { energyLevel }
+    );
+    return (response.data as ApiResponse<UserProfile>)?.data ?? (response.data as UserProfile);
+  },
+};
+
+export const BoardService = {
+  /**
+   * Tải thông tin cả bảng đang hoạt động và bảng lưu trữ của tài khoản.
+   */
+  getBoards: async (): Promise<BoardResponse[]> => {
+    const response = await apiClient.get<ApiResponse<BoardResponse[]> | BoardResponse[]>('/boards', {
+      params: { includeArchived: true },
+    });
+    const rawList: BoardResponse[] = Array.isArray(response.data)
+      ? response.data
+      : (response.data as ApiResponse<BoardResponse[]>)?.data ?? [];
+    return rawList;
+  },
+
+  /**
+   * Tạo bảng mới (POST /api/v1/boards) - giới hạn 5 bảng (Edge Case 07)
+   */
+  createBoard: async (data: CreateBoardRequest): Promise<BoardResponse> => {
+    const response = await apiClient.post<ApiResponse<BoardResponse> | BoardResponse>('/boards', data);
+    return (response.data as ApiResponse<BoardResponse>)?.data ?? (response.data as BoardResponse);
+  },
+
+  /**
+   * Cập nhật thông tin bảng (PUT /api/v1/boards/{id})
+   */
+  updateBoard: async (boardId: string, data: UpdateBoardRequest): Promise<BoardResponse> => {
+    const response = await apiClient.put<ApiResponse<BoardResponse> | BoardResponse>(`/boards/${boardId}`, data);
+    return (response.data as ApiResponse<BoardResponse>)?.data ?? (response.data as BoardResponse);
+  },
+
+  /**
+   * Lưu trữ bảng để giải phóng không gian (PATCH /api/v1/boards/{id}/archive)
+   */
+  archiveBoard: async (boardId: string): Promise<BoardResponse> => {
+    const response = await apiClient.patch<ApiResponse<BoardResponse> | BoardResponse>(`/boards/${boardId}/archive`);
+    return (response.data as ApiResponse<BoardResponse>)?.data ?? (response.data as BoardResponse);
+  },
+
+  /**
+   * Xóa vĩnh viễn bảng (DELETE /api/v1/boards/{id})
+   */
+  deleteBoard: async (boardId: string): Promise<void> => {
+    await apiClient.delete(`/boards/${boardId}`);
+  },
+};
+

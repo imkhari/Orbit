@@ -1,142 +1,194 @@
 # 🌌 Orbit — Intelligent Task Orchestrator for ADHD Minds
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Scaffolding%20%26%20PRD%20Baseline-blue?style=for-the-badge" alt="Status" />
-  <img src="https://img.shields.io/badge/Architecture-Clean%20Architecture-brightgreen?style=for-the-badge" alt="Architecture" />
-  <img src="https://img.shields.io/badge/Mobile-React%20Native%20%7C%20Expo-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React Native" />
-  <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" />
-  <img src="https://img.shields.io/badge/Database-PostgreSQL%2015-336791?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/AI-Gemini%201.5%20Flash-orange?style=for-the-badge&logo=google&logoColor=white" alt="AI" />
+  <strong>Ứng dụng quản lý việc cá nhân giúp người dùng ADHD tìm và bắt đầu bước tiếp theo.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-MVP-38BDF8?style=for-the-badge" alt="Trạng thái MVP" />
+  <img src="https://img.shields.io/badge/Mobile-React%20Native%20%7C%20Expo-61DAFB?style=for-the-badge&amp;logo=react&amp;logoColor=black" alt="React Native và Expo" />
+  <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203-6DB33F?style=for-the-badge&amp;logo=springboot&amp;logoColor=white" alt="Spring Boot 3" />
+  <img src="https://img.shields.io/badge/Local%20DB-SQLite-3B82F6?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite cục bộ" />
+  <img src="https://img.shields.io/badge/AI-Gemini-8AB4F8?style=for-the-badge&amp;logo=googlegemini&amp;logoColor=white" alt="Google Gemini" />
+</p>
+
+<p align="center">
+  <a href="#tinh-nang">Tính năng</a> ·
+  <a href="#giao-dien">Giao diện</a> ·
+  <a href="#kien-truc">Kiến trúc</a> ·
+  <a href="#chay-du-an">Chạy dự án</a> ·
+  <a href="#google">Thiết lập Google</a> ·
+  <a href="#tai-lieu">Tài liệu</a>
 </p>
 
 ---
 
-## 📌 Project Overview
+<a id="tinh-nang"></a>
 
-**Orbit** is an intelligent task coordination and management system scientifically designed for individuals diagnosed with **ADHD (Attention Deficit Hyperactivity Disorder)** and those who experience severe executive dysfunction (*Time Blindness, Activation Paralysis, Analysis Overload*).
+## 📌 Tổng quan sản phẩm
 
-Unlike conventional project management tools (Jira, Trello) that impose multi-step manual data entry and visual clutter, **Orbit** reduces cognitive friction through:
-* ⚡ **Instant Capture:** Log emerging tasks in under 5 seconds with zero required dropdowns.
-* 🧩 **AI Task Decomposition:** Decompose overwhelming tasks into bite-sized micro-steps (< 20 minutes) with human-in-the-loop preview.
-* 🧠 **Energy-Adaptive Prioritization:** Prioritize tasks matching the user's active cognitive energy (☕ Low / ⚡ Medium / 🔥 High).
-* 🎯 **WIP Limits & Focus Mode:** Strict cap on in-progress tasks (max 1) and a dedicated distraction-free Pomodoro view.
-* 🛡️ **Gentle Gamification:** Encouraging XP rewards and a *Streak Freeze* mechanism to protect motivation across off-days.
+**Orbit** là ứng dụng quản lý việc cá nhân dành cho người dùng ADHD. Màn **Hôm nay** đưa hành động tiếp theo lên trước để người dùng có thể ghi việc, chọn một bước vừa sức hoặc tiếp tục việc đang dở.
 
----
+| | Tính năng | Trải nghiệm |
+| --- | --- | --- |
+| ⚡ | **Ghi nhanh** | Nhập tên việc trên **Hôm nay** hoặc **Bảng**. Việc ghi ngoại tuyến được lưu trên thiết bị và đồng bộ khi có mạng. |
+| 🧩 | **Chia bước với Gemini** | Xem trước, chỉnh sửa và bỏ chọn từng bước trước khi lưu. Orbit đưa ra gợi ý dự phòng nếu Gemini không khả dụng. |
+| 🧭 | **Gợi ý theo năng lượng** | Chọn mức năng lượng và thời gian hiện có để tìm một việc vừa sức. |
+| 🎯 | **Tập trung vào một việc** | Một việc **Đang làm** tại một thời điểm. Checklist và đồng hồ giúp quay lại đúng bước sau khi mở app. |
+| 📅 | **Ngày hẹn và Google Calendar** | Chọn ngày giờ trong app. Sau khi thiết lập OAuth, Orbit đồng bộ ngày hẹn hai chiều với lịch riêng **Orbit Tasks**. |
+| 🌌 | **Giao diện Việt và Anh** | Đổi ngôn ngữ trong app. Nền xanh đen và họa tiết quỹ đạo được dùng xuyên suốt các màn. |
 
-## 📚 Product Documentation (`docs/`)
-
-All software engineering and product management artifacts are maintained in the [`docs/`](docs/) directory:
-
-1. 📄 [**01. Project Brief**](docs/prd/01_PROJECT_BRIEF.md): Core problem hypothesis, primary persona, MVP scope, explicit exclusions, and the decision log (D1–D13).
-2. 📋 [**02. Product Requirements Document (PRD)**](docs/prd/02_PRD.md): Comprehensive PRD covering ADHD psychological background, user personas, empathy mapping, customer journey, functional/non-functional requirements, and AI data contracts.
-3. 🎯 [**03. User Stories & Acceptance Criteria**](docs/prd/03_USER_STORIES_AC.md): MoSCoW-prioritized user stories accompanied by observable **Gherkin (`Given - When - Then`)** acceptance criteria.
-4. 🏗️ [**04. System Architecture & Design**](docs/architecture/01_SYSTEM_ARCHITECTURE.md): 3-tier layered system design, Mermaid Database ERD, RESTful API endpoint specifications, and offline-first resilience strategy.
-5. 🎨 [**05. UI/UX Design & Wireframes**](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md): Complete Design System tokens, 8-screen ASCII Wireframes, UI Edge States, and Haptic/Animation specifications.
-6. 🌊 [**06. User Flows Specification**](docs/design/01_USER_FLOWS.md): Sequence diagrams and step-by-step cognitive interaction flows for ADHD users.
-7. 🔍 [**07. Design Review & Accessibility Audit**](docs/design/03_AI_DESIGN_REVIEW.md): WCAG 2.1 AA audit, contrast ratios, and ADHD cognitive ergonomics analysis.
-8. 🤖 [**08. Master Agent Blueprint**](AGENTS.md): Root master blueprint for AI coding agents, Karpathy guidelines, and `/goal` protocol.
-9. 📐 [**09. Code Standards & Layout**](docs/code-standards.md): Feature layout, Clean Architecture inward dependency rule, and coding invariants.
-10. 🗺️ [**10. Codebase Summary**](docs/codebase-summary.md): High-level system identity, reactive state boundaries, and API registry.
+> Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Lưu checklist và bắt đầu phiên tập trung mới cần kết nối backend.
 
 ---
 
-## 🏛️ System Architecture
+<a id="giao-dien"></a>
+
+## 🎨 Giao diện Orbit
+
+Ảnh chụp trên Android bằng tiếng Việt, với cùng một việc mẫu trong ba màn chính.
+
+| Hôm nay | Chia bước | Tập trung |
+| :---: | :---: | :---: |
+| <a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" width="220" alt="Màn Hôm nay hiển thị bước đang làm và nút Tiếp tục" /></a> | <a href="docs/screenshots/breakdown.png"><img src="docs/screenshots/breakdown.png" width="220" alt="Màn Chia bước hiển thị bước đầu tiên và danh sách bước có thể chỉnh sửa" /></a> | <a href="docs/screenshots/focus.png"><img src="docs/screenshots/focus.png" width="220" alt="Màn Tập trung hiển thị bước hiện tại, đồng hồ và checklist" /></a> |
+| Xem bước đang dở và quay lại bằng **Tiếp tục**. | Chọn hoặc sửa gợi ý trước khi bắt đầu. | Theo dõi thời gian và đánh dấu từng bước đã xong. |
+
+---
+
+<a id="kien-truc"></a>
+
+## 🏛️ Kiến trúc hệ thống
 
 ```mermaid
-graph LR
-    subgraph Mobile ["📱 Mobile Client (React Native + Expo)"]
-        A[UI Screens & Kanban] <--> B[Zustand & TanStack Query]
-        B <--> C[Local Cache / SQLite]
+flowchart LR
+    subgraph Mobile["Mobile · React Native + Expo"]
+        UI["Hôm nay · Bảng · Tập trung"] <--> State["Zustand"]
+        State <--> Cache["AsyncStorage · Việc và phiên tập trung"]
+        State <--> Session["SecureStore · Phiên đăng nhập"]
     end
 
-    subgraph Server ["☕ Backend (Spring Boot 3.x)"]
-        D[REST Controllers] --> E[Service Layer]
-        E --> F[Spring Data JPA]
-        E --> G[Spring AI Engine]
+    subgraph Server["Backend · Spring Boot 3"]
+        API["REST API · Spring Security + JWT"] --> Services["Service layer"]
+        Services --> JPA["Spring Data JPA"]
+        JPA --> DB[("SQLite cục bộ / PostgreSQL")]
     end
 
-    subgraph Cloud ["☁️ Data & AI Services"]
-        H[(PostgreSQL 15)]
-        I[Google Gemini 1.5 Flash]
-    end
-
-    Mobile -- "HTTPS / JWT" --> D
-    F --> H
-    G -- "Prompt JSON Mode" --> I
+    State <-->|REST + JWT| API
+    Services --> Gemini["Gemini · Chia bước"]
+    Services <--> Google["Google OAuth + Calendar API"]
 ```
+
+### 🛠️ Công nghệ
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| Mobile | React Native, Expo, TypeScript, Zustand |
+| Backend | Java 17+, Spring Boot 3, Spring Data JPA |
+| Xác thực | Spring Security, JWT và Google OAuth |
+| Dữ liệu | SQLite cho profile cục bộ. PostgreSQL qua cấu hình riêng. |
+| Tích hợp | Gemini GenerateContent API và Google Calendar API |
+
+<a id="chay-du-an"></a>
+
+## 🚀 Chạy trên máy ảo Android
+
+Chuẩn bị JDK 17 trở lên, Node.js, npm, Android SDK và một máy ảo Android có Expo Go. Chạy các lệnh dưới đây từ thư mục gốc của repo, mỗi nhóm trong một cửa sổ Terminal riêng.
+
+**Backend**
+
+```bash
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=sqlite
+```
+
+Backend lắng nghe tại `127.0.0.1:8080`. Profile này lưu dữ liệu vào `backend/orbit-local.sqlite`. Có thể đặt `ORBIT_SQLITE_PATH` để dùng một file SQLite khác. Kiểm tra backend đang chạy qua endpoint `GET /api/v1/health`.
+
+**Ứng dụng**
+
+```bash
+cd mobile
+npm ci
+npm run start -- --go --localhost --android
+```
+
+Ứng dụng Android trên máy ảo mặc định gọi API qua `http://10.0.2.2:8080/api/v1`. Khi thử trên điện thoại thật, dùng `EXPO_PUBLIC_API_URL` để trỏ tới backend mà điện thoại truy cập được và khởi động lại Expo.
+
+### Cấu hình thử nghiệm
+
+- Đặt `JWT_SECRET` thành khóa riêng dài ít nhất 32 byte để giữ phiên đăng nhập sau khi khởi động lại backend. Khi bỏ trống, backend tạo khóa cho lần chạy hiện tại.
+- Đặt `GEMINI_API_KEY` trong môi trường backend để bật chia bước bằng Gemini. Biến `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Khi thiếu khóa hoặc Gemini chưa trả các bước hợp lệ trong 3 giây, Orbit dùng gợi ý dự phòng.
+- Có thể chạy backend với `ORBIT_DEMO_ANONYMOUS=true` để thử dưới chế độ khách qua kết nối loopback trực tiếp. Giữ chế độ này tắt khi đưa backend lên mạng hoặc đặt sau proxy.
+- Cấu hình riêng có thể lưu trong `backend/application-secret.yml`. Git bỏ qua file này.
+
+### Kiểm tra
+
+```bash
+(cd backend && ./mvnw test)
+(cd mobile && node ./node_modules/typescript/bin/tsc --noEmit)
+(cd mobile && npx expo export --platform android)
+```
+
+<a id="google"></a>
+
+## 📅 Đăng nhập Google và đồng bộ Google Calendar
+
+Tạo OAuth client loại **Web application** trong Google Cloud và bật **Google Calendar API**.
+Trong cấu hình OAuth, đăng ký URI chuyển hướng trỏ đến `/api/v1/google/callback`
+của backend. URI phải khớp chính xác với `GOOGLE_REDIRECT_URI`. Với điện thoại thật,
+dùng địa chỉ HTTPS của backend. Để thử trên máy ảo Android cùng máy phát triển,
+có thể dùng `http://localhost:8080/api/v1/google/callback` và
+`adb reverse tcp:8080 tcp:8080` để trình duyệt trên máy ảo truy cập được địa chỉ đó.
+Nếu dự án Google ở chế độ Testing, thêm tài khoản Google dùng thử vào danh sách test users.
+
+Đặt các biến sau trong môi trường **backend** rồi khởi động lại với profile SQLite.
+
+| Biến | Giá trị |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | Client ID của OAuth client loại Web application |
+| `GOOGLE_CLIENT_SECRET` | Client secret của OAuth client |
+| `GOOGLE_REDIRECT_URI` | URI chuyển hướng đã đăng ký |
+| `GOOGLE_CALENDAR_ENCRYPTION_KEY` | Chuỗi Base64 của 32 byte, có thể tạo bằng `openssl rand -base64 32` |
+
+Giữ khóa mã hóa ổn định qua các lần khởi động để Orbit đọc được các kết nối đã lưu.
+Đăng nhập Google chỉ xin quyền nhận dạng. Nếu email đã có tài khoản Orbit, đăng
+nhập bằng mật khẩu rồi vào **Cài đặt → Tài khoản → Liên kết đăng nhập Google**.
+
+Để thử đồng bộ, chọn **Kết nối Google Calendar** trong cùng mục cài đặt. Hoàn tất
+trên trình duyệt rồi quay lại Orbit. Tạo một việc và đặt **Ngày hẹn** trong mục
+**Chỉnh sửa việc**. Chọn **Đồng bộ ngay** để thấy sự kiện trên lịch **Orbit Tasks**.
+Dời giờ sự kiện trong Google Calendar, chọn **Đồng bộ ngay** lần nữa và xem ngày hẹn
+đã cập nhật trên Orbit. Thời điểm kết thúc sự kiện là ngày hẹn của việc. Trạng thái
+công việc do Orbit quản lý. Khi cả hai bên sửa ngày hẹn, thay đổi mới hơn được ưu tiên.
+
+Backend tự kiểm tra đồng bộ mỗi 60 giây theo mặc định. App tải lại việc khi quay
+về từ nền hoặc sau khi nhấn đồng bộ. Orbit chỉ quản lý sự kiện do mình tạo trong
+lịch riêng. Sự kiện tạo trực tiếp trong Google Calendar không tự thành việc trong Orbit.
+Khi ngắt kết nối, Orbit dừng đồng bộ và giữ các sự kiện hiện có trên lịch Google.
+
+- [Cấu hình OAuth cho máy chủ](https://developers.google.com/identity/protocols/oauth2/web-server)
+- [Quyền truy cập Google Calendar](https://developers.google.com/workspace/calendar/api/auth)
 
 ---
 
-## 📂 Repository Structure
+<a id="tai-lieu"></a>
+
+## 📚 Mã nguồn và tài liệu
 
 ```text
-orbit_project/
-├── AGENTS.md                       # Master Root Blueprint & Agent Protocol (/goal)
-├── .gitignore                      # Git exclusion rules (Node, Java, macOS, IDEs)
-├── README.md                       # Project overview and development guidelines
-├── .agents/                         # Workspace Agentic AI Customization Module
-│   ├── rules/                      # Always-on Architectural & Cognitive Rules
-│   │   ├── backend_clean_architecture.md # Spring Boot 3 Clean Architecture & API Specs
-│   │   └── adhd_cognitive_ux_rules.md    # ADHD Cognitive UX & WCAG 2.1 AA Rules
-│   └── skills/                     # On-demand Agent Procedural Skills
-│       ├── ai-task-decomposer/     # Gemini 1.5 Flash Task Decomposition Engine
-│       ├── adhd-ui-evaluator/      # Automated WCAG 2.1 AA & Haptics Audit Skill
-│       └── orbit-feature-builder/  # Fullstack Autonomous Feature Implementation Skill
-├── docs/                           # Software Engineering & Product Documentation
-│   ├── code-standards.md           # Clean Architecture & Coding Standards
-│   ├── codebase-summary.md         # System Identity & State Boundaries
-│   ├── prd/                        # Product Requirements & Analysis Module
-│   │   ├── 01_PROJECT_BRIEF.md     # Initial project scope and decision log
-│   │   ├── 02_PRD.md               # Full Product Requirements Document (Chapter 3 aligned)
-│   │   └── 03_USER_STORIES_AC.md   # MoSCoW User Stories and Gherkin Acceptance Criteria
-│   ├── architecture/               # Technical & System Design Module
-│   │   └── 01_SYSTEM_ARCHITECTURE.md # Architectural design, ERD, and API contracts
-│   └── design/                     # UI/UX & Wireframes Design Module (Chapter 4 aligned)
-│       ├── 01_USER_FLOWS.md        # Detailed User Flows & Sequence Diagrams
-│       ├── 02_WIREFRAMES_AND_PROTOTYPE.md # 8-Screen Wireframes & Design System Tokens
-│       └── 03_AI_DESIGN_REVIEW.md  # WCAG 2.1 AA Audit & ADHD Cognitive Ergonomics
-├── mobile/                         # Mobile Client Scaffolding (React Native Expo)
-│   ├── src/
-│   │   ├── components/             # Reusable UI widgets
-│   │   ├── screens/                # Application screens (BoardScreen, FocusScreen)
-│   │   ├── services/               # Axios REST API Client
-│   │   └── types/                  # TypeScript domain models
-│   ├── app.json                    # Expo project configuration
-│   ├── package.json                # Mobile dependencies
-│   └── tsconfig.json               # Standalone TypeScript compiler options
-└── backend/                        # Backend API Scaffolding (Spring Boot 3.x)
-    ├── src/
-    │   ├── main/
-    │   │   ├── java/com/orbit/
-    │   │   │   ├── controller/     # REST API Controllers (HealthController)
-    │   │   │   ├── entity/         # JPA Entities (User, Task, Subtask)
-    │   │   │   └── OrbitApplication.java
-    │   │   └── resources/
-    │   │       └── application.yml # Datasource, JWT, and AI configurations
-    └── pom.xml                     # Maven build and dependency management
+Orbit/
+├── mobile/           # Màn hình, thành phần giao diện và trạng thái ứng dụng
+│   ├── src/ui/       # Màu, ngôn ngữ và họa tiết quỹ đạo
+│   └── assets/       # Icon ứng dụng và splash
+├── backend/          # REST API, tài khoản, công việc và tích hợp Google
+├── docs/             # Yêu cầu, thiết kế, kiến trúc và nhật ký phát triển
+└── AGENTS.md         # Quy tắc làm việc trong repo
 ```
 
----
+| Nhóm | Tài liệu |
+| --- | --- |
+| Sản phẩm | [Đề tài ban đầu](docs/prd/01_PROJECT_BRIEF.md) · [PRD](docs/prd/02_PRD.md) · [Tiêu chí nghiệm thu](docs/prd/03_USER_STORIES_AC.md) |
+| Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
+| Thiết kế | [Luồng thao tác](docs/design/01_USER_FLOWS.md) · [Wireframe](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md) · [Đánh giá trợ năng](docs/design/03_AI_DESIGN_REVIEW.md) |
+| Đóng góp | [Quy tắc làm việc](AGENTS.md) · [Nhật ký phát triển](docs/) |
 
-## 🛠️ Technology Stack
-
-| Component | Technology | Rationale |
-| :--- | :--- | :--- |
-| **Mobile Client** | **React Native (Expo SDK) + TypeScript** | Unified iOS & Android codebase enabling instant task capture on mobile devices anytime. |
-| **Mobile State** | **Zustand + TanStack Query** | Lightweight state management with optimistic UI updates and robust offline caching. |
-| **Backend API** | **Spring Boot 3.x (Java 17/21)** | Enterprise-grade reliability, strict layered separation, and comprehensive security standards. |
-| **Security** | **Spring Security + JWT + OAuth2** | Stateless authentication with one-tap Google Identity sign-in. |
-| **Database** | **PostgreSQL 15+** | Robust ACID relational persistence ensuring data integrity and fast indexed queries. |
-| **AI Engine** | **Spring AI + Google Gemini 1.5 Flash** | Sub-3s structured JSON task decomposition with human-in-the-loop validation. |
-
----
-
-## 🚦 Git Commit Guidelines (Conventional Commits)
-
-This repository strictly follows the Conventional Commits specification:
-* `docs:` Documentation additions or modifications (`PRD`, `Architecture`, `README`).
-* `feat:` Introduction of a new functional capability.
-* `fix:` Bug fixes or UI remediation.
-* `refactor:` Code refactoring without behavioral alterations.
-* `chore:` Build scripts, dependency updates, and environment configuration.
+Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
