@@ -29,6 +29,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const focus = useFocusStore();
   const pomodoroMinutes = useSettingsStore((state) => state.pomodoroMinutes);
   const busy = useRef(false);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!doingTask) {
@@ -84,6 +85,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
       if (await onToggleSubtask(doingTask.id, step.id) && !step.isCompleted && step.id === activeStep?.id) {
         const next = steps.find((item) => !item.isCompleted && item.id !== step.id);
         focus.advance(next?.id);
+        scroll.current?.scrollTo({ y: 0, animated: true });
       }
     } finally {
       busy.current = false;
@@ -101,32 +103,31 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         <Text style={styles.headerName}>{t('Tập trung')}</Text>
         <LanguageButton />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.card}>
-          <Text style={styles.label}>{activeStep ? doingTask.title : t("Việc đang làm", "Task in progress")}</Text>
+          <Text style={styles.stepLabel}>{activeStep
+            ? t(`Bước ${steps.indexOf(activeStep) + 1}/${steps.length}`, `Step ${steps.indexOf(activeStep) + 1}/${steps.length}`)
+            : t('Việc đang làm', 'Task in progress')}</Text>
           <Text style={styles.title} accessibilityRole="header">
             {activeStep?.title ?? doingTask.title}
           </Text>
+          {activeStep && <Text style={styles.label}>{doingTask.title}</Text>}
           {steps.length > 0 && (
             <Text style={[styles.label, completed > 0 && styles.success]} accessibilityLiveRegion="polite">
               {t(`${completed}/${steps.length} bước đã xong`, `${completed}/${steps.length} steps done`)}
             </Text>
           )}
-
-          <FocusTimer initialMinutes={minutes} timer={timer} checklistProgress={steps.length ? completed / steps.length : undefined}
-            onChange={focus.setTimer} onComplete={finishSession} />
-          {timer?.remainingSeconds === 0 && timer.endsAt === null && (
-            <Text style={styles.notice} accessibilityLiveRegion="polite">{t(`Phiên ${timer.minutes} phút đã kết thúc.`, `Your ${timer.minutes}-minute session ended.`)}</Text>
-          )}
-          <ActionButton label={activeStep ? t("Xong bước này", "Finish this step") : t('Hoàn thành việc')}
-            onPress={() => void saveAction(activeStep)} disabled={isSubmitting} />
         </View>
 
-        {canTimeStep && !timerInProgress && activeStep && (
-          <ActionButton variant="quiet"
-            label={shortSession ? t(`Dùng phiên ${pomodoroMinutes} phút`, `Use a ${pomodoroMinutes}-minute session`) : t(`Dùng ${activeStep.estimatedMinutes} phút cho bước này`, `Use ${activeStep.estimatedMinutes} min for this step`)}
-            onPress={() => focus.selectMode(shortSession ? 'pomodoro' : 'step')} />
-        )}
+        <View style={styles.timerSection}>
+          <FocusTimer initialMinutes={minutes} timer={timer} checklistProgress={steps.length ? completed / steps.length : undefined}
+            onChange={focus.setTimer} onComplete={finishSession} />
+          {canTimeStep && !timerInProgress && activeStep && (
+            <ActionButton variant="quiet"
+              label={shortSession ? t(`Dùng phiên ${pomodoroMinutes} phút`, `Use a ${pomodoroMinutes}-minute session`) : t(`Dùng ${activeStep.estimatedMinutes} phút cho bước này`, `Use ${activeStep.estimatedMinutes} min for this step`)}
+              onPress={() => focus.selectMode(shortSession ? 'pomodoro' : 'step')} />
+          )}
+        </View>
 
         {steps.length > 0 && (
           <View style={styles.checklist}>
@@ -146,6 +147,10 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
           <ActionButton variant="quiet" label={t('Hoàn thành việc')} onPress={() => void saveAction()} disabled={isSubmitting} />
         )}
       </ScrollView>
+      <View style={styles.footer}>
+        <ActionButton label={activeStep ? t("Xong bước này", "Finish this step") : t('Hoàn thành việc')}
+          onPress={() => void saveAction(activeStep)} disabled={isSubmitting} />
+      </View>
     </SafeAreaView>
   );
 };
@@ -155,16 +160,19 @@ const styles = StyleSheet.create({
   empty: { flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
   header: { flexDirection: 'row', minHeight: 48, alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16 },
   headerName: { color: colors.muted, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  back: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingVertical: 8, flexShrink: 1 },
+  back: { minHeight: 48, minWidth: 48, justifyContent: 'center', paddingVertical: 8, flexShrink: 1 },
   backLabel: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  content: { paddingHorizontal: 16, paddingBottom: 24, paddingTop: 8, gap: 8 },
-  card: { borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 16, gap: 8 },
+  content: { paddingHorizontal: 16, paddingBottom: 12, paddingTop: 8, gap: 12 },
+  card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 3, borderLeftColor: colors.accent,
+    backgroundColor: colors.surface, padding: 16, gap: 6 },
+  stepLabel: { color: colors.accent, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  timerSection: { paddingVertical: 8, gap: 8 },
+  footer: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border },
   checklist: { padding: 8, gap: 8 },
   label: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   success: { color: colors.success },
   title: { color: colors.text, fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5 },
   section: { color: colors.text, fontSize: 16, fontWeight: '700', paddingHorizontal: 8 },
-  notice: { color: colors.muted, fontSize: 14, textAlign: 'center' },
   step: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderRadius: 10, padding: 8, gap: 12 },
   activeStep: { backgroundColor: colors.surface },
   stepText: { flex: 1, color: colors.text, fontSize: 15 },

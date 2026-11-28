@@ -9,6 +9,7 @@ import { FocusTimerState, formatTimer, secondsRemaining, useFocusStore } from '.
 import { useBoardStore } from '../store/useBoardStore';
 import { EnergyLevel, Subtask, Task } from '../types';
 import { ActionButton, ChoiceSheet, LanguageButton } from '../ui/Controls';
+import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
 import { OrbitIcon } from '../ui/OrbitIcon';
 import { colors, energyLevels } from '../ui/theme';
 
@@ -57,7 +58,12 @@ function ActiveFocusMeta({ timer, stepDuration, stepPosition }: {
   }, [endsAt]);
 
   const remaining = timer ? secondsRemaining(timer, now) : 0;
-  const duration = remaining > 0 ? t(`${formatTimer(remaining)} còn lại`, `${formatTimer(remaining)} left`) : stepDuration;
+  let duration = stepDuration;
+  if (timer) {
+    if (remaining === 0) duration = t('Phiên đã kết thúc', 'Session ended');
+    else if (endsAt === null) duration = t(`Tạm dừng · ${formatTimer(remaining)}`, `Paused · ${formatTimer(remaining)}`);
+    else duration = t(`${formatTimer(remaining)} còn lại`, `${formatTimer(remaining)} left`);
+  }
   const meta = [duration, stepPosition].filter(Boolean).join('  ·  ');
   return meta ? <Text style={styles.meta}>{meta}</Text> : null;
 }
@@ -106,7 +112,7 @@ export function TodayScreen({
   };
 
   const hero = doingTask ? {
-    label: t('Bước tiếp theo'),
+    label: t('Đang làm', 'In progress'),
     title: activeStep?.title ?? doingTask.title,
     context: activeStep ? doingTask.title : undefined,
     button: t('Tiếp tục'),
@@ -126,18 +132,19 @@ export function TodayScreen({
     action: onRetry,
   } : candidate ? {
     title: t("Gợi ý một việc vừa sức", "Find a manageable task"),
-    context: t("Orbit có thể chọn giúp bạn một bước để bắt đầu.", "Orbit can suggest a step to get you started."),
+    context: t("Chọn một việc theo năng lượng hiện tại.", "Pick a task that fits your current energy."),
     button: t("Xem gợi ý", "See suggestion"),
     action: () => setRescueOpen(true),
   } : {
-    title: completedToday ? t(`Bạn đã xong ${completedToday} việc`, `You finished ${completedToday} ${completedToday === 1 ? 'task' : 'tasks'}`) : t("Bạn muốn bắt đầu việc gì?", "What would you like to start?"),
-    context: completedToday ? t("Ghi thêm khi có việc mới.", "Capture another task when you're ready.") : t("Ghi tên một việc đang ở trong đầu bạn.", "Write down one task that's on your mind."),
+    title: completedToday ? t(`Bạn đã xong ${completedToday} việc`, `You finished ${completedToday} ${completedToday === 1 ? 'task' : 'tasks'}`) : t("Bạn muốn làm việc gì?", "What would you like to do?"),
+    context: completedToday ? t("Ghi thêm khi có việc mới.", "Capture another task when you're ready.") : t("Chỉ cần nhập tên việc.", "Start with just its name."),
     button: captureLabel,
     action: () => setCaptureOpen(true),
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <OrbitBackdrop />
       <View style={styles.top}>
         <View style={styles.brand}>
           <OrbitIcon name="today" color={colors.accent} size={24} />
@@ -178,13 +185,13 @@ export function TodayScreen({
           </View>
         ) : (
           <View style={styles.hero}>
-            <View style={styles.orbitArt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <View style={styles.orbitOuter} />
-              <View style={styles.orbitInner} />
-              <View style={styles.orbitDot} />
+            <View style={styles.heroHeading}>
+              <View style={styles.heroText}>
+                {hero.label && <Text style={styles.eyebrow}>{hero.label}</Text>}
+                <Text accessibilityRole="header" style={styles.title}>{hero.title}</Text>
+              </View>
+              <OrbitMark size={46} />
             </View>
-            {hero.label && <Text style={styles.eyebrow}>{hero.label}</Text>}
-            <Text accessibilityRole="header" style={styles.title}>{hero.title}</Text>
             {hero.context && <Text style={styles.subtle}>{hero.context}</Text>}
             {doingTask ? (
               <ActiveFocusMeta timer={activeSession?.timer}
@@ -199,7 +206,10 @@ export function TodayScreen({
 
         {!captureOpen && hero.button !== captureLabel && (
           <View style={styles.extra}>
-            <ActionButton variant="secondary" icon="plus" label={t("Ghi một việc", "Capture a task")} onPress={() => setCaptureOpen(true)} />
+            <ActionButton variant="quiet" icon="plus" label={captureLabel} onPress={() => setCaptureOpen(true)} />
+            {doingTask && captured && <Text style={styles.saved} accessibilityLiveRegion="polite">
+              {t(`Đã ghi “${captured.title}”`, `Captured “${captured.title}”`)}
+            </Text>}
           </View>
         )}
         {pending.length > 0 && <Text accessibilityRole="header" style={styles.listHeading}>{t("Việc đang chờ", "Waiting tasks")}</Text>}
@@ -238,25 +248,24 @@ const styles = StyleSheet.create({
   brandText: { fontSize: 19, color: colors.text, fontWeight: '800', letterSpacing: -0.4 },
   energy: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   energyText: { color: colors.text, fontSize: 13, flexShrink: 1 },
-  heading: { marginTop: 24, marginBottom: 16, gap: 4 },
+  heading: { marginTop: 12, marginBottom: 16, gap: 4 },
   date: { flexShrink: 1 },
   headingTitle: { color: colors.text, fontSize: 38, lineHeight: 46, fontWeight: '800', letterSpacing: -1.2 },
   subtle: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  hero: { padding: 20, gap: 8, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  hero: { padding: 20, gap: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  heroHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  heroText: { flex: 1, gap: 4 },
   eyebrow: { color: colors.accent, fontSize: 13, lineHeight: 20, fontWeight: '700' },
   title: { color: colors.text, fontSize: 25, lineHeight: 32, fontWeight: '700', letterSpacing: -0.55 },
   meta: { color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 4, fontWeight: '600' },
   heroAction: { marginTop: 12 },
-  extra: { marginTop: 16 },
-  listHeading: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 24, marginBottom: 12 },
+  extra: { marginTop: 8, gap: 8 },
+  saved: { color: colors.success, fontSize: 14, lineHeight: 20, paddingHorizontal: 8 },
+  listHeading: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 16, marginBottom: 10 },
   taskRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52,
     paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8, borderRadius: 12, borderWidth: 1,
     borderColor: colors.border, backgroundColor: colors.surface },
   taskTitle: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  orbitArt: { alignSelf: 'flex-end', width: 56, height: 48, marginBottom: 4 },
-  orbitOuter: { position: 'absolute', width: 48, height: 48, left: 4, borderWidth: 1, borderColor: colors.outline, borderRadius: 24 },
-  orbitInner: { position: 'absolute', width: 32, height: 32, top: 8, left: 12, borderWidth: 1, borderColor: colors.outline, borderRadius: 16 },
-  orbitDot: { position: 'absolute', backgroundColor: colors.accent, width: 7, height: 7, borderRadius: 4, left: 46, top: 10 },
   input: { minHeight: 50, color: colors.text, backgroundColor: colors.canvas, borderColor: colors.outline, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginVertical: 4 },
   skeleton: { height: 12, width: '82%', borderRadius: 6, backgroundColor: colors.border },
   shortSkeleton: { width: '56%' },

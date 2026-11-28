@@ -5,6 +5,7 @@ import { Task, Subtask, TaskStatus, UrgencyLevel } from '../types';
 import { ActionButton, ChoiceSheet, ScreenHeader } from '../ui/Controls';
 import { useEnergyLabels, useLocale } from '../ui/locale';
 import { colors, energyLevels } from '../ui/theme';
+import { DeadlineField } from './DeadlineField';
 
 export interface TaskDetailModalProps {
   visible: boolean;
@@ -20,22 +21,11 @@ export interface TaskDetailModalProps {
   onStartFocus: (id: string, step?: Subtask) => Promise<boolean>;
 }
 
-type Draft = Pick<Task, 'title' | 'description' | 'energyRequired' | 'urgency'> & { deadlineText: string; originalDeadlineText: string };
+type Draft = Pick<Task, 'title' | 'description' | 'energyRequired' | 'urgency'> & {
+  deadline: string | null;
+  originalDeadline: string | null;
+};
 
-function formatDeadline(value?: string | null) {
-  if (!value) return '';
-  const date = new Date(value);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function parseDeadline(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value)) return null;
-  const date = new Date(value.replace(' ', 'T') + ':00');
-  if (!Number.isFinite(date.getTime())) return null;
-  const iso = date.toISOString();
-  return formatDeadline(iso) === value ? iso : null;
-}
 const urgencyLevels: UrgencyLevel[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTask, onDeleteTask,
@@ -93,7 +83,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
       const saved = await onUpdateTask(task.id, {
         energyRequired: draft.energyRequired,
         urgency: draft.urgency,
-        deadline: deadlineText === draft.originalDeadlineText ? undefined : deadline,
+        deadline: draft.deadline === draft.originalDeadline ? undefined : draft.deadline,
         title: title === task.title ? undefined : title,
         description: description === (task.description ?? '') ? undefined : description,
       });
@@ -101,10 +91,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
       else setFailure(true);
     });
   };
-  const deadlineText = draft?.deadlineText.trim() ?? '';
-  const deadline = parseDeadline(deadlineText);
-  const invalidDeadline = !!deadlineText && !deadline;
-  const validDraft = !!draft && !invalidDeadline && (draft.title.trim() === task.title || draft.title.trim().length >= 2);
+  const validDraft = !!draft && (draft.title.trim() === task.title || draft.title.trim().length >= 2);
   const minutes = Number(stepMinutes);
   const validStep = !!stepTitle.trim() && Number.isInteger(minutes) && minutes >= 1 && minutes <= 20;
   const saveStep = () => {
@@ -120,9 +107,9 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
     });
   };
   const openEditor = () => {
-    const deadlineText = formatDeadline(task.deadline);
+    const deadline = task.deadline ?? null;
     setDraft({ title: task.title, description: task.description, energyRequired: task.energyRequired,
-      urgency: task.urgency, deadlineText, originalDeadlineText: deadlineText });
+      urgency: task.urgency, deadline, originalDeadline: deadline });
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const status = done ? t('Đã xong') : active ? t('Đang làm') : t('Chờ làm');
@@ -155,6 +142,8 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                 <Text style={styles.label}>{t('Tên việc')}</Text>
                 <TextInput style={styles.input} accessibilityLabel={t('Tên việc')} maxLength={255}
                   value={draft.title} onChangeText={(title) => setDraft({ ...draft, title })} editable={!busy} />
+                <DeadlineField value={draft.deadline} disabled={busy}
+                  onChange={(deadline) => setDraft((current) => current ? { ...current, deadline } : current)} />
                 <Text style={styles.label}>{t('Ghi chú')}</Text>
                 <TextInput style={[styles.input, styles.notes]} multiline maxLength={2000} editable={!busy}
                   accessibilityLabel={t('Ghi chú')} value={draft.description ?? ''}
@@ -169,37 +158,28 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                   {urgencyLevels.map((urgency) => <Option key={urgency} label={urgencyNames[urgency]}
                     selected={draft.urgency === urgency} onPress={() => setDraft({ ...draft, urgency })} />)}
                 </View>
-                <Text style={styles.label}>{t('Ngày hẹn', 'Deadline')}</Text>
-                <TextInput style={styles.input} value={draft.deadlineText} onChangeText={(deadlineText) => setDraft({ ...draft, deadlineText })}
-                  accessibilityLabel={t('Ngày hẹn theo giờ trên máy', 'Deadline in local time')} editable={!busy}
-                  placeholder="YYYY-MM-DD HH:mm" placeholderTextColor={colors.muted} autoCorrect={false} maxLength={16} />
-                {invalidDeadline && <Text style={styles.warning}>{t('Nhập ngày giờ hợp lệ, ví dụ 2026-12-04 14:30.',
-                  'Enter a valid date and time, for example 2026-12-04 14:30.')}</Text>}
-                {draft.deadlineText !== '' && <ActionButton variant="quiet" label={t('Bỏ ngày hẹn', 'Clear deadline')}
-                  disabled={busy} onPress={() => setDraft({ ...draft, deadlineText: '' })} />}
-                {!invalidDeadline && !validDraft && <Text style={styles.warning}>{t('Tên việc cần ít nhất 2 ký tự.', 'Use at least 2 characters for the task name.')}</Text>}
-                <ActionButton label={t('Lưu')} disabled={busy || !validDraft} onPress={saveDraft} />
-                <ActionButton label={t('Hủy')} variant="quiet" disabled={busy} onPress={back} />
+                {!validDraft && <Text style={styles.warning}>{t('Tên việc cần ít nhất 2 ký tự.', 'Use at least 2 characters for the task name.')}</Text>}
               </View>
             ) : (
               <>
                 <Text style={[styles.label, done && styles.success]}>{status}</Text>
                 <Text style={styles.heading} accessibilityRole="header">{task.title}</Text>
-                {!!task.deadline && <Text style={styles.muted}>{t('Ngày hẹn', 'Deadline')} · {new Date(task.deadline).toLocaleString()}</Text>}
-                <View style={styles.panel}>
+                <View style={[styles.panel, !done && styles.nextPanel]}>
                   {done ? (
                     <ActionButton variant="secondary" label={t('Mở lại')} disabled={busy}
                       onPress={() => void changeStatus('TODO')} />
                   ) : (
                     <>
-                      <Text style={styles.label}>{t('Bước tiếp theo')}</Text>
-                      {!active && other ? <Text style={styles.stepTitle}>{other.title}</Text>
+                      <Text style={styles.nextLabel}>{other ? t('Đang làm') : t('Bước tiếp theo')}</Text>
+                      {other ? <Text style={styles.stepTitle}>{other.title}</Text>
                         : next ? (
                           <>
                             <Text style={styles.stepTitle}>{next.title}</Text>
                             <Text style={styles.muted}>{t(`${next.estimatedMinutes} phút`, `${next.estimatedMinutes} min`)}</Text>
                           </>
-                        ) : steps.length > 0 && <Text style={styles.muted}>{t('Bạn đã xong mọi bước.', 'You finished every step.')}</Text>}
+                        ) : <Text style={styles.muted}>{steps.length
+                          ? t('Bạn đã xong mọi bước.', 'You finished every step.')
+                          : t('Thêm hoặc tạo một bước nhỏ để bắt đầu.', 'Add or generate a small step to get started.')}</Text>}
                       <ActionButton label={action.label} onPress={action.press} disabled={busy} />
                     </>
                   )}
@@ -236,14 +216,27 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                   ) : <ActionButton label={t('Thêm bước thủ công', 'Add a step')} variant="secondary" icon="plus"
                     disabled={busy} onPress={() => setAddingStep(true)} />)}
                 </View>
-                {!!task.description && <View style={styles.panel}><Text style={styles.label}>{t('Ghi chú')}</Text>
-                  <Text style={styles.stepText}>{task.description}</Text></View>}
-                <ActionButton label={t('Chỉnh sửa việc', 'Edit task')} variant="secondary" disabled={busy} onPress={openEditor} />
+                <View style={styles.panel}>
+                  <Text style={styles.stepTitle}>{t('Thông tin việc', 'Task information')}</Text>
+                  {!!task.deadline && <Text style={styles.stepText}>
+                    {t('Ngày hẹn', 'Deadline')} · {new Date(task.deadline).toLocaleString(t('vi-VN', 'en-US'), { dateStyle: 'medium', timeStyle: 'short' })}
+                  </Text>}
+                  {!!task.description && <>
+                    <Text style={styles.label}>{t('Ghi chú')}</Text>
+                    <Text style={styles.stepText}>{task.description}</Text>
+                  </>}
+                  <ActionButton label={t('Chỉnh sửa việc', 'Edit task')} variant="secondary" disabled={busy} onPress={openEditor} />
+                </View>
                 <ActionButton label={t('Thao tác khác', 'More actions')} variant="quiet" disabled={busy} onPress={() => setMenu(true)} />
               </>
             )}
-            {failure && <Text style={styles.warning} accessibilityLiveRegion="polite">{t('Chưa cập nhật được. Bạn có thể thử lại.', 'Could not update. Try again.')}</Text>}
+            {!draft && failure && <Text style={styles.warning} accessibilityLiveRegion="polite">{t('Chưa cập nhật được. Bạn có thể thử lại.', 'Could not update. Try again.')}</Text>}
           </ScrollView>
+          {draft && <View style={styles.footer}>
+            {failure && <Text style={styles.warning} accessibilityLiveRegion="polite">{t('Chưa cập nhật được. Bạn có thể thử lại.', 'Could not update. Try again.')}</Text>}
+            <ActionButton label={t('Lưu')} disabled={busy || !validDraft} onPress={saveDraft} />
+            <ActionButton label={t('Hủy')} variant="quiet" disabled={busy} onPress={back} />
+          </View>}
           {menu && <ChoiceSheet title={t('Thao tác khác', 'More actions')} selected="" choices={[
             ...(!done && steps.length ? [{ id: 'breakdown', label: t('Gợi ý lại các bước', 'Suggest new steps') }] : []),
             { id: 'delete', label: t('Xóa việc', 'Delete task') },
@@ -274,6 +267,9 @@ const styles = StyleSheet.create({
   success: { color: colors.success },
   accent: { color: colors.accent },
   panel: { padding: 14, gap: 10, borderRadius: 16, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+  nextPanel: { borderLeftWidth: 3, borderLeftColor: colors.accent },
+  nextLabel: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  footer: { padding: 12, gap: 8, borderTopWidth: 1, borderColor: colors.border },
   stepTitle: { color: colors.text, fontSize: 19, lineHeight: 26, fontWeight: '700' },
   stepText: { flexShrink: 1, color: colors.text, fontSize: 15, lineHeight: 22 },
   stepRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },

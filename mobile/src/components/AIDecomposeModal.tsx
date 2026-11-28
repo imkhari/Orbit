@@ -5,6 +5,7 @@ import {
   Text,
   View,
   Modal,
+  Keyboard,
   KeyboardAvoidingView,
   TouchableOpacity,
   ScrollView,
@@ -17,6 +18,7 @@ import { TaskService } from '../services/api';
 import { useTaskStore } from '../store/useTaskStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton, ScreenHeader } from '../ui/Controls';
+import { OrbitMark } from '../ui/OrbitArtwork';
 import { colors } from '../ui/theme';
 import { useSettingsStore } from '../store/useSettingsStore';
 
@@ -149,12 +151,16 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
     estimatedMinutes: 4,
   } : originalStarter;
   const planned = starter ? [starter, ...selected.filter((step) => step.id !== starter.id)] : [];
-  const valid = planned.length > 0 && selected.every((step) => step.title.trim())
-    && planned.every((step) => step.title.trim().length <= 255);
+  const validation = selected.length === 0 ? t('Chọn ít nhất một bước.', 'Select at least one step.')
+    : selected.some((step) => !step.title.trim()) ? t('Điền tên cho bước đã chọn.', 'Name each selected step.')
+    : planned.some((step) => step.title.trim().length > 255) ? t('Rút ngắn tên bước đầu tiên.', 'Shorten the first step name.')
+    : null;
+  const valid = validation === null;
   const blockedBy = doingTask && doingTask.id !== (savedTask?.id ?? task?.id) ? doingTask : null;
 
   const handleApply = async (action: 'save' | 'start', confirmed = false) => {
     if (!task || !valid || saving.current) return;
+    Keyboard.dismiss();
     if (!savedTask && task.subtasks.length > 0 && !confirmed) {
       setConfirmAction(action);
       return;
@@ -199,11 +205,11 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
     <Modal visible={visible} transparent animationType="none"
       onRequestClose={() => { if (!saving.current) onClose(); }}>
       <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <SafeAreaView style={styles.sheet} edges={['bottom', 'left', 'right']}>
+        <SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']}>
           <View style={styles.header}>
             <ScreenHeader title={t('Chia việc thành các bước', 'Break down task')}
               onClose={() => { if (!saving.current) onClose(); }} />
-            <Text style={styles.muted} numberOfLines={2}>{task.title}</Text>
+            <Text style={styles.taskName} numberOfLines={3}>{task.title}</Text>
           </View>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -214,15 +220,22 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
               </>
             ) : (
               <>
-                {starter && (
+                {starter && !!starter.title.trim() && (
                   <View style={styles.preview}>
-                    <Text style={styles.stepLabel}>{t(`Bước đầu tiên · ${starter.estimatedMinutes} phút`, `First step · ${starter.estimatedMinutes} min`)}</Text>
-                    <Text style={styles.previewTitle}>{starter.title.trim()}</Text>
+                    <View style={styles.previewText}>
+                      <Text style={styles.previewLabel}>{t(`Bước đầu tiên · ${starter.estimatedMinutes} phút`, `First step · ${starter.estimatedMinutes} min`)}</Text>
+                      <Text style={styles.previewTitle}>{starter.title.trim()}</Text>
+                    </View>
+                    <OrbitMark size={32} />
                   </View>
                 )}
-                <Text style={styles.muted}>{isFallback ? t("Gợi ý nhanh · ", "Quick suggestions · ") : ''}{t("Chạm tên bước để sửa.", "Tap a step name to edit it.")}</Text>
-                {steps.map((step) => (
-                  <View key={step.id} style={styles.step}>
+                {isFallback && <Text style={styles.muted}>{t('Gợi ý nhanh', 'Quick suggestions')}</Text>}
+                <View style={styles.listHeading}>
+                  <Text style={styles.listTitle}>{t('Các bước nhỏ')}</Text>
+                  <Text style={styles.muted}>{t(`${selected.length}/${steps.length} đã chọn`, `${selected.length}/${steps.length} selected`)}</Text>
+                </View>
+                {steps.map((step, index) => (
+                  <View key={step.id} style={[styles.step, step.id === starter?.id && styles.starterRow]}>
                     <TouchableOpacity style={styles.checkTarget} onPress={() => toggleSelect(step.id)}
                       disabled={isApplying} accessibilityRole="checkbox"
                       accessibilityState={{ checked: step.isSelected, disabled: isApplying }}
@@ -234,7 +247,7 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
                     <View style={styles.editor}>
                       <TextInput multiline value={step.title} onChangeText={(value) => updateTitle(step.id, value)}
                         placeholder={t("Tên bước", "Step name")} placeholderTextColor={colors.muted} editable={!isApplying}
-                        accessibilityLabel={t(`Sửa bước ${steps.indexOf(step) + 1}`, `Edit step ${steps.indexOf(step) + 1}`)} maxLength={255}
+                        accessibilityLabel={t(`Sửa bước ${index + 1}`, `Edit step ${index + 1}`)} maxLength={255}
                         style={[styles.input, !step.isSelected && styles.unselected]} />
                       <Text style={styles.stepLabel}>{step.id === starter?.id ? starter.estimatedMinutes : step.estimatedMinutes} {t('phút', 'min')}</Text>
                     </View>
@@ -242,19 +255,13 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
                 ))}
               </>
             )}
-            {blockedBy && (
-              <View style={styles.preview}>
-                <Text style={styles.muted}>{t(`Bạn đang làm “${blockedBy.title}”.`, `You’re working on “${blockedBy.title}”.`)}</Text>
-                <ActionButton label={t('Tiếp tục việc đang làm')} variant="secondary" disabled={isApplying}
-                  onPress={async () => { if (await onStartFocus(blockedBy.id)) onClose(); }} />
-              </View>
-            )}
           </ScrollView>
 
           <View style={styles.footer}>
-            {starter && !valid && !isLoading && (
-              <Text style={styles.feedback}>{t("Hãy điền tên cho các bước bạn chọn.", "Name each selected step.")}</Text>
-            )}
+            {blockedBy && <Text style={styles.muted} numberOfLines={2}>
+              {t(`Đang làm “${blockedBy.title}”`, `In progress: “${blockedBy.title}”`)}
+            </Text>}
+            {validation && !isLoading && <Text style={styles.feedback} accessibilityLiveRegion="polite">{validation}</Text>}
             {saveError && <Text style={styles.feedback} accessibilityLiveRegion="polite">{saveError}</Text>}
             {confirmAction ? (
               <>
@@ -264,6 +271,8 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
               </>
             ) : (
               <>
+                {blockedBy && <ActionButton label={t('Tiếp tục việc đang làm')} disabled={isApplying}
+                  onPress={async () => { if (await onStartFocus(blockedBy.id)) onClose(); }} />}
                 {!blockedBy && <ActionButton label={isApplying ? t("Đang lưu…", "Saving…") : t('Bắt đầu bước này')}
                   disabled={!canSubmit} onPress={() => void handleApply('start')} />}
                 <ActionButton label={t("Lưu để làm sau", "Save for later")} variant="quiet" disabled={!canSubmit}
@@ -280,13 +289,20 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.72)' },
   sheet: { maxHeight: '96%', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  header: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 },
+  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
+  taskName: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   body: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
-  preview: { backgroundColor: colors.canvas, padding: 12, borderRadius: 12, gap: 4 },
+  preview: { backgroundColor: colors.canvas, padding: 14, borderRadius: 14, borderLeftWidth: 3, borderLeftColor: colors.accent, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  previewText: { flex: 1, gap: 6 },
+  previewLabel: { color: colors.accent, fontSize: 13, fontWeight: '700', lineHeight: 19 },
   previewTitle: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '700' },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderTopWidth: 1, borderColor: colors.border, paddingVertical: 4 },
+  listHeading: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  listTitle: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderColor: colors.border,
+    borderRadius: 12, paddingVertical: 4, paddingRight: 8 },
+  starterRow: { backgroundColor: colors.canvas, borderColor: colors.outline },
   checkTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   box: { width: 22, height: 22, borderRadius: 5, borderWidth: 1, borderColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
   boxChecked: { backgroundColor: colors.accent, borderColor: colors.accent },
@@ -295,7 +311,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, color: colors.text, fontSize: 15, lineHeight: 21, paddingVertical: 8 },
   unselected: { color: colors.muted, textDecorationLine: 'line-through' },
   stepLabel: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  footer: { borderTopWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingTop: 8, gap: 4 },
+  footer: { borderTopWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
   feedback: { color: colors.warning, fontSize: 14, lineHeight: 20 },
   skeleton: { height: 44, borderRadius: 10, backgroundColor: colors.border },
 });
