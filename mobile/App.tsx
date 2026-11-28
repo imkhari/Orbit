@@ -1,4 +1,5 @@
 import { useLocale } from './src/ui/locale';
+import { OrbitBackdrop, OrbitMark } from './src/ui/OrbitArtwork';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   AppState,
@@ -222,7 +223,9 @@ function OrbitApp() {
       <View style={styles.screenContainer}>
         {!ready ? (
           <View style={styles.launch} accessibilityRole="progressbar" accessibilityLabel={t("Đang mở Orbit", "Opening Orbit")}>
-            <OrbitIcon name="today" color={colors.accent} size={108} />
+            <OrbitBackdrop />
+            <OrbitMark size={106} />
+            <Text importantForAccessibility="no" style={styles.launchName}>Orbit</Text>
           </View>
         ) : requiresSignIn || currentScreen === 'AUTH' ? (
           <AuthScreen
@@ -309,7 +312,8 @@ const styles = StyleSheet.create({
   syncBar: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border },
   syncStatus: { flex: 1, color: colors.text, fontSize: 14 },
-  launch: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
+  launchName: { color: colors.text, fontSize: 28, fontWeight: '800' },
+  launch: { gap: 18, flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
   appRoot: { flex: 1, backgroundColor: colors.canvas },
   screenContainer: { flex: 1 },
   bottomNavSafeArea: { backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.border },

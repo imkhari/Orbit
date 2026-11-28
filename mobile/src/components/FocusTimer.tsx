@@ -1,3 +1,4 @@
+import { OrbitMark } from '../ui/OrbitArtwork';
 import { useLocale } from '../ui/locale';
 import React, { useState, useEffect } from 'react';
 import {
@@ -92,6 +93,7 @@ export const FocusTimer: React.FC<FocusTimerProps> = ({
   return (
     <View style={styles.timer}>
       <View style={styles.dial}>
+        <View style={StyleSheet.absoluteFill}><OrbitMark size={138} /></View>
         <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {ticks.map((point, index) => (
             <View key={index} style={[styles.tick, point, index < completedTicks && styles.tickComplete]} />
@@ -111,7 +113,7 @@ export const FocusTimer: React.FC<FocusTimerProps> = ({
 const styles = StyleSheet.create({
   timer: { alignItems: 'center', gap: 8 },
   dial: { width: 138, minHeight: 138, justifyContent: 'center', alignItems: 'center', gap: 2, paddingHorizontal: 16, paddingVertical: 20 },
-  track: { position: 'absolute', width: 138, height: 138, top: 0, left: 0, borderRadius: 69, borderWidth: 1, borderColor: colors.border },
+  track: { position: 'absolute', width: 138, height: 138, top: 0, left: 0, borderRadius: 69 },
   tick: { position: 'absolute', width: 5, height: 5, borderRadius: 3, backgroundColor: colors.outline },
   tickComplete: { backgroundColor: colors.success },
   time: { color: colors.text, fontSize: 29, fontWeight: '700', fontVariant: ['tabular-nums'] },

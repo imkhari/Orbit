@@ -1,6 +1,7 @@
 import { useEnergyLabels, useLocale } from '../ui/locale';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { OrbitBackdrop } from '../ui/OrbitArtwork';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { GoogleAccountSettings } from '../components/GoogleAccountSettings';
@@ -70,6 +71,7 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <OrbitBackdrop variant="subtle" />
       <View style={styles.top}><ScreenHeader title={t('Cài đặt')} /></View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
   detail: { padding: 16, gap: 8, backgroundColor: colors.canvas, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   toggle: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8 },
   freeze: { color: colors.freeze, fontSize: 15, fontWeight: '700' },
-  modal: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(2, 6, 23, 0.72)' },
+  modal: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: colors.scrim },
   editor: { padding: 16, borderRadius: 16, backgroundColor: colors.surface, gap: 12 },
   input: { color: colors.text, minHeight: 48, borderColor: colors.outline, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16 },
 });

@@ -87,6 +87,6 @@ export function DeadlineField({ value, onChange, disabled }: {
 const styles = StyleSheet.create({
   field: { gap: 8 },
   label: { color: colors.muted, fontSize: 14, fontWeight: '600' },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.72)' },
-  sheet: { padding: 16, gap: 8, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: colors.surface },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
+  sheet: { padding: 16, gap: 8, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface },
 });

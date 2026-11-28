@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Task, Subtask, TaskStatus, UrgencyLevel } from '../types';
 import { ActionButton, ChoiceSheet, ScreenHeader } from '../ui/Controls';
@@ -124,7 +125,8 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
   return (
     <Modal visible={visible} animationType="none" onRequestClose={back}>
       <SafeAreaView style={styles.screen}>
-        <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={styles.layout} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          {!confirmDelete && <OrbitBackdrop variant="subtle" />}
           <View style={styles.top}>
             <ScreenHeader title={confirmDelete ? t('Xóa việc?', 'Delete task?')
               : draft ? t('Chỉnh sửa việc', 'Edit task') : t('Chi tiết việc', 'Task details')} onClose={back} />
@@ -170,7 +172,10 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                       onPress={() => void changeStatus('TODO')} />
                   ) : (
                     <>
-                      <Text style={styles.nextLabel}>{other ? t('Đang làm') : t('Bước tiếp theo')}</Text>
+                      <View style={styles.nextHeader}>
+                        <Text style={styles.nextLabel}>{other ? t('Đang làm') : t('Bước tiếp theo')}</Text>
+                        <OrbitMark size={30} />
+                      </View>
                       {other ? <Text style={styles.stepTitle}>{other.title}</Text>
                         : next ? (
                           <>
@@ -268,7 +273,9 @@ const styles = StyleSheet.create({
   accent: { color: colors.accent },
   panel: { padding: 14, gap: 10, borderRadius: 16, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
   nextPanel: { borderLeftWidth: 3, borderLeftColor: colors.accent },
-  nextLabel: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  layout: { flex: 1 },
+  nextHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  nextLabel: { flex: 1, color: colors.accent, fontSize: 14, fontWeight: '700' },
   footer: { padding: 12, gap: 8, borderTopWidth: 1, borderColor: colors.border },
   stepTitle: { color: colors.text, fontSize: 19, lineHeight: 26, fontWeight: '700' },
   stepText: { flexShrink: 1, color: colors.text, fontSize: 15, lineHeight: 22 },

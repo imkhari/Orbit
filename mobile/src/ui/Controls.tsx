@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   disabled: { backgroundColor: colors.border },
   pressed: { opacity: 0.78 },
   buttonLabel: { fontSize: 15, lineHeight: 21, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.72)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
   title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },

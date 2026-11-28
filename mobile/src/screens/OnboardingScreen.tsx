@@ -1,3 +1,4 @@
+import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
 import { LanguageButton } from '../ui/Controls';
 import { useLocale } from '../ui/locale';
 import React, { useState } from 'react';
@@ -84,6 +85,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.container}>
+      <OrbitBackdrop />
       <View style={{ alignItems: "flex-end", paddingHorizontal: 20 }}><LanguageButton /></View>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -91,7 +93,8 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
       >
         {/* Brand Header */}
         <View style={styles.brandHeader}>
-          <Text style={styles.brandLogo}>🌌 ORBIT</Text>
+          <OrbitMark size={64} />
+          <Text style={styles.brandLogo}>Orbit</Text>
           <Text style={styles.brandTagline}>{t("Quỹ đạo bình yên cho tâm trí ADHD", "A calmer space for ADHD minds")}</Text>
         </View>
 
@@ -196,6 +199,7 @@ const styles = StyleSheet.create({
   brandHeader: {
     alignItems: 'center',
     marginBottom: 24,
+    gap: 8,
   },
   brandLogo: {
     color: '#38BDF8',

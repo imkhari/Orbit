@@ -3,6 +3,7 @@ import { EnergyLevel } from '../types';
 export const colors = {
   canvas: '#0F172A',
   surface: '#1E293B',
+  scrim: 'rgba(2, 6, 23, 0.72)',
   border: '#334155',
   outline: '#64748B',
   text: '#F8FAFC',

@@ -128,7 +128,7 @@ export function BoardSwitcherModal({ visible, onClose }: { visible: boolean; onC
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.72)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   sheet: { maxHeight: '88%', backgroundColor: colors.surface, paddingHorizontal: 16, paddingTop: 10,
     borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   content: { gap: 8, paddingTop: 14, paddingBottom: 16 },

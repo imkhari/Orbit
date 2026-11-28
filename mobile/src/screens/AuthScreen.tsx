@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { authorizeGoogle, googleError } from '../services/google';
 import { useAuthStore } from '../store/useAuthStore';
 import { ActionButton, LanguageButton } from '../ui/Controls';
-import { OrbitIcon } from '../ui/OrbitIcon';
+import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
 import { colors } from '../ui/theme';
 
 export interface AuthScreenProps {
@@ -131,9 +131,10 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
               <ActionButton label={t("Quay lại", "Back")} variant="quiet" disabled={isLoading} onPress={onBack} />
             )}
             <View style={styles.header}>
+              <OrbitBackdrop variant="entry" />
               <View style={styles.top}>
                 <View style={styles.brand}>
-                  <OrbitIcon name="today" color={colors.accent} size={24} />
+                  <OrbitMark size={34} />
                   <Text style={styles.brandText}>Orbit</Text>
                 </View>
                 <LanguageButton />
@@ -228,9 +229,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 24 },
   content: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 12 },
-  header: { gap: 8, marginBottom: 8 },
+  header: { gap: 8, marginBottom: 6, paddingTop: 10, paddingBottom: 10, paddingHorizontal: 12, borderRadius: 16, overflow: 'hidden' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: { color: colors.text, fontSize: 18, fontWeight: '700' },
   title: { color: colors.text, fontSize: 30, fontWeight: '700' },
   description: { color: colors.muted, fontSize: 15, lineHeight: 22 },

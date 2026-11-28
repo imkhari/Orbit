@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { OrbitBackdrop } from '../ui/OrbitArtwork';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AIDecomposeModal } from '../components/AIDecomposeModal';
 import { BoardSwitcherModal } from '../components/BoardSwitcherModal';
@@ -77,6 +78,7 @@ export function BoardScreen({
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <OrbitBackdrop variant="subtle" />
       <View style={styles.header}>
         <ScreenHeader title={t('Bảng')} />
         <View style={styles.tools}>

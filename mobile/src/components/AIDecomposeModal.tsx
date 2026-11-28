@@ -287,7 +287,7 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.72)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   sheet: { maxHeight: '96%', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
   taskName: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },

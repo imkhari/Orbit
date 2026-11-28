@@ -1,3 +1,4 @@
+import { OrbitMark } from '../ui/OrbitArtwork';
 import { ActionButton, ScreenHeader } from '../ui/Controls';
 import { colors } from '../ui/theme';
 import { useLocale } from '../ui/locale';
@@ -207,6 +208,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
                       <Text style={styles.starterLabel}>
                         {t(`Bước đầu tiên · ${rescueData.starterSubtask?.estimatedMinutes || 3} phút`, `First step · ${rescueData.starterSubtask?.estimatedMinutes || 3} min`)}
                       </Text>
+                      <OrbitMark size={28} />
                     </View>
                     <Text style={styles.starterTitle}>
                       {starterTitle}
@@ -236,7 +238,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
@@ -365,11 +367,14 @@ const styles = StyleSheet.create({
   },
   starterHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
     alignItems: 'center',
     marginBottom: 4,
   },
   starterLabel: {
-    fontSize: 11,
+    flex: 1,
+    fontSize: 13,
     fontWeight: '700',
     color: colors.success,
   },
