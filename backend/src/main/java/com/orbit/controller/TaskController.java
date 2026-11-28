@@ -87,8 +87,9 @@ public class TaskController {
      * Hỗ trợ Edge Case 05: Tự động chia tách tiêu đề dài mà không làm gián đoạn dòng suy nghĩ.
      */
     @PostMapping
-    public ResponseEntity<ApiResponse<TaskResponse>> createTask(@Valid @RequestBody CreateTaskRequest request) {
-        TaskResponse response = taskService.createTask(request);
+    public ResponseEntity<ApiResponse<TaskResponse>> createTask(@Valid @RequestBody CreateTaskRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String captureKey) {
+        TaskResponse response = taskService.createTask(request, captureKey);
         String message = (request.title().trim().length() > 100)
             ? "Orbit đã giúp bạn tóm gọn tiêu đề và lưu phần chi tiết còn lại vào mục ghi chú rồi nhé! 🌿"
             : "Nhiệm vụ đã được ghi nhận an toàn vào Backlog!";
@@ -183,6 +184,12 @@ public class TaskController {
     /**
      * Xóa nhiệm vụ theo ID.
      */
+    @DeleteMapping("/captures/{captureKey}")
+    public ResponseEntity<ApiResponse<Void>> cancelCapture(@PathVariable String captureKey) {
+        taskService.cancelCapture(captureKey);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteTask(@PathVariable UUID id) {
         taskService.deleteTask(id);

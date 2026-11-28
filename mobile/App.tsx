@@ -1,6 +1,7 @@
 import { useLocale } from './src/ui/locale';
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  AppState,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -26,6 +27,7 @@ import { useSettingsStore } from './src/store/useSettingsStore';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { OrbitIcon, IconName } from './src/ui/OrbitIcon';
 import { colors } from './src/ui/theme';
+import { ActionButton } from './src/ui/Controls';
 import { EnergyLevel, Subtask } from './src/types';
 
 export default function App() {
@@ -73,6 +75,9 @@ function OrbitApp() {
     rollbackTaskId,
     toast,
     hideToast,
+    pendingDeletes,
+    isSyncing,
+    syncPending,
   } = useTaskStore();
 
   const { fetchBoards } = useBoardStore();
@@ -81,6 +86,7 @@ function OrbitApp() {
   const focusOrigin = useRef<Tab>('TODAY');
   const [ready, setReady] = useState(false);
   const doingTask = tasks.find((task) => task.status === 'DOING') ?? null;
+  const waitingToSync = tasks.some((task) => task.id.startsWith('temp-'));
 
   useEffect(() => {
     let mounted = true;
@@ -93,6 +99,7 @@ function OrbitApp() {
       useTaskStore.getState().bindWorkspace(owner);
       useBoardStore.getState().bindWorkspace(owner);
       useFocusStore.getState().bindWorkspace(owner);
+      void syncPending();
     };
     const start = () => {
       if (!mounted || initialized || !useTaskStore.persist.hasHydrated() || !useAuthStore.persist.hasHydrated()
@@ -122,12 +129,16 @@ function OrbitApp() {
       useSettingsStore.persist.onFinishHydration(start),
     ];
     start();
+    const foreground = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && initialized) void syncPending();
+    });
     return () => {
       mounted = false;
+      foreground.remove();
       stopAccountSubscription?.();
       unsubscribe.forEach((stop) => stop());
     };
-  }, [fetchTasks, fetchBoards]);
+  }, [fetchTasks, fetchBoards, syncPending]);
 
   const exitFocus = () => {
     useFocusStore.getState().pause();
@@ -262,6 +273,16 @@ function OrbitApp() {
 
       {ready && !requiresSignIn && tabs.some((tab) => tab.id === currentScreen) && (
         <SafeAreaView style={styles.bottomNavSafeArea} edges={['bottom', 'left', 'right']}>
+          {(waitingToSync || pendingDeletes.length > 0) && (
+            <View style={styles.syncBar}>
+              <Text accessibilityLiveRegion="polite" style={styles.syncStatus}>
+                {[waitingToSync && (isSyncing ? t('Đang đồng bộ', 'Syncing') : t('Đã lưu trên máy', 'Saved on this device')),
+                  pendingDeletes.length > 0 && t(`Đang chờ xóa ${pendingDeletes.length} việc`, `${pendingDeletes.length} pending deletion(s)`)]
+                  .filter(Boolean).join(' · ')}
+              </Text>
+              {!isSyncing && <ActionButton label={t('Thử lại')} variant="quiet" onPress={() => void syncPending(true)} />}
+            </View>
+          )}
           <View style={styles.bottomNavBar}>
             {tabs.map((tab) => {
               const selected = currentScreen === tab.id;
@@ -282,6 +303,9 @@ function OrbitApp() {
 }
 
 const styles = StyleSheet.create({
+  syncBar: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border },
+  syncStatus: { flex: 1, color: colors.text, fontSize: 14 },
   launch: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
   appRoot: { flex: 1, backgroundColor: colors.canvas },
   screenContainer: { flex: 1 },

@@ -119,6 +119,7 @@ export const mapTaskResponseToTask = (
 
   return {
     id: res.id,
+    captureKey: res.captureKey ?? undefined,
     boardId: res.boardId || 'board-main',
     title: res.title,
     description: res.description,
@@ -214,14 +215,16 @@ export const TaskService = {
     title: string,
     energyLevel: EnergyLevel = 'MEDIUM',
     description?: string,
-    boardId?: string
+    boardId?: string,
+    captureKey?: string,
+    signal?: AbortSignal
   ): Promise<Task> => {
     const response = await apiClient.post<ApiResponse<TaskResponse> | TaskResponse>('/tasks', {
       title,
       energyRequired: energyLevel,
       description,
       boardId,
-    });
+    }, { headers: captureKey ? { 'Idempotency-Key': captureKey } : undefined, signal });
 
     const item: TaskResponse = (response.data as ApiResponse<TaskResponse>)?.data ?? (response.data as TaskResponse);
     return mapTaskResponseToTask(item);
@@ -243,8 +246,12 @@ export const TaskService = {
   /**
    * Xóa vĩnh viễn nhiệm vụ (DELETE /api/v1/tasks/{id})
    */
-  deleteTask: async (taskId: string): Promise<void> => {
-    await apiClient.delete(`/tasks/${taskId}`);
+  deleteTask: async (taskId: string, signal?: AbortSignal): Promise<void> => {
+    await apiClient.delete(`/tasks/${taskId}`, { signal });
+  },
+
+  cancelCapture: async (captureKey: string, signal?: AbortSignal): Promise<void> => {
+    await apiClient.delete(`/tasks/captures/${encodeURIComponent(captureKey)}`, { signal });
   },
 
   /**

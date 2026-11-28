@@ -17,6 +17,10 @@ public interface TaskService {
      */
     TaskResponse createTask(CreateTaskRequest request);
 
+    TaskResponse createTask(CreateTaskRequest request, String captureKey);
+
+    void cancelCapture(String captureKey);
+
     /**
      * Cập nhật trạng thái cột Kanban cho nhiệm vụ với ràng buộc đơn nhiệm (WIP = 1 ở cột DOING)
      * và hỗ trợ Edge Case 10: Chuyển ngược từ DONE về TODO bảo toàn Zero-Penalty XP.

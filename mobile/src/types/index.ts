@@ -24,6 +24,9 @@ export interface Subtask {
 export interface Task {
   id: string;
   clientId?: string;
+  captureKey?: string;
+  captureAttempted?: boolean;
+  captureRejected?: boolean;
   boardId: string;
   title: string;
   description?: string;
@@ -134,6 +137,7 @@ export interface UpdateTaskRequest {
 
 export interface TaskResponse {
   id: string;
+  captureKey?: string;
   userId?: string;
   boardId?: string;
   title: string;

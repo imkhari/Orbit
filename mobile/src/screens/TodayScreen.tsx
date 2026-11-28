@@ -1,11 +1,11 @@
 import { useEnergyLabels, useLocale } from '../ui/locale';
-import React, { useState } from 'react';
-import { FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AIDecomposeModal } from '../components/AIDecomposeModal';
 import { RescueModal } from '../components/RescueModal';
 import { TaskDetailModal } from '../components/TaskDetailModal';
-import { formatTimer, secondsRemaining, useFocusStore } from '../store/useFocusStore';
+import { FocusTimerState, formatTimer, secondsRemaining, useFocusStore } from '../store/useFocusStore';
 import { useBoardStore } from '../store/useBoardStore';
 import { EnergyLevel, Subtask, Task } from '../types';
 import { ActionButton, ChoiceSheet, LanguageButton } from '../ui/Controls';
@@ -27,6 +27,39 @@ interface TodayProps {
   onDeleteTask: React.ComponentProps<typeof TaskDetailModal>['onDeleteTask'];
   onMoveTask: React.ComponentProps<typeof TaskDetailModal>['onMoveTask'];
   onToggleSubtask: React.ComponentProps<typeof TaskDetailModal>['onToggleSubtask'];
+}
+
+function ActiveFocusMeta({ timer, stepDuration, stepPosition }: {
+  timer?: FocusTimerState;
+  stepDuration?: string;
+  stepPosition?: string;
+}) {
+  const t = useLocale();
+  const [now, setNow] = useState(Date.now);
+  const endsAt = timer?.endsAt ?? null;
+
+  useEffect(() => {
+    if (endsAt === null) return;
+    const sync = () => setNow(Date.now());
+    sync();
+    if (endsAt <= Date.now()) return;
+    const interval = setInterval(() => {
+      sync();
+      if (endsAt <= Date.now()) clearInterval(interval);
+    }, 1000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync();
+    });
+    return () => {
+      clearInterval(interval);
+      subscription.remove();
+    };
+  }, [endsAt]);
+
+  const remaining = timer ? secondsRemaining(timer, now) : 0;
+  const duration = remaining > 0 ? t(`${formatTimer(remaining)} còn lại`, `${formatTimer(remaining)} left`) : stepDuration;
+  const meta = [duration, stepPosition].filter(Boolean).join('  ·  ');
+  return meta ? <Text style={styles.meta}>{meta}</Text> : null;
 }
 
 export function TodayScreen({
@@ -59,8 +92,6 @@ export function TodayScreen({
   const steps = [...(doingTask?.subtasks ?? [])].sort((a, b) => a.stepOrder - b.stepOrder);
   const activeStep = steps.find((step) => step.id === activeSession?.stepId && !step.isCompleted)
     ?? steps.find((step) => !step.isCompleted);
-  const timer = activeSession?.timer;
-  const timerText = timer && secondsRemaining(timer) > 0 ? t(`${formatTimer(secondsRemaining(timer))} còn lại`, `${formatTimer(secondsRemaining(timer))} left`) : null;
   const today = new Date();
   const completedToday = tasks.filter((task) => task.status === 'DONE' && task.completedAt
     && new Date(task.completedAt).toDateString() === today.toDateString()).length;
@@ -78,8 +109,6 @@ export function TodayScreen({
     label: t('Bước tiếp theo'),
     title: activeStep?.title ?? doingTask.title,
     context: activeStep ? doingTask.title : undefined,
-    meta: [timerText ?? (activeStep ? t(`${activeStep.estimatedMinutes} phút`, `${activeStep.estimatedMinutes} min`) : null),
-      activeStep ? t(`Bước ${steps.indexOf(activeStep) + 1}/${steps.length}`, `Step ${steps.indexOf(activeStep) + 1}/${steps.length}`) : null].filter(Boolean).join('  ·  '),
     button: t('Tiếp tục'),
     action: () => void onStartFocus(doingTask.id),
   } : captured ? {
@@ -157,7 +186,11 @@ export function TodayScreen({
             {hero.label && <Text style={styles.eyebrow}>{hero.label}</Text>}
             <Text accessibilityRole="header" style={styles.title}>{hero.title}</Text>
             {hero.context && <Text style={styles.subtle}>{hero.context}</Text>}
-            {hero.meta ? <Text style={styles.meta}>{hero.meta}</Text> : null}
+            {doingTask ? (
+              <ActiveFocusMeta timer={activeSession?.timer}
+                stepDuration={activeStep ? t(`${activeStep.estimatedMinutes} phút`, `${activeStep.estimatedMinutes} min`) : undefined}
+                stepPosition={activeStep ? t(`Bước ${steps.indexOf(activeStep) + 1}/${steps.length}`, `Step ${steps.indexOf(activeStep) + 1}/${steps.length}`) : undefined} />
+            ) : hero.meta ? <Text style={styles.meta}>{hero.meta}</Text> : null}
             <View style={styles.heroAction}>
               <ActionButton label={hero.button} onPress={hero.action} icon={hero.button === captureLabel ? 'plus' : 'arrow'} />
             </View>

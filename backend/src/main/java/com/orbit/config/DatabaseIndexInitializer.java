@@ -20,6 +20,14 @@ public class DatabaseIndexInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        jdbcTemplate.execute("""
+            CREATE TABLE IF NOT EXISTS task_captures (
+                owner_id VARCHAR(36) NOT NULL,
+                capture_key VARCHAR(96) NOT NULL,
+                task_id VARCHAR(36),
+                PRIMARY KEY (owner_id, capture_key)
+            )
+            """);
         try {
             jdbcTemplate.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_single_active_doing " +

@@ -30,7 +30,8 @@ public record TaskResponse(
     Double priorityScore,
     Boolean isOverdue,
     Boolean isDimmed,
-    List<SubtaskResponse> subtasks
+    List<SubtaskResponse> subtasks,
+    String captureKey
 ) {
     public static TaskResponse fromEntity(Task task) {
         boolean overdue = task.getDeadline() != null
@@ -68,7 +69,8 @@ public record TaskResponse(
             priorityScore,
             Boolean.TRUE.equals(isOverdue),
             Boolean.TRUE.equals(isDimmed),
-            subtaskResponses
+            subtaskResponses,
+            task.getCaptureKey()
         );
     }
 }

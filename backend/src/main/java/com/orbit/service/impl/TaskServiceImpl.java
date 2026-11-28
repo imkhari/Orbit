@@ -9,6 +9,8 @@ import com.orbit.entity.User;
 import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.exception.WipLimitExceededException;
 import com.orbit.repository.TaskRepository;
+import com.orbit.repository.TaskCaptureRepository;
+import com.orbit.exception.TaskCaptureGoneException;
 import com.orbit.service.TaskOwnership;
 import com.orbit.service.StreakService;
 import com.orbit.service.TaskService;
@@ -34,13 +36,30 @@ public class TaskServiceImpl implements TaskService {
     private final EnergyPrioritizationEngine energyPrioritizationEngine;
     private final com.orbit.repository.BoardRepository boardRepository;
     private final com.orbit.service.BoardService boardService;
+    private final TaskCaptureRepository captures;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TaskResponse createTask(CreateTaskRequest request) {
+        return createTask(request, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public TaskResponse createTask(CreateTaskRequest request, String captureKey) {
         log.info("Creating new task with energy: {}", request.energyRequiredOrDefault());
 
         User user = ownership.account();
+        if (captureKey != null) {
+            validateCaptureKey(captureKey);
+            if (!captures.reserve(user.getId(), captureKey)) {
+                UUID existingId = captures.taskId(user.getId(), captureKey);
+                if (existingId == null) throw new TaskCaptureGoneException();
+                return taskRepository.findByIdAndUserId(existingId, user.getId())
+                    .map(TaskResponse::fromEntity)
+                    .orElseThrow(TaskCaptureGoneException::new);
+            }
+        }
 
         String rawTitle = request.title().trim();
         String title = rawTitle;
@@ -84,6 +103,7 @@ public class TaskServiceImpl implements TaskService {
             .board(board)
             .title(title)
             .description(description)
+            .captureKey(captureKey)
             .energyRequired(request.energyRequiredOrDefault())
             .urgency(request.urgencyOrDefault())
             .estimatedMinutes(request.estimatedMinutes())
@@ -93,8 +113,23 @@ public class TaskServiceImpl implements TaskService {
             .build();
 
         Task saved = taskRepository.save(task);
+        if (captureKey != null) captures.attach(user.getId(), captureKey, saved.getId());
         log.info("Task created successfully with ID: {}", saved.getId());
         return TaskResponse.fromEntity(saved);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelCapture(String captureKey) {
+        validateCaptureKey(captureKey);
+        UUID owner = ownership.account().getId();
+        if (captures.reserve(owner, captureKey)) return;
+        UUID taskId = captures.taskId(owner, captureKey);
+        if (taskId != null) taskRepository.findByIdAndUserId(taskId, owner).ifPresent(taskRepository::delete);
+    }
+
+    private static void validateCaptureKey(String key) {
+        if (!key.matches("[A-Za-z0-9_-]{1,96}")) throw new IllegalArgumentException("Invalid capture key");
     }
 
     @Override

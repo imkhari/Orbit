@@ -17,6 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpMethod.*;
@@ -125,6 +128,64 @@ class AccountIsolationTest {
                 .value(org.hamcrest.Matchers.contains(true)));
         call(GET, "/boards?includeArchived=true", other.access(), null)
             .andExpect(status().isOk()).andExpect(jsonPath("$.data[?(@.id == '%s')].id", board).isEmpty());
+    }
+
+    @Test
+    void concurrentCaptureReplayReturnsOneTaskAndKeepsKeysPrivate() throws Exception {
+        Account first = register("capture-first");
+        Account second = register("capture-second");
+        String key = "capture-" + UUID.randomUUID();
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var start = new CountDownLatch(1);
+            var a = executor.submit(() -> { start.await(); return capture(first, key, 201); });
+            var b = executor.submit(() -> { start.await(); return capture(first, key, 201); });
+            start.countDown();
+            assertThat(a.get(15, TimeUnit.SECONDS)).isEqualTo(b.get(15, TimeUnit.SECONDS));
+            assertThat(capture(second, key, 201)).isNotEqualTo(a.get());
+            call(GET, "/tasks", first.access(), null).andExpect(jsonPath("$.data.length()").value(1));
+            assertThat(capture(first, key + "-another", 201)).isNotEqualTo(a.get());
+            call(GET, "/tasks", first.access(), null).andExpect(jsonPath("$.data.length()").value(2));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void cancellationFencesLateCaptureAndDeletionCannotResurrectIt() throws Exception {
+        Account owner = register("capture-owner");
+        Account other = register("capture-other");
+        String early = "early-" + UUID.randomUUID();
+        call(DELETE, "/tasks/captures/" + early, owner.access(), null).andExpect(status().isNoContent());
+        capture(owner, early, 410);
+        capture(other, early, 201);
+
+        String sent = "sent-" + UUID.randomUUID();
+        String id = capture(owner, sent, 201);
+        call(DELETE, "/tasks/captures/" + sent, other.access(), null).andExpect(status().isNoContent());
+        assertThat(capture(owner, sent, 201)).isEqualTo(id);
+        call(DELETE, "/tasks/captures/" + sent, owner.access(), null).andExpect(status().isNoContent());
+        call(DELETE, "/tasks/captures/" + sent, owner.access(), null).andExpect(status().isNoContent());
+        capture(owner, sent, 410);
+        call(GET, "/tasks", owner.access(), null).andExpect(jsonPath("$.data").isEmpty());
+
+        String regular = "regular-" + UUID.randomUUID();
+        String regularId = capture(owner, regular, 201);
+        call(DELETE, "/tasks/" + regularId, owner.access(), null).andExpect(status().isOk());
+        capture(owner, regular, 410);
+    }
+
+    private String capture(Account account, String key, int expected) throws Exception {
+        var action = mvc.perform(request(POST, "/api/v1/tasks")
+            .header("Authorization", "Bearer " + account.access()).header("Idempotency-Key", key)
+            .contentType("application/json").content(json.writeValueAsBytes(Map.of("title", "Việc có thể gửi lại"))));
+        if (expected != 201) {
+            action.andExpect(status().is(expected));
+            return null;
+        }
+        JsonNode result = data(action, expected);
+        assertThat(result.get("captureKey").asText()).isEqualTo(key);
+        return result.get("id").asText();
     }
 
     @Test

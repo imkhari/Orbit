@@ -19,6 +19,11 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(TaskCaptureGoneException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCaptureGone(TaskCaptureGoneException ex) {
+        return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.error("Việc này đã được xóa."));
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuthentication(AuthenticationException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(ex.getMessage()));

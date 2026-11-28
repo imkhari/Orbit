@@ -1,9 +1,9 @@
 import { deviceText } from '../ui/locale';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { taskCacheStorage, waitForTaskCache } from './taskCacheStorage';
 import { isAxiosError, isCancel } from 'axios';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Task, TaskStatus, EnergyLevel, Subtask, StreakResponse } from '../types';
 import { TaskService, StreakService } from '../services/api';
@@ -25,15 +25,21 @@ export interface StreakState {
   gentleMessage?: string;
 }
 
+type PendingDelete = { task: Task };
+
 interface TaskWorkspace {
   tasks: Task[];
   streak: StreakState;
+  pendingDeletes?: PendingDelete[];
 }
 
 export interface TaskStoreState {
   workspaceOwner: string | null;
   savedWorkspaces: Record<string, TaskWorkspace>;
   bindWorkspace: (owner: string) => void;
+  pendingDeletes: PendingDelete[];
+  isSyncing: boolean;
+  syncPending: (force?: boolean) => Promise<void>;
   tasks: Task[];
   streak: StreakState;
   isLoading: boolean;
@@ -67,7 +73,19 @@ const DEFAULT_STREAK: StreakState = {
   gentleMessage: 'Mỗi bước nhỏ đều tạo nên bước nhảy lớn 🌿',
 };
 
-const pendingCreates = new Map<string, Promise<Task | null>>();
+const isLocal = (task: Task) => task.id.startsWith('temp-');
+const keyOf = (task: Task) => task.captureKey ?? (isLocal(task) ? task.id : undefined);
+const migrateCaptures = (tasks: Task[]) => tasks.map((task) => isLocal(task) && !task.captureKey
+  ? { ...task, captureKey: task.id, captureAttempted: true }
+  : task);
+const isTemporary = (status?: number) => !status || status === 401 || status === 408 || status === 425 || status === 429 || status >= 500;
+
+let workspaceGeneration = 0;
+let fetchSequence = 0;
+let activeSync: { controller: AbortController; promise: Promise<void> } | undefined;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryDelay = 2000;
+const confirmedDeletions = new Set<string>();
 const movingTasks = new Set<string>();
 const updatingChecklists = new Set<string>();
 let startingTaskId: string | null = null;
@@ -79,18 +97,27 @@ export const useTaskStore = create<TaskStoreState>()(
       streak: DEFAULT_STREAK,
       workspaceOwner: null,
       savedWorkspaces: {},
+      pendingDeletes: [],
+      isSyncing: false,
       bindWorkspace: (owner) => {
         const current = get();
         if (current.workspaceOwner === owner) return;
+        workspaceGeneration++;
+        activeSync?.controller.abort();
+        activeSync = undefined;
+        clearTimeout(retryTimer);
+        retryDelay = 2000;
+        confirmedDeletions.clear();
         const savedWorkspaces = { ...current.savedWorkspaces };
         if (current.workspaceOwner && current.workspaceOwner !== 'locked') {
-          savedWorkspaces[current.workspaceOwner] = { tasks: current.tasks, streak: current.streak };
+          savedWorkspaces[current.workspaceOwner] = { tasks: current.tasks, streak: current.streak, pendingDeletes: current.pendingDeletes };
         }
         const next = savedWorkspaces[owner];
         delete savedWorkspaces[owner];
         set({
           workspaceOwner: owner, savedWorkspaces,
-          tasks: next?.tasks ?? [], streak: next?.streak ?? DEFAULT_STREAK,
+          tasks: migrateCaptures(next?.tasks ?? []), streak: next?.streak ?? DEFAULT_STREAK,
+          pendingDeletes: next?.pendingDeletes ?? [], isSyncing: false,
           isLoading: false, error: null, rollbackTaskId: null,
           toast: { visible: false, message: '', type: 'info' },
         });
@@ -109,35 +136,44 @@ export const useTaskStore = create<TaskStoreState>()(
        * Đồng thời đồng bộ trạng thái Streak và Khiên Bảo Vệ.
        */
       fetchTasks: async () => {
-        const initialTasks = new Map(get().tasks.map((task) => [task.id, task]));
+        const sequence = ++fetchSequence;
+        const generation = workspaceGeneration;
+        const initial = get();
+        const initialTasks = new Map(initial.tasks.map((task) => [task.id, task]));
         set({ isLoading: true, error: null });
         try {
           const fetchedTasks = await TaskService.getTasks();
-          const currentTasks = get().tasks;
-          const currentById = new Map(currentTasks.map((task) => [task.id, task]));
+          if (generation !== workspaceGeneration || sequence !== fetchSequence) return;
+          const current = get();
+          const currentById = new Map(current.tasks.map((task) => [task.id, task]));
+          const currentByKey = new Map(current.tasks.filter((task) => keyOf(task)).map((task) => [keyOf(task), task]));
+          const deleted = [...initial.pendingDeletes, ...current.pendingDeletes];
+          const hiddenIds = new Set(deleted.map(({ task }) => task.id));
+          const hiddenKeys = new Set(deleted.flatMap(({ task }) => keyOf(task) ?? []));
           const mergedTasks = fetchedTasks.flatMap((task) => {
-            const current = currentById.get(task.id);
-            if (!current && initialTasks.has(task.id)) return [];
-            if (current && (current !== initialTasks.get(task.id) || movingTasks.has(task.id) || updatingChecklists.has(task.id))) {
-              return [current];
+            if (hiddenIds.has(task.id) || (task.captureKey && hiddenKeys.has(task.captureKey))) return [];
+            if (confirmedDeletions.has(task.id) || (task.captureKey && confirmedDeletions.has(task.captureKey))) return [];
+            const cached = currentById.get(task.id);
+            if (!cached && initialTasks.has(task.id)) return [];
+            if (cached && (cached !== initialTasks.get(task.id) || movingTasks.has(task.id) || updatingChecklists.has(task.id))) {
+              return [cached];
             }
-            return [{ ...task, clientId: current?.clientId }];
+            const original = task.captureKey ? currentByKey.get(task.captureKey) : undefined;
+            return [{ ...task, clientId: cached?.clientId ?? original?.clientId ?? (original && isLocal(original) ? original.id : undefined) }];
           });
-          const fetchedIds = new Set(fetchedTasks.map((task) => task.id));
-          const pendingOfflineTasks = currentTasks.filter((task) =>
-            !fetchedIds.has(task.id) && (task.id.startsWith('temp-') || task !== initialTasks.get(task.id))
+          const fetchedIds = new Set(mergedTasks.map((task) => task.id));
+          const fetchedKeys = new Set(mergedTasks.map((task) => task.captureKey).filter(Boolean));
+          const pendingOfflineTasks = current.tasks.filter((task) =>
+            !fetchedIds.has(task.id) && !fetchedKeys.has(keyOf(task))
+            && (isLocal(task) || task !== initialTasks.get(task.id))
           );
 
-          set({
-            tasks: [...pendingOfflineTasks, ...mergedTasks],
-            isLoading: false,
-            error: null,
-          });
+          set({ tasks: [...pendingOfflineTasks, ...mergedTasks], isLoading: false, error: null });
 
           // Tải thêm trạng thái Streak song song
           get().fetchStreak();
         } catch (err: any) {
-          if (isCancel(err)) return;
+          if (isCancel(err) || generation !== workspaceGeneration || sequence !== fetchSequence) return;
           // Khi mất mạng: giữ nguyên dữ liệu trong AsyncStorage cache, không xóa trắng
           const errorMessage =
             err?.message || 'Không thể kết nối máy chủ — Đang dùng dữ liệu lưu tạm trên máy';
@@ -180,7 +216,7 @@ export const useTaskStore = create<TaskStoreState>()(
        */
       addTask: (title: string, energy: EnergyLevel = 'MEDIUM', description?: string, boardId?: string) => {
         const cleanTitle = title.trim();
-        if (!cleanTitle) return null;
+        if (!cleanTitle || !get().workspaceOwner || get().workspaceOwner === 'locked') return null;
 
         let effectiveTitle = cleanTitle;
         let effectiveDesc = description?.trim();
@@ -194,9 +230,11 @@ export const useTaskStore = create<TaskStoreState>()(
           effectiveDesc = effectiveDesc ? `${remainder}\n\n${effectiveDesc}` : remainder;
         }
 
-        const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
         const optimisticTask: Task = {
           id: tempId,
+          captureKey: tempId,
+          captureAttempted: false,
           boardId: boardId || 'board-main',
           title: effectiveTitle,
           description: effectiveDesc,
@@ -228,46 +266,117 @@ export const useTaskStore = create<TaskStoreState>()(
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         }
 
-        void get().ensureTask(tempId).then((saved) => {
-          if (!saved && get().tasks.some((task) => task.id === tempId)) {
-            get().showToast(deviceText('Đã lưu trên máy. Orbit sẽ thử đồng bộ khi bạn bắt đầu.', 'Saved on this device. Orbit will sync when you start.'), 'info');
-          }
-        });
+        void get().syncPending();
         return optimisticTask;
       },
 
       ensureTask: async (id, retry = true) => {
-        const owner = get().workspaceOwner;
-        const task = get().tasks.find((item) => item.id === id || item.clientId === id);
-        if (!task || !task.id.startsWith('temp-')) return task ?? null;
+        const generation = workspaceGeneration;
+        const findTask = () => get().tasks.find((item) => item.id === id || item.clientId === id);
+        const task = findTask();
+        if (!task || !isLocal(task)) return task ?? null;
+        if (retry) await get().syncPending();
+        else await activeSync?.promise;
+        if (generation !== workspaceGeneration) return null;
+        const resolved = findTask();
+        return resolved && !isLocal(resolved) ? resolved : null;
+      },
 
-        const pending = pendingCreates.get(task.id);
-        if (pending) return pending;
-        if (!retry) return null;
-
-        // Các bảng gợi ý trên máy chưa có UUID. Backend sẽ chọn bảng mặc định.
-        const boardId = /^[a-f0-9-]{36}$/i.test(task.boardId) ? task.boardId : undefined;
-        const request = TaskService.quickCapture(task.title, task.energyRequired, task.description, boardId)
-          .then(async (saved) => {
-            if (get().workspaceOwner !== owner) return null;
-            const current = get().tasks.find((item) => item.id === task.id);
-            if (!current) {
-              await TaskService.deleteTask(saved.id);
-              return null;
+      syncPending: (force = false) => {
+        if (activeSync) return activeSync.promise;
+        const state = get();
+        if (!state.workspaceOwner || state.workspaceOwner === 'locked') return Promise.resolve();
+        if (!state.pendingDeletes.length && !state.tasks.some((task) => isLocal(task) && (force || !task.captureRejected))) {
+          return Promise.resolve();
+        }
+        clearTimeout(retryTimer);
+        if (force) retryDelay = 2000;
+        const generation = workspaceGeneration;
+        const controller = new AbortController();
+        const isCurrent = () => generation === workspaceGeneration && !controller.signal.aborted;
+        const completed = (task: Task) => {
+          confirmedDeletions.add(task.id);
+          const key = keyOf(task);
+          if (key) confirmedDeletions.add(key);
+          get().showToast(deviceText('Đã xóa việc.', 'Task deleted.'), 'success');
+        };
+        const drain = async () => {
+          const creates = get().tasks.filter((task) => isLocal(task) && (force || !task.captureRejected));
+          for (const operation of get().pendingDeletes) {
+            try {
+              await waitForTaskCache();
+              if (!isCurrent()) return;
+              const { task } = operation;
+              if (isLocal(task)) await TaskService.cancelCapture(task.captureKey ?? task.id, controller.signal);
+              else await TaskService.deleteTask(task.id, controller.signal);
+              if (!isCurrent()) return;
+              set((current) => ({ pendingDeletes: current.pendingDeletes.filter((item) => item !== operation) }));
+              completed(task);
+            } catch (error) {
+              if (!isCurrent()) return;
+              const status = isAxiosError(error) ? error.response?.status : undefined;
+              if (isTemporary(status)) return;
+              const { task } = operation;
+              set((current) => ({
+                pendingDeletes: current.pendingDeletes.filter((item) => item !== operation),
+                tasks: status === 404 && !isLocal(task) ? current.tasks : [task, ...current.tasks],
+              }));
+              if (status === 404 && !isLocal(task)) completed(task);
+              else get().showToast(deviceText(
+                'Máy chủ không chấp nhận yêu cầu xóa. Việc đã được đưa lại vào danh sách.',
+                'The server rejected the deletion. The task is back in your list.',
+              ), 'warning');
             }
-            const resolved = { ...saved, clientId: task.id };
-            set((state) => ({
-              tasks: state.tasks.filter((item) => item.id !== saved.id).map((item) =>
-                item.id === task.id ? resolved : item
-              ),
-            }));
-            return resolved;
-          })
-          .catch(() => null)
-          .finally(() => pendingCreates.delete(task.id));
-
-        pendingCreates.set(task.id, request);
-        return request;
+          }
+          for (const snapshot of creates) {
+            const task = get().tasks.find((item) => item.id === snapshot.id);
+            if (!task) continue;
+            const captureKey = keyOf(task);
+            const boardId = /^[a-f0-9-]{36}$/i.test(task.boardId) ? task.boardId : undefined;
+            set((current) => ({ tasks: current.tasks.map((item) => item.id === task.id
+              ? { ...item, captureKey, captureAttempted: true, captureRejected: false } : item) }));
+            try {
+              await waitForTaskCache();
+              if (!isCurrent()) return;
+              // A delete queued during the write will reconcile by capture key.
+              if (!get().tasks.some((item) => item.id === task.id)) continue;
+              const saved = await TaskService.quickCapture(task.title, task.energyRequired, task.description, boardId,
+                captureKey, controller.signal);
+              if (!isCurrent()) return;
+              set((current) => ({ tasks: current.tasks.some((item) => item.id === task.id)
+                ? current.tasks.filter((item) => item.id !== saved.id).map((item) =>
+                  item.id === task.id ? { ...saved, clientId: task.id } : item)
+                : current.tasks }));
+            } catch (error) {
+              if (!isCurrent()) return;
+              const status = isAxiosError(error) ? error.response?.status : undefined;
+              if (isTemporary(status)) return;
+              set((current) => ({ tasks: status === 410 ? current.tasks.filter((item) => item.id !== task.id)
+                : current.tasks.map((item) => item.id === task.id ? { ...item, captureRejected: true } : item) }));
+              if (status !== 410) get().showToast(deviceText(
+                'Máy chủ chưa chấp nhận việc này. Bạn có thể thử lại.',
+                'The server did not accept this task. You can try again.',
+              ), 'warning');
+            }
+          }
+        };
+        const promise = Promise.resolve().then(drain).finally(() => {
+          if (!isCurrent()) return;
+          activeSync = undefined;
+          set({ isSyncing: false });
+          const current = get();
+          if (current.pendingDeletes.length || current.tasks.some((task) => isLocal(task) && !task.captureRejected)) {
+            if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') {
+              retryTimer = setTimeout(() => {
+                if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') void get().syncPending();
+              }, retryDelay);
+              retryDelay = Math.min(retryDelay * 2, 30000);
+            }
+          } else retryDelay = 2000;
+        });
+        activeSync = { controller, promise };
+        set({ isSyncing: true });
+        return promise;
       },
 
       /**
@@ -302,26 +411,16 @@ export const useTaskStore = create<TaskStoreState>()(
       /**
        * deleteTask(taskId): Xóa vĩnh viễn nhiệm vụ khỏi bảng với xác nhận dịu êm
        */
-      deleteTask: async (taskId: string) => {
-        // Xóa lạc quan trên giao diện
+      deleteTask: async (taskId) => {
+        const task = get().tasks.find((item) => item.id === taskId || item.clientId === taskId);
+        if (!task) return;
+        const neverSent = isLocal(task) && task.captureAttempted === false;
         set((state) => ({
-          tasks: state.tasks.filter((t) => t.id !== taskId),
-          toast: {
-            visible: true,
-            message: deviceText('🌿 Nhiệm vụ đã được dọn dẹp gọn gàng.', 'Task deleted.'),
-            type: 'info',
-          },
+          tasks: state.tasks.filter((item) => item.id !== task.id),
+          pendingDeletes: neverSent ? state.pendingDeletes : [...state.pendingDeletes, { task }],
         }));
-
-        if (Platform.OS !== 'web') {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
-
-        try {
-          await TaskService.deleteTask(taskId);
-        } catch (err: any) {
-          console.warn('deleteTask offline sync (đã xóa trên bộ nhớ tạm thiết bị):', err?.message);
-        }
+        if (!neverSent) void get().syncPending();
+        await waitForTaskCache().catch(() => undefined);
       },
 
       moveTask: async (taskId, targetStatus) => {
@@ -463,13 +562,19 @@ export const useTaskStore = create<TaskStoreState>()(
     }),
     {
       name: 'orbit-task-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => taskCacheStorage),
+      merge: (persistedState, current) => {
+        const saved = persistedState as Partial<TaskStoreState> | undefined;
+        const workspace = { ...current, ...saved };
+        return { ...workspace, tasks: migrateCaptures(workspace.tasks) };
+      },
       // Lưu danh sách tasks và streak vào AsyncStorage cache
       partialize: (state) => ({
         tasks: state.tasks,
         streak: state.streak,
         workspaceOwner: state.workspaceOwner,
         savedWorkspaces: state.savedWorkspaces,
+        pendingDeletes: state.pendingDeletes,
       }),
     }
   )
