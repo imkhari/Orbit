@@ -5,16 +5,18 @@ import {
   StyleSheet,
   Text,
   View,
-  Platform,
   AppState,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { FocusTimerState, formatTimer, secondsRemaining } from '../store/useFocusStore';
 
 import { ActionButton } from '../ui/Controls';
 import { colors } from '../ui/theme';
+
+const createSessionKey = () =>
+  `focus-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 const ticks = Array.from({ length: 16 }, (_, index) => {
   const angle = index / 16 * 2 * Math.PI - Math.PI / 2;
@@ -69,7 +71,7 @@ export const FocusTimer: React.FC<FocusTimerProps> = ({
   }, [secondsLeft, timer, onComplete]);
 
   const handleToggle = () => {
-    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpact(ImpactFeedbackStyle.Light);
     const currentTime = Date.now();
     setNow(currentTime);
     if (timer?.endsAt != null) {
@@ -83,7 +85,8 @@ export const FocusTimer: React.FC<FocusTimerProps> = ({
     }
 
     const remainingSeconds = timer?.remainingSeconds || totalSeconds;
-    onChange({ minutes, remainingSeconds, endsAt: currentTime + remainingSeconds * 1000 });
+    const sessionKey = timer?.remainingSeconds ? (timer.sessionKey ?? createSessionKey()) : createSessionKey();
+    onChange({ minutes, remainingSeconds, endsAt: currentTime + remainingSeconds * 1000, sessionKey });
   };
 
   const completedTicks = Math.round(ticks.length * (checklistProgress ?? 1 - secondsLeft / totalSeconds));

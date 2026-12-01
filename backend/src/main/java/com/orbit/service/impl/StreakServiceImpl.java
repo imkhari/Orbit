@@ -11,9 +11,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Slf4j
@@ -22,28 +26,36 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class StreakServiceImpl implements StreakService {
 
+    private static final int MAX_FREEZE_CREDITS = 2;
+
     private final StreakHistoryRepository streakHistoryRepository;
     private final UserRepository userRepository;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StreakResponse getUserStreak(UUID userId) {
+        return getUserStreak(userId, resolveToday());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public StreakResponse getUserStreak(UUID userId, LocalDate today) {
         User user = resolveUser(userId);
         StreakHistory history = getOrCreateStreakHistory(user);
-
-        LocalDate today = resolveToday();
         String message = evaluateAndApplyFreezeShield(history, today);
-
         return StreakResponse.fromEntity(history, message);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StreakResponse recordActivity(UUID userId, int xpReward) {
+        return recordActivity(userId, xpReward, resolveToday());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public StreakResponse recordActivity(UUID userId, int xpReward, LocalDate today) {
         User user = resolveUser(userId);
         StreakHistory history = getOrCreateStreakHistory(user);
 
-        LocalDate today = resolveToday();
         evaluateAndApplyFreezeShield(history, today);
 
         // 1. Cộng XP và tính toán lại level (Zero Penalty: không bao giờ trừ điểm)
@@ -52,23 +64,27 @@ public class StreakServiceImpl implements StreakService {
         int newLevel = (int) Math.floor(Math.sqrt((double) history.getTotalXp() / 50.0)) + 1;
         history.setCurrentLevel(newLevel);
 
-        // 2. Cập nhật chuỗi ngày (Streak)
+        // 2. Cập nhật chuỗi ngày theo ngày địa phương và tách biệt ngày hoạt động thật với ngày được khiên bảo vệ
         LocalDate lastActive = history.getLastActiveDate();
-        if (lastActive == null) {
-            history.setCurrentStreak(1);
-            history.setLastActiveDate(today);
-            history.setStreakState(StreakHistory.StreakState.ACTIVE);
-        } else if (lastActive.equals(today)) {
-            // Đã ghi nhận chuỗi cho ngày hôm nay, chỉ tích lũy thêm XP
-            log.info("User {} already active today. XP rewarded: +{}", user.getId(), validXp);
-        } else if (lastActive.equals(today.minusDays(1))) {
-            // Hoạt động liên tiếp hôm qua (hoặc được khiên bảo vệ hôm qua)
+        LocalDate lastProtected = history.getLastProtectedDate();
+        LocalDate covered = lastCoveredDate(history);
+
+        if (lastActive != null && !today.isAfter(lastActive)) {
+            // Đã có hoạt động thật trong ngày hôm nay (hoặc muộn hơn do đổi múi giờ lùi về phía Tây)
+            log.info("User {} already active for date {}. XP rewarded: +{}", user.getId(), today, validXp);
+        } else if (history.getCurrentStreak() > 0
+                && history.getStreakState() != StreakHistory.StreakState.RESET
+                && covered != null
+                && (today.minusDays(1).equals(covered)
+                    || (lastProtected != null && !today.isAfter(lastProtected) && lastActive != null && today.minusDays(1).equals(lastActive)))) {
+            // Nối tiếp từ ngày hôm qua (hoạt động thật hoặc ngày được Khiên Đóng Băng bảo vệ)
             int newStreak = history.getCurrentStreak() + 1;
             history.setCurrentStreak(newStreak);
 
             // Cứ mỗi 3 ngày streak liên tiếp tặng 1 Khiên Đóng Băng (Tối đa sở hữu 2 khiên)
-            if (newStreak % 3 == 0 && history.getFreezeCredits() < 2) {
-                history.setFreezeCredits(history.getFreezeCredits() + 1);
+            int currentCredits = history.getFreezeCredits() != null ? history.getFreezeCredits() : 0;
+            if (newStreak % 3 == 0 && currentCredits < MAX_FREEZE_CREDITS) {
+                history.setFreezeCredits(currentCredits + 1);
                 log.info("User {} earned 1 Streak Freeze Credit for 3-day continuous streak! Total credits: {}",
                         user.getId(), history.getFreezeCredits());
             }
@@ -76,7 +92,7 @@ public class StreakServiceImpl implements StreakService {
             history.setLastActiveDate(today);
             history.setStreakState(StreakHistory.StreakState.ACTIVE);
         } else {
-            // Chuỗi mới sau khi reset
+            // Chuỗi đầu tiên hoặc bắt đầu lại nhịp mới sau khi reset
             history.setCurrentStreak(1);
             history.setLastActiveDate(today);
             history.setStreakState(StreakHistory.StreakState.ACTIVE);
@@ -98,7 +114,7 @@ public class StreakServiceImpl implements StreakService {
     }
 
     /**
-     * Kiểm tra chu kỳ ngày và tự động kích hoạt Khiên Đóng Băng nếu bỏ lỡ ngày hôm qua (Edge Case 03 & 04).
+     * Kiểm tra chu kỳ ngày và tự động tiêu thụ đúng số Khiên Đóng Băng theo số ngày bị bỏ lỡ (Edge Case 03 & 04).
      */
     String evaluateAndApplyFreezeShield(StreakHistory history, LocalDate today) {
         LocalDate lastActive = history.getLastActiveDate();
@@ -107,42 +123,63 @@ public class StreakServiceImpl implements StreakService {
             return "Chào mừng bạn đến với Orbit! Hãy bắt đầu nhiệm vụ đầu tiên để nhóm ngọn lửa chuỗi ngày nhé! 🔥";
         }
 
-        if (lastActive.equals(today)) {
-            if (history.getStreakState() == StreakHistory.StreakState.FROZEN) {
-                return "🛡️ Hôm nay bạn đã tiếp tục chuỗi thành công sau khi được Khiên Đóng Băng bảo vệ!";
-            }
+        if (history.getCurrentStreak() <= 0 || history.getStreakState() == StreakHistory.StreakState.RESET) {
+            return "🌸 Mừng bạn trở lại! Cuộc sống luôn cần những quãng nghỉ. Mọi nỗ lực cũ của bạn vẫn luôn ở đây.";
+        }
+
+        if (!today.isAfter(lastActive)) {
             return "Hôm nay bạn đã duy trì chuỗi thành công! Tiếp tục phát huy nhé! 🔥";
         }
 
-        if (lastActive.equals(today.minusDays(1))) {
+        LocalDate covered = lastCoveredDate(history);
+        if (covered != null && !today.isAfter(covered)) {
+            return "🛡️ Khiên Đóng Băng đã tự động bảo vệ chuỗi ngày của bạn. Hãy làm một việc nhỏ hôm nay để tiếp tục nhé!";
+        }
+
+        long missedDays = covered != null ? ChronoUnit.DAYS.between(covered, today) - 1 : 0;
+        if (missedDays <= 0) {
+            if (history.getStreakState() == StreakHistory.StreakState.FROZEN) {
+                return "🛡️ Khiên Đóng Băng đã tự động bảo vệ chuỗi ngày của bạn hôm qua. Hãy làm một việc nhỏ hôm nay để tiếp tục nhé!";
+            }
             return "Hãy hoàn thành một nhiệm vụ nhỏ hôm nay để tiếp tục chuỗi ngày tuyệt vời nhé! 🌿";
         }
 
-        // Người dùng đã bỏ lỡ ít nhất 1 ngày (lastActive < yesterday)
-        if (history.getFreezeCredits() > 0) {
-            // Edge Case 03: Tự động tiêu thụ 1 khiên, bảo lưu nguyên vẹn chuỗi ngày!
-            history.setFreezeCredits(history.getFreezeCredits() - 1);
+        int credits = history.getFreezeCredits() != null ? history.getFreezeCredits() : 0;
+        if (missedDays <= credits) {
+            // Mỗi khiên bảo vệ đúng 1 ngày bị bỏ lỡ, giữ nguyên lastActiveDate để tách biệt ngày hoạt động thật
+            history.setFreezeCredits((int) (credits - missedDays));
             history.setStreakState(StreakHistory.StreakState.FROZEN);
-            history.setLastActiveDate(today.minusDays(1)); // Đánh dấu ngày hôm qua được bảo hộ
+            history.setLastProtectedDate(today.minusDays(1));
             history.setUpdatedAt(Instant.now());
             streakHistoryRepository.save(history);
 
-            log.info("Edge Case 03 triggered: Streak Freeze Shield consumed for user ID {}. Remaining credits: {}",
-                    history.getUser().getId(), history.getFreezeCredits());
+            log.info("Edge Case 03 triggered: Consumed {} Streak Freeze Shield(s) for user ID {}. Remaining credits: {}",
+                    missedDays, history.getUser().getId(), history.getFreezeCredits());
 
-            return "🛡️ Khiên Đóng Băng đã tự động bảo vệ chuỗi ngày của bạn hôm qua. Hãy làm một việc nhỏ hôm nay để tiếp tục nhé!";
-        } else {
-            // Edge Case 04: Cạn kiệt khiên sau nhiều ngày vắng mặt -> Reset chuỗi về 0 nhưng giữ nguyên XP và kỷ lục
-            history.setStreakState(StreakHistory.StreakState.RESET);
-            history.setCurrentStreak(0);
-            history.setUpdatedAt(Instant.now());
-            streakHistoryRepository.save(history);
-
-            log.info("Edge Case 04 triggered: Streak reset for user ID {} due to absence and exhausted freeze credits. XP preserved: {}",
-                    history.getUser().getId(), history.getTotalXp());
-
-            return "🌸 Mừng bạn trở lại! Cuộc sống luôn cần những quãng nghỉ. Mọi nỗ lực cũ của bạn vẫn luôn ở đây.";
+            return missedDays == 1
+                    ? "🛡️ Khiên Đóng Băng đã tự động bảo vệ chuỗi ngày của bạn hôm qua. Hãy làm một việc nhỏ hôm nay để tiếp tục nhé!"
+                    : "🛡️ Khiên Đóng Băng đã tự động bảo vệ " + missedDays + " ngày nghỉ vừa qua. Hãy làm một việc nhỏ hôm nay để tiếp tục nhé!";
         }
+
+        // Edge Case 04: Số khiên không đủ bù số ngày vắng mặt -> Reset chuỗi về 0 nhưng giữ nguyên XP và kỷ lục
+        history.setFreezeCredits(0);
+        history.setStreakState(StreakHistory.StreakState.RESET);
+        history.setCurrentStreak(0);
+        history.setUpdatedAt(Instant.now());
+        streakHistoryRepository.save(history);
+
+        log.info("Edge Case 04 triggered: Streak reset for user ID {} after {} missed days (available credits: {}). XP preserved: {}",
+                history.getUser().getId(), missedDays, credits, history.getTotalXp());
+
+        return "🌸 Mừng bạn trở lại! Cuộc sống luôn cần những quãng nghỉ. Mọi nỗ lực cũ của bạn vẫn luôn ở đây.";
+    }
+
+    private LocalDate lastCoveredDate(StreakHistory history) {
+        LocalDate active = history.getLastActiveDate();
+        LocalDate protectedDate = history.getLastProtectedDate();
+        if (active == null) return protectedDate;
+        if (protectedDate == null) return active;
+        return protectedDate.isAfter(active) ? protectedDate : active;
     }
 
     private StreakHistory getOrCreateStreakHistory(User user) {
@@ -163,20 +200,18 @@ public class StreakServiceImpl implements StreakService {
 
     private LocalDate resolveToday() {
         try {
-            org.springframework.web.context.request.ServletRequestAttributes attrs =
-                (org.springframework.web.context.request.ServletRequestAttributes)
-                    org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
             if (attrs != null) {
                 String tzHeader = attrs.getRequest().getHeader("X-Timezone-Offset");
                 if (tzHeader != null && !tzHeader.isBlank()) {
-                    java.time.ZoneId zoneId = java.time.ZoneId.of(tzHeader.trim());
+                    ZoneId zoneId = ZoneId.of(tzHeader.trim());
                     return LocalDate.now(zoneId);
                 }
             }
         } catch (Exception e) {
             log.debug("Could not parse timezone header, falling back to server date: {}", e.getMessage());
         }
-        return LocalDate.now();
+        return LocalDate.now(ZoneId.systemDefault());
     }
 
     private User resolveUser(UUID userId) {

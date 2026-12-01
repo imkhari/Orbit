@@ -40,5 +40,15 @@ public class DatabaseIndexInitializer implements ApplicationRunner {
             // Không ngắt ứng dụng khi chạy trên các hệ CSDL kiểm thử in-memory không hỗ trợ partial index
             log.info("Database index initializer note (partial unique index on DOING): {}", ex.getMessage());
         }
+        try {
+            jdbcTemplate.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_focus_sessions_user_client_key " +
+                "ON focus_sessions (user_id, client_session_key) " +
+                "WHERE client_session_key IS NOT NULL"
+            );
+            log.info("Partial unique index 'idx_focus_sessions_user_client_key' verified.");
+        } catch (Exception ex) {
+            log.info("Database index initializer note (focus session idempotency): {}", ex.getMessage());
+        }
     }
 }

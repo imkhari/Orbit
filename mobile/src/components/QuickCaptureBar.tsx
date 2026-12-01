@@ -7,9 +7,8 @@ import {
   TextInput,
   TouchableOpacity,
   Keyboard,
-  Platform,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
 import { EnergyLevel } from '../types';
 import { colors } from '../ui/theme';
 
@@ -24,9 +23,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({ onAddTask }) =
   const [selectedEnergy, setSelectedEnergy] = useState<EnergyLevel>('MEDIUM');
 
   const cycleEnergy = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+    triggerImpact(ImpactFeedbackStyle.Light);
     setSelectedEnergy((prev) => {
       if (prev === 'LOW') return 'MEDIUM';
       if (prev === 'MEDIUM') return 'HIGH';

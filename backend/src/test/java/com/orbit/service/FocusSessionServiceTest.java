@@ -134,4 +134,51 @@ class FocusSessionServiceTest {
         assertThat(results.get(0).durationMinutes()).isEqualTo(25);
         assertThat(results.get(0).earnedXp()).isEqualTo(15);
     }
+
+    @Test
+    @DisplayName("Gửi lại cùng clientSessionKey không tạo trùng phiên và không cộng lặp XP")
+    void logSession_DuplicateSessionKeyDoesNotAwardXpTwice() {
+        String key = "focus-key-123";
+        FocusSession existing = FocusSession.builder()
+                .id(UUID.randomUUID())
+                .user(mockUser)
+                .task(mockTask)
+                .durationMinutes(25)
+                .isCompleted(true)
+                .earnedXp(15)
+                .clientSessionKey(key)
+                .createdAt(Instant.now())
+                .completedAt(Instant.now())
+                .build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(focusSessionRepository.findByUserIdAndClientSessionKey(userId, key)).thenReturn(Optional.of(existing));
+
+        FocusSessionResponse replay = focusSessionService.logSession(userId, new LogFocusSessionRequest(taskId, 25, true), key);
+
+        assertThat(replay.id()).isEqualTo(existing.getId());
+        assertThat(replay.earnedXp()).isEqualTo(0);
+        verify(focusSessionRepository, never()).save(any());
+        verify(streakService, never()).recordActivity(any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("Phiên 15 phút vẫn lưu bình thường và giữ quy tắc thưởng 0 XP hiện hành")
+    void logSession_Completed15Mins_KeepsCurrent0XpRule() {
+        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(mockTask));
+        when(focusSessionRepository.save(any(FocusSession.class))).thenAnswer(i -> {
+            FocusSession session = i.getArgument(0);
+            session.setId(UUID.randomUUID());
+            return session;
+        });
+
+        FocusSessionResponse response = focusSessionService.logSession(
+                userId, new LogFocusSessionRequest(taskId, 15, true), "focus-15m-1");
+
+        assertThat(response.isCompleted()).isTrue();
+        assertThat(response.durationMinutes()).isEqualTo(15);
+        assertThat(response.earnedXp()).isEqualTo(0);
+        verify(streakService, never()).recordActivity(any(), anyInt());
+    }
 }

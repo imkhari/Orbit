@@ -122,4 +122,48 @@ class SubtaskServiceTest {
         assertThat(subtasks.get(0).title()).isEqualTo("Bước 1");
         assertThat(subtasks.get(1).title()).isEqualTo("Bước 2");
     }
+
+    @Test
+    @DisplayName("Toggle Subtask nhiều lần chỉ thưởng +5 XP một lần; bước khác và dữ liệu bản cũ được xử lý đúng")
+    void shouldNotDuplicateSubtaskXpAcrossUntoggleAndLegacyRows() {
+        UUID firstId = UUID.randomUUID();
+        Subtask first = Subtask.builder()
+                .id(firstId)
+                .task(testTask)
+                .title("Bước 1")
+                .isCompleted(false)
+                .build();
+        UUID legacyId = UUID.randomUUID();
+        Subtask legacyCompleted = Subtask.builder()
+                .id(legacyId)
+                .task(testTask)
+                .title("Bước cũ đã xong")
+                .isCompleted(true)
+                .completionXpAwarded(null)
+                .build();
+        UUID secondId = UUID.randomUUID();
+        Subtask second = Subtask.builder()
+                .id(secondId)
+                .task(testTask)
+                .title("Bước 2")
+                .isCompleted(false)
+                .build();
+
+        when(subtaskRepository.findByIdAndTaskId(firstId, taskId)).thenReturn(Optional.of(first));
+        when(subtaskRepository.findByIdAndTaskId(legacyId, taskId)).thenReturn(Optional.of(legacyCompleted));
+        when(subtaskRepository.findByIdAndTaskId(secondId, taskId)).thenReturn(Optional.of(second));
+        when(subtaskRepository.save(any(Subtask.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subtaskService.toggleSubtask(taskId, firstId);
+        subtaskService.toggleSubtask(taskId, firstId);
+        subtaskService.toggleSubtask(taskId, firstId);
+        verify(streakService, times(1)).recordActivity(testTask.getUser().getId(), 5);
+
+        subtaskService.toggleSubtask(taskId, legacyId);
+        subtaskService.toggleSubtask(taskId, legacyId);
+        verify(streakService, times(1)).recordActivity(testTask.getUser().getId(), 5);
+
+        subtaskService.toggleSubtask(taskId, secondId);
+        verify(streakService, times(2)).recordActivity(testTask.getUser().getId(), 5);
+    }
 }

@@ -20,6 +20,8 @@ public interface FocusSessionService {
      */
     FocusSessionResponse logSession(UUID userId, LogFocusSessionRequest request);
 
+    FocusSessionResponse logSession(UUID userId, LogFocusSessionRequest request, String clientSessionKey);
+
     /**
      * Lấy danh sách các phiên tập trung đã thực hiện trong ngày hôm nay.
      *

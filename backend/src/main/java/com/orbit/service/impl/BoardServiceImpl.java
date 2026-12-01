@@ -6,8 +6,11 @@ import com.orbit.dto.response.BoardResponse;
 import com.orbit.entity.Board;
 import com.orbit.entity.Task;
 import com.orbit.entity.User;
+import com.orbit.exception.BoardLimitExceededException;
 import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.repository.BoardRepository;
+import com.orbit.repository.FocusSessionRepository;
+import com.orbit.repository.TaskCaptureRepository;
 import com.orbit.repository.TaskRepository;
 import com.orbit.repository.UserRepository;
 import com.orbit.service.BoardService;
@@ -30,6 +33,8 @@ public class BoardServiceImpl implements BoardService {
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
+    private final FocusSessionRepository focusSessionRepository;
+    private final TaskCaptureRepository captures;
 
     private static final int MAX_ACTIVE_BOARDS = 5;
 
@@ -76,9 +81,7 @@ public class BoardServiceImpl implements BoardService {
         long activeBoardCount = boardRepository.countByUserIdAndIsArchivedFalse(user.getId());
         if (activeBoardCount >= MAX_ACTIVE_BOARDS) {
             log.warn("User ID {} exceeded max active boards limit (5)", user.getId());
-            throw new IllegalArgumentException(
-                "Không gian gọn gàng giúp tâm trí nhẹ nhõm! Bạn đang có 5 bảng hoạt động. Hãy lưu trữ bớt 1 bảng cũ để tạo bảng mới nhé. 🌿"
-            );
+            throw new BoardLimitExceededException();
         }
 
         Board board = Board.builder()
@@ -118,6 +121,13 @@ public class BoardServiceImpl implements BoardService {
             board.setPosition(request.position());
         }
         if (request.isArchived() != null) {
+            if (Boolean.TRUE.equals(board.getIsArchived()) && Boolean.FALSE.equals(request.isArchived())) {
+                long activeBoardCount = boardRepository.countByUserIdAndIsArchivedFalse(user.getId());
+                if (activeBoardCount >= MAX_ACTIVE_BOARDS) {
+                    log.warn("User ID {} exceeded max active boards limit (5) when unarchiving board {}", user.getId(), boardId);
+                    throw new BoardLimitExceededException();
+                }
+            }
             board.setIsArchived(request.isArchived());
         }
 
@@ -150,8 +160,22 @@ public class BoardServiceImpl implements BoardService {
         Board board = boardRepository.findByIdAndUserId(boardId, user.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Bảng công việc", boardId));
 
+        List<Task> boardTasks = taskRepository.findByUserIdAndBoardIdOrderByPositionAsc(user.getId(), boardId);
+        if (!boardTasks.isEmpty()) {
+            List<UUID> taskIds = boardTasks.stream().map(Task::getId).toList();
+            if (focusSessionRepository != null) {
+                focusSessionRepository.clearTaskReferenceByTaskIds(taskIds);
+            }
+            if (captures != null) {
+                captures.clearTaskIds(user.getId(), taskIds);
+            }
+            taskRepository.deleteAll(boardTasks);
+            taskRepository.flush();
+        }
+
         boardRepository.delete(board);
-        log.info("Deleted board ID: {}", boardId);
+        boardRepository.flush();
+        log.info("Deleted board ID: {} along with {} tasks", boardId, boardTasks.size());
     }
 
     private BoardResponse mapToBoardResponse(Board board) {

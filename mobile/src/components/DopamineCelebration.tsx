@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, Animated, Platform } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { StyleSheet, Text, View, Animated } from 'react-native';
+import { NotificationFeedbackType, triggerNotification } from '../services/haptics';
 
 interface DopamineCelebrationProps {
   visible: boolean;
@@ -21,9 +21,7 @@ export const DopamineCelebration: React.FC<DopamineCelebrationProps> = ({
 
   useEffect(() => {
     if (visible) {
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      triggerNotification(NotificationFeedbackType.Success);
 
       translateY.setValue(20);
       opacity.setValue(0);
