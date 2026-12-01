@@ -134,7 +134,9 @@ public class GoogleClient {
                 }).retrieve().toBodilessEntity();
         } catch (RestClientResponseException error) {
             HttpStatusCode status = error.getStatusCode();
-            if (status.value() != 404 && status.value() != 410) throw error;
+            if (status.value() != 404 && status.value() != 410 && status.value() != 409 && status.value() != 412) {
+                throw error;
+            }
         }
     }
 

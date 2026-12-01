@@ -2,17 +2,19 @@ package com.orbit.exception;
 
 import com.orbit.dto.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.validation.FieldError;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -34,9 +36,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.error("Thông tin gửi lên chưa hợp lệ."));
     }
 
+    @ExceptionHandler(InvalidInputException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidInput(InvalidInputException ex) {
+        return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(RegistrationException.class)
     public ResponseEntity<ApiResponse<Void>> handleRegistration(RegistrationException ex) {
         return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(BoardLimitExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBoardLimitExceeded(BoardLimitExceededException ex) {
+        log.warn("Board active limit violation intercepted: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiResponse.error(ex.getMessage()));
     }
 
     /**
@@ -64,13 +78,43 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Bắt lỗi vi phạm toàn vẹn dữ liệu Database (Ví dụ: Race condition vi phạm Partial Unique Index WIP = 1).
-     * Trả về HTTP 409 Conflict với thông điệp nhẹ nhàng, trấn an theo công thái học nhận thức ADHD.
+     * Bắt lỗi vi phạm toàn vẹn dữ liệu Database.
+     * Chỉ ánh xạ sang WIP Limit khi đúng là vi phạm ràng buộc idx_user_single_active_doing;
+     * các xung đột dữ liệu khác trả về thông điệp xung đột chung an toàn, không lộ SQL.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ApiResponse<Map<String, Object>>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        log.warn("Database data integrity violation intercepted (concurrency/WIP conflict): {}", ex.getMessage());
-        return handleWipLimitExceeded(new WipLimitExceededException());
+    public ResponseEntity<?> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        if (isWipConstraintViolation(ex)) {
+            log.warn("Concurrent WIP Limit violation intercepted on database constraint");
+            return handleWipLimitExceeded(new WipLimitExceededException());
+        }
+
+        log.warn("Database data integrity violation intercepted: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiResponse.error("Dữ liệu đang có xung đột hoặc không thể cập nhật lúc này. Bạn vui lòng tải lại và thử lại nhé."));
+    }
+
+    private boolean isWipConstraintViolation(Throwable ex) {
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException cve) {
+                String constraintName = cve.getConstraintName();
+                if (constraintName != null
+                    && constraintName.toLowerCase(Locale.ROOT).contains("idx_user_single_active_doing")) {
+                    return true;
+                }
+            }
+            String message = cause.getMessage();
+            if (message != null) {
+                String lower = message.toLowerCase(Locale.ROOT);
+                if (lower.contains("idx_user_single_active_doing")
+                    || lower.contains("unique constraint failed: tasks.user_id")) {
+                    return true;
+                }
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     /**
@@ -80,7 +124,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getAllErrors().forEach(error -> {
-            String fieldName = ((FieldError) error).getField();
+            String fieldName = error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName();
             String errorMessage = error.getDefaultMessage();
             errors.put(fieldName, errorMessage);
         });

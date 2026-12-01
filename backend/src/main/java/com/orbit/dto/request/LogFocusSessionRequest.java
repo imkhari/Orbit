@@ -17,8 +17,14 @@ public record LogFocusSessionRequest(
         @Max(value = 180, message = "Thời lượng tối đa 180 phút")
         Integer durationMinutes,
 
-        Boolean isCompleted
+        Boolean isCompleted,
+
+        String clientSessionKey
 ) {
+    public LogFocusSessionRequest(UUID taskId, Integer durationMinutes, Boolean isCompleted) {
+        this(taskId, durationMinutes, isCompleted, null);
+    }
+
     public LogFocusSessionRequest {
         if (isCompleted == null) {
             isCompleted = false;

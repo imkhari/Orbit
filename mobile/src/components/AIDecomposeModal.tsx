@@ -12,7 +12,7 @@ import {
   TextInput,
   Platform,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
 import { Task, EnergyLevel, Subtask, AIDecomposeResponse } from '../types';
 import { TaskService } from '../services/api';
 import { useTaskStore } from '../store/useTaskStore';
@@ -121,9 +121,7 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
   }, [visible, task]);
 
   const toggleSelect = (id: string) => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+    triggerImpact(ImpactFeedbackStyle.Light);
     setSavedTask(null);
     setConfirmAction(null);
     setSaveError(null);

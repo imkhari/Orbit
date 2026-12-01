@@ -229,6 +229,11 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface UpdateProfileRequest {
+  displayName?: string;
+  energyLevel?: EnergyLevel;
+}
+
 export type SoundscapeType = 'NONE' | 'BROWN_NOISE' | 'RAIN' | 'FOREST' | 'WAVES';
 
 export interface UserSettings {

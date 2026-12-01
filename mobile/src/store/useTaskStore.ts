@@ -3,8 +3,13 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { taskCacheStorage, waitForTaskCache } from './taskCacheStorage';
 import { isAxiosError, isCancel } from 'axios';
-import { AppState, Platform } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { AppState } from 'react-native';
+import {
+  ImpactFeedbackStyle,
+  NotificationFeedbackType,
+  triggerImpact,
+  triggerNotification,
+} from '../services/haptics';
 import { Task, TaskStatus, EnergyLevel, Subtask, StreakResponse } from '../types';
 import { TaskService, StreakService } from '../services/api';
 
@@ -262,9 +267,7 @@ export const useTaskStore = create<TaskStoreState>()(
             : {}),
         }));
 
-        if (Platform.OS !== 'web') {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        }
+        triggerImpact(ImpactFeedbackStyle.Light);
 
         void get().syncPending();
         return optimisticTask;
@@ -431,7 +434,7 @@ export const useTaskStore = create<TaskStoreState>()(
         );
         const showConflict = (id: string) => {
           const active = otherDoingTask(id);
-          if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          triggerNotification(NotificationFeedbackType.Warning);
           set({ rollbackTaskId: id });
           get().showToast(active ? deviceText(`Bạn đang làm “${active.title}”.`, `You’re working on “${active.title}”.`) : deviceText('Orbit đang giữ một việc để bạn tập trung.', 'Orbit keeps one task in progress.'), 'warning');
           setTimeout(() => {
@@ -469,7 +472,7 @@ export const useTaskStore = create<TaskStoreState>()(
               : item),
           }));
           if (targetStatus === 'DONE') {
-            if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            triggerNotification(NotificationFeedbackType.Success);
             void get().fetchStreak();
           }
           return true;
@@ -499,7 +502,7 @@ export const useTaskStore = create<TaskStoreState>()(
               subtasks: task.subtasks.map((step) => step.id === subtaskId ? { ...step, ...saved } : step),
             } : task),
           }));
-          if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          triggerImpact(ImpactFeedbackStyle.Medium);
           void get().fetchStreak();
           return true;
         } catch (error) {

@@ -6,6 +6,7 @@ import com.orbit.dto.request.RegisterRequest;
 import com.orbit.dto.response.AuthResponse;
 import com.orbit.dto.response.UserResponse;
 import com.orbit.entity.User;
+import com.orbit.exception.InvalidInputException;
 import com.orbit.exception.RegistrationException;
 import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.repository.UserRepository;
@@ -135,8 +136,12 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("Người dùng", userId));
 
-        if (request.displayName() != null && !request.displayName().isBlank()) {
-            user.setDisplayName(request.displayName().trim());
+        if (request.displayName() != null) {
+            String trimmed = request.displayName().trim();
+            if (trimmed.length() < 2 || trimmed.length() > 50) {
+                throw new InvalidInputException("Tên hiển thị phải từ 2 đến 50 ký tự");
+            }
+            user.setDisplayName(trimmed);
         }
         if (request.energyLevel() != null) {
             user.setCurrentEnergyLevel(request.energyLevel());

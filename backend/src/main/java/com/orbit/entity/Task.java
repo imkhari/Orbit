@@ -72,6 +72,9 @@ public class Task {
 
     private Instant completedAt;
 
+    @Column(name = "completion_xp_awarded")
+    private Boolean completionXpAwarded;
+
     public enum TaskStatus {
         BACKLOG,
         TODO,

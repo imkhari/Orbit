@@ -46,7 +46,7 @@ class AccountIsolationTest {
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DATABASE);
+        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DATABASE + "?foreign_keys=on&busy_timeout=5000");
         registry.add("orbit.demo.seed", () -> false);
         registry.add("orbit.demo.anonymous", () -> false);
         registry.add("orbit.ai.gemini.api-key", () -> "demo_key");

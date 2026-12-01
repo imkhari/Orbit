@@ -172,4 +172,114 @@ class StreakServiceTest {
         assertThat(response.streakState()).isEqualTo(StreakHistory.StreakState.RESET);
         assertThat(response.gentleMessage()).contains("Mừng bạn trở lại");
     }
+
+    @Test
+    @DisplayName("Mở app nhiều lần trong cùng ngày không tiêu thêm khiên và giữ nguyên ngày hoạt động thật")
+    void repeatedReadsOnSameDayDoNotConsumeExtraShield() {
+        LocalDate today = LocalDate.of(2026, 12, 1);
+        StreakHistory history = StreakHistory.builder()
+                .user(mockUser)
+                .currentStreak(5)
+                .longestStreak(5)
+                .freezeCredits(2)
+                .totalXp(100)
+                .currentLevel(2)
+                .lastActiveDate(today.minusDays(2))
+                .streakState(StreakHistory.StreakState.ACTIVE)
+                .build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
+        when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
+
+        StreakResponse firstRead = streakService.getUserStreak(userId, today);
+        StreakResponse secondRead = streakService.getUserStreak(userId, today);
+
+        assertThat(firstRead.freezeCredits()).isEqualTo(1);
+        assertThat(secondRead.freezeCredits()).isEqualTo(1);
+        assertThat(history.getLastActiveDate()).isEqualTo(today.minusDays(2));
+        assertThat(history.getLastProtectedDate()).isEqualTo(today.minusDays(1));
+        verify(streakHistoryRepository, times(1)).save(history);
+
+        StreakResponse afterTask = streakService.recordActivity(userId, 10, today);
+        assertThat(afterTask.currentStreak()).isEqualTo(6);
+        assertThat(afterTask.freezeCredits()).isEqualTo(2); // mốc 6 ngày tặng 1 khiên (1 -> 2)
+        assertThat(afterTask.streakState()).isEqualTo(StreakHistory.StreakState.ACTIVE);
+        assertThat(afterTask.lastActiveDate()).isEqualTo(today);
+    }
+
+    @Test
+    @DisplayName("Bỏ lỡ 2 ngày khi có 2 khiên trừ đủ 2 khiên; bỏ lỡ 3 ngày với 2 khiên sẽ reset chuỗi nhưng giữ XP và kỷ lục")
+    void multiDayMissedConsumesExactShieldsOrResetsWhenInsufficient() {
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        StreakHistory twoMissedWithTwoShields = StreakHistory.builder()
+                .user(mockUser)
+                .currentStreak(8)
+                .longestStreak(8)
+                .freezeCredits(2)
+                .totalXp(200)
+                .currentLevel(3)
+                .lastActiveDate(today.minusDays(3))
+                .streakState(StreakHistory.StreakState.ACTIVE)
+                .build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(twoMissedWithTwoShields));
+        when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
+
+        StreakResponse protectedRes = streakService.getUserStreak(userId, today);
+        assertThat(protectedRes.freezeCredits()).isEqualTo(0);
+        assertThat(protectedRes.currentStreak()).isEqualTo(8);
+        assertThat(protectedRes.streakState()).isEqualTo(StreakHistory.StreakState.FROZEN);
+
+        StreakHistory threeMissedWithTwoShields = StreakHistory.builder()
+                .user(mockUser)
+                .currentStreak(8)
+                .longestStreak(12)
+                .freezeCredits(2)
+                .totalXp(250)
+                .currentLevel(3)
+                .lastActiveDate(today.minusDays(4))
+                .streakState(StreakHistory.StreakState.ACTIVE)
+                .build();
+        when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(threeMissedWithTwoShields));
+
+        StreakResponse resetRes = streakService.getUserStreak(userId, today);
+        assertThat(resetRes.freezeCredits()).isEqualTo(0);
+        assertThat(resetRes.currentStreak()).isEqualTo(0);
+        assertThat(resetRes.longestStreak()).isEqualTo(12);
+        assertThat(resetRes.totalXp()).isEqualTo(250);
+        assertThat(resetRes.streakState()).isEqualTo(StreakHistory.StreakState.RESET);
+
+        StreakResponse restarted = streakService.recordActivity(userId, 10, today);
+        assertThat(restarted.currentStreak()).isEqualTo(1);
+        assertThat(restarted.longestStreak()).isEqualTo(12);
+        assertThat(restarted.totalXp()).isEqualTo(260);
+    }
+
+    @Test
+    @DisplayName("Đổi múi giờ lùi ngày không làm giảm lastActiveDate hay tăng trùng chuỗi")
+    void timezoneBackwardShiftPreservesStreakAndActiveDate() {
+        LocalDate dec2 = LocalDate.of(2026, 12, 2);
+        LocalDate dec1 = LocalDate.of(2026, 12, 1);
+        StreakHistory history = StreakHistory.builder()
+                .user(mockUser)
+                .currentStreak(4)
+                .longestStreak(4)
+                .freezeCredits(1)
+                .totalXp(90)
+                .currentLevel(2)
+                .lastActiveDate(dec2)
+                .streakState(StreakHistory.StreakState.ACTIVE)
+                .build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
+        when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
+
+        StreakResponse response = streakService.recordActivity(userId, 10, dec1);
+        assertThat(response.currentStreak()).isEqualTo(4);
+        assertThat(response.lastActiveDate()).isEqualTo(dec2);
+        assertThat(response.totalXp()).isEqualTo(100);
+    }
 }

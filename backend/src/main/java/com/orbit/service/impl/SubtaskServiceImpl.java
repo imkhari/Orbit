@@ -42,14 +42,16 @@ public class SubtaskServiceImpl implements SubtaskService {
 
         int defaultOrder = 1;
         for (BulkSubtasksRequest.SubtaskItemRequest item : request.subtasks()) {
+            boolean completed = Boolean.TRUE.equals(item.isCompleted());
             Subtask subtask = Subtask.builder()
                     .task(task)
                     .title(item.title().trim())
                     .estimatedMinutes(item.estimatedMinutes() != null ? item.estimatedMinutes() : 15)
                     .energyLevel(item.energyLevel() != null ? item.energyLevel() : Task.EnergyRequirement.LOW)
                     .stepOrder(item.stepOrder() != null ? item.stepOrder() : defaultOrder++)
-                    .isCompleted(Boolean.TRUE.equals(item.isCompleted()))
-                    .completedAt(Boolean.TRUE.equals(item.isCompleted()) ? Instant.now() : null)
+                    .isCompleted(completed)
+                    .completedAt(completed ? Instant.now() : null)
+                    .completionXpAwarded(completed)
                     .build();
 
             task.getSubtasks().add(subtask);
@@ -71,14 +73,23 @@ public class SubtaskServiceImpl implements SubtaskService {
         boolean currentCompleted = Boolean.TRUE.equals(subtask.getIsCompleted());
         boolean newCompleted = !currentCompleted;
 
+        if (currentCompleted && subtask.getCompletionXpAwarded() == null) {
+            subtask.setCompletionXpAwarded(true);
+        }
+
+        boolean shouldAwardXp = newCompleted && !Boolean.TRUE.equals(subtask.getCompletionXpAwarded());
+        if (shouldAwardXp) {
+            subtask.setCompletionXpAwarded(true);
+        }
+
         subtask.setIsCompleted(newCompleted);
         subtask.setCompletedAt(newCompleted ? Instant.now() : null);
 
         Subtask updated = subtaskRepository.save(subtask);
         log.info("Toggled subtask ID: {} to isCompleted={}", subtaskId, newCompleted);
 
-        // Quy tắc thưởng XP: Hoàn thành 1 vi bước nhận ngay +5 XP (Dopamine Ignition)
-        if (newCompleted && subtask.getTask() != null && subtask.getTask().getUser() != null) {
+        // Quy tắc thưởng XP: Hoàn thành 1 vi bước nhận ngay +5 XP (Dopamine Ignition), mỗi bước chỉ cộng 1 lần
+        if (shouldAwardXp && subtask.getTask() != null && subtask.getTask().getUser() != null) {
             streakService.recordActivity(subtask.getTask().getUser().getId(), 5);
         }
 

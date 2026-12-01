@@ -16,6 +16,7 @@ import {
   AuthResponse,
   RegisterRequest,
   LoginRequest,
+  UpdateProfileRequest,
   UserProfile,
   BoardResponse,
   CreateBoardRequest,
@@ -344,10 +345,11 @@ export const FocusSessionService = {
   /**
    * Ghi nhận phiên tập trung Pomodoro (25m) và cộng XP (POST /api/v1/focus/sessions)
    */
-  logSession: async (request: LogFocusSessionRequest): Promise<FocusSessionResponse> => {
+  logSession: async (request: LogFocusSessionRequest, idempotencyKey?: string): Promise<FocusSessionResponse> => {
     const response = await apiClient.post<ApiResponse<FocusSessionResponse> | FocusSessionResponse>(
       '/focus/sessions',
-      request
+      request,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined
     );
 
     return (response.data as ApiResponse<FocusSessionResponse>)?.data ?? (response.data as FocusSessionResponse);
@@ -401,6 +403,17 @@ export const AuthService = {
     const response = await apiClient.patch<ApiResponse<UserProfile> | UserProfile>(
       '/auth/me/energy',
       { energyLevel }
+    );
+    return (response.data as ApiResponse<UserProfile>)?.data ?? (response.data as UserProfile);
+  },
+
+  /**
+   * Cập nhật hồ sơ người dùng (PUT /api/v1/auth/me/profile)
+   */
+  updateProfile: async (req: UpdateProfileRequest): Promise<UserProfile> => {
+    const response = await apiClient.put<ApiResponse<UserProfile> | UserProfile>(
+      '/auth/me/profile',
+      req
     );
     return (response.data as ApiResponse<UserProfile>)?.data ?? (response.data as UserProfile);
   },

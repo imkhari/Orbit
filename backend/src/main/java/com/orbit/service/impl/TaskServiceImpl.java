@@ -10,6 +10,7 @@ import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.exception.WipLimitExceededException;
 import com.orbit.repository.TaskRepository;
 import com.orbit.repository.TaskCaptureRepository;
+import com.orbit.repository.FocusSessionRepository;
 import com.orbit.exception.TaskCaptureGoneException;
 import com.orbit.service.TaskOwnership;
 import com.orbit.service.StreakService;
@@ -37,6 +38,7 @@ public class TaskServiceImpl implements TaskService {
     private final com.orbit.repository.BoardRepository boardRepository;
     private final com.orbit.service.BoardService boardService;
     private final TaskCaptureRepository captures;
+    private final FocusSessionRepository focusSessionRepository;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -125,7 +127,7 @@ public class TaskServiceImpl implements TaskService {
         UUID owner = ownership.account().getId();
         if (captures.reserve(owner, captureKey)) return;
         UUID taskId = captures.taskId(owner, captureKey);
-        if (taskId != null) taskRepository.findByIdAndUserId(taskId, owner).ifPresent(taskRepository::delete);
+        if (taskId != null) taskRepository.findByIdAndUserId(taskId, owner).ifPresent(this::deleteOwnedTask);
     }
 
     private static void validateCaptureKey(String key) {
@@ -154,13 +156,19 @@ public class TaskServiceImpl implements TaskService {
             }
         }
 
-        // Cập nhật completedAt nếu chuyển sang DONE và thưởng +10 XP
+        // Cập nhật completedAt nếu chuyển sang DONE và chỉ thưởng +10 XP một lần cho mỗi task
         if (targetStatus == Task.TaskStatus.DONE && task.getStatus() != Task.TaskStatus.DONE) {
             task.setCompletedAt(Instant.now());
-            if (task.getUser() != null) {
-                streakService.recordActivity(task.getUser().getId(), 10);
+            if (!Boolean.TRUE.equals(task.getCompletionXpAwarded())) {
+                task.setCompletionXpAwarded(true);
+                if (task.getUser() != null) {
+                    streakService.recordActivity(task.getUser().getId(), 10);
+                }
             }
         } else if (targetStatus != Task.TaskStatus.DONE) {
+            if (task.getStatus() == Task.TaskStatus.DONE && task.getCompletionXpAwarded() == null) {
+                task.setCompletionXpAwarded(true);
+            }
             task.setCompletedAt(null);
             // Edge Case 10: Không trừ điểm XP khi kéo ngược từ DONE về hàng đợi (Zero Penalty Policy)
             log.info("Edge Case 10: Task ID {} moved back from DONE to {}. Preserving all previously awarded XP.", taskId, targetStatus);
@@ -168,6 +176,9 @@ public class TaskServiceImpl implements TaskService {
 
         task.setStatus(targetStatus);
         Task updated = taskRepository.save(task);
+        if (targetStatus == Task.TaskStatus.DOING) {
+            taskRepository.flush();
+        }
         log.info("Task ID: {} status updated to {}", taskId, targetStatus);
         return TaskResponse.fromEntity(updated);
     }
@@ -382,7 +393,18 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteTask(UUID taskId) {
-        taskRepository.delete(ownership.require(taskId));
+        deleteOwnedTask(ownership.require(taskId));
         log.info("Deleted task ID: {}", taskId);
+    }
+
+    private void deleteOwnedTask(Task task) {
+        if (focusSessionRepository != null) {
+            focusSessionRepository.clearTaskReferenceByTaskId(task.getId());
+        }
+        if (captures != null && task.getUser() != null) {
+            captures.clearTaskId(task.getUser().getId(), task.getId());
+        }
+        taskRepository.delete(task);
+        taskRepository.flush();
     }
 }

@@ -1,8 +1,8 @@
 import { useLocale } from '../ui/locale';
 import React, { useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { NotificationFeedbackType, triggerNotification } from '../services/haptics';
 import { FocusTimer } from '../components/FocusTimer';
 import { FocusSessionService } from '../services/api';
 import { FocusTimerState, useFocusStore } from '../store/useFocusStore';
@@ -59,13 +59,13 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
     const current = useFocusStore.getState();
     if (current.session?.taskId !== doingTask.id || current.session.timer !== finished) return;
     current.setTimer({ ...finished, remainingSeconds: 0, endsAt: null });
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    triggerNotification(NotificationFeedbackType.Success);
     if (!shortSession) {
       FocusSessionService.logSession({
         taskId: doingTask.id,
         durationMinutes: finished.minutes,
         isCompleted: true,
-      }).then(() => useTaskStore.getState().fetchStreak())
+      }, finished.sessionKey).then(() => useTaskStore.getState().fetchStreak())
         .catch(() => useTaskStore.getState().showToast(t("Phiên đã kết thúc. Orbit chưa ghi nhận được phiên này.", "Your session ended. Orbit could not log it."), 'info'));
     }
   };

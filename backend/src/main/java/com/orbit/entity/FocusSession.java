@@ -42,4 +42,10 @@ public class FocusSession {
     @Builder.Default
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
+
+    @Column(name = "client_session_key", length = 96)
+    private String clientSessionKey;
+
+    @Column(name = "earned_xp")
+    private Integer earnedXp;
 }

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { isAxiosError } from 'axios';
+import { isAxiosError, isCancel } from 'axios';
 import { sessionStorage } from './sessionStorage';
 import { UserProfile, EnergyLevel } from '../types';
 import { AuthService } from '../services/api';
@@ -23,6 +23,7 @@ export interface AuthState {
   requireSignIn: () => void;
   refreshSession: (revision: number) => Promise<boolean>;
   setEnergyLevel: (energy: EnergyLevel) => Promise<void>;
+  updateDisplayName: (displayName: string) => Promise<{ ok: boolean; error?: string }>;
   completeOnboarding: (energy?: EnergyLevel) => Promise<void>;
   skipAuth: () => void;
   clearError: () => void;
@@ -167,6 +168,37 @@ export const useAuthStore = create<AuthState>()(
           } catch (err: any) {
             console.warn('updateEnergyLevel offline sync (đã lưu tạm local):', err?.message);
           }
+        }
+      },
+
+      updateDisplayName: async (displayName: string) => {
+        const trimmed = displayName.trim();
+        if (!trimmed) {
+          return { ok: false, error: 'Nhập tên hiển thị của bạn.' };
+        }
+        if (trimmed.length < 2 || trimmed.length > 50) {
+          return { ok: false, error: 'Tên hiển thị phải từ 2 đến 50 ký tự' };
+        }
+        const revision = get().sessionRevision;
+        const current = get().user;
+        if (!get().isAuthenticated || !get().token) {
+          if (current) {
+            set({ user: { ...current, displayName: trimmed } });
+          }
+          return { ok: true };
+        }
+
+        try {
+          const updated = await AuthService.updateProfile({ displayName: trimmed });
+          if (get().sessionRevision !== revision) return { ok: false };
+          set((state) => (state.sessionRevision === revision ? { user: updated } : state));
+          return { ok: true };
+        } catch (error) {
+          if (isCancel(error) || get().sessionRevision !== revision) return { ok: false };
+          return {
+            ok: false,
+            error: messageFrom(error, 'Chưa lưu được tên hiển thị. Bạn có thể thử lại.'),
+          };
         }
       },
 
