@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { isAxiosError, isCancel } from 'axios';
+import axios, { isAxiosError, isCancel } from 'axios';
 import { sessionStorage } from './sessionStorage';
 import { UserProfile, EnergyLevel } from '../types';
-import { AuthService } from '../services/api';
+import { API_BASE_URL, AuthService } from '../services/api';
 
 export interface AuthState {
   user: UserProfile | null;
@@ -15,12 +15,13 @@ export interface AuthState {
   hasCompletedOnboarding: boolean;
   isLoading: boolean;
   error: string | null;
+  notice: 'password-updated' | 'account-deleted' | 'account-deleted-local-pending' | null;
 
   // Actions
   login: (email: string, pass: string) => Promise<boolean>;
   register: (email: string, pass: string, displayName: string, energy?: EnergyLevel) => Promise<boolean>;
   logout: () => void;
-  requireSignIn: () => void;
+  requireSignIn: (notice?: 'password-updated' | 'account-deleted' | 'account-deleted-local-pending') => void;
   refreshSession: (revision: number) => Promise<boolean>;
   setEnergyLevel: (energy: EnergyLevel) => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<{ ok: boolean; error?: string }>;
@@ -59,11 +60,12 @@ export const useAuthStore = create<AuthState>()(
       hasCompletedOnboarding: false,
       isLoading: false,
       error: null,
+      notice: null,
 
       login: async (email: string, pass: string) => {
         if (get().isLoading) return false;
         const revision = get().sessionRevision;
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, notice: null });
         try {
           const authData = await AuthService.login({ email, password: pass });
           if (get().sessionRevision !== revision) return false;
@@ -90,7 +92,7 @@ export const useAuthStore = create<AuthState>()(
       register: async (email: string, pass: string, displayName: string, energy: EnergyLevel = 'MEDIUM') => {
         if (get().isLoading) return false;
         const revision = get().sessionRevision;
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, notice: null });
         try {
           await AuthService.register({
             email,
@@ -110,6 +112,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        const token = get().token;
+        // Capture only in this request closure. Local logout never waits for the network.
+        if (token) void axios.post(`${API_BASE_URL}/auth/logout`, undefined,
+          { headers: { Authorization: `Bearer ${token}` }, timeout: 5000 }).catch(() => undefined);
         set((state) => ({
           user: null, token: null, refreshToken: null,
           isAuthenticated: false, isLoading: false, requiresSignIn: true,
@@ -117,12 +123,12 @@ export const useAuthStore = create<AuthState>()(
         }));
       },
 
-      requireSignIn: () => {
-        if (get().requiresSignIn) return;
+      requireSignIn: (notice) => {
+        if (get().requiresSignIn && !notice) return;
         set((state) => ({
           user: null, token: null, refreshToken: null, isAuthenticated: false, isLoading: false,
           requiresSignIn: true, sessionRevision: state.sessionRevision + 1,
-          error: null,
+          error: null, notice: notice ?? null,
         }));
       },
 

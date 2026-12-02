@@ -72,7 +72,7 @@ class FocusSessionServiceTest {
     void logSession_Completed25Mins_Rewards15Xp() {
         LogFocusSessionRequest request = new LogFocusSessionRequest(taskId, 25, true);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(mockTask));
         when(focusSessionRepository.save(any(FocusSession.class))).thenAnswer(i -> {
             FocusSession session = i.getArgument(0);
@@ -96,7 +96,7 @@ class FocusSessionServiceTest {
     void logSession_Incomplete_ZeroPenalty() {
         LogFocusSessionRequest request = new LogFocusSessionRequest(taskId, 10, false);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(mockTask));
         when(focusSessionRepository.save(any(FocusSession.class))).thenAnswer(i -> {
             FocusSession session = i.getArgument(0);
@@ -151,7 +151,7 @@ class FocusSessionServiceTest {
                 .completedAt(Instant.now())
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(focusSessionRepository.findByUserIdAndClientSessionKey(userId, key)).thenReturn(Optional.of(existing));
 
         FocusSessionResponse replay = focusSessionService.logSession(userId, new LogFocusSessionRequest(taskId, 25, true), key);
@@ -165,7 +165,7 @@ class FocusSessionServiceTest {
     @Test
     @DisplayName("Phiên 15 phút vẫn lưu bình thường và giữ quy tắc thưởng 0 XP hiện hành")
     void logSession_Completed15Mins_KeepsCurrent0XpRule() {
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(mockTask));
         when(focusSessionRepository.save(any(FocusSession.class))).thenAnswer(i -> {
             FocusSession session = i.getArgument(0);

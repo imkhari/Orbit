@@ -1,3 +1,5 @@
+import { syncFocusOutbox } from './src/services/focusOutbox';
+import { FocusSyncNotice } from './src/components/FocusSyncNotice';
 import { useLocale } from './src/ui/locale';
 import { OrbitBackdrop, OrbitMark } from './src/ui/OrbitArtwork';
 import React, { useState, useEffect, useRef } from 'react';
@@ -101,6 +103,7 @@ function OrbitApp() {
       useBoardStore.getState().bindWorkspace(owner);
       useFocusStore.getState().bindWorkspace(owner);
       void syncPending();
+      void syncFocusOutbox();
     };
     const start = () => {
       if (!mounted || initialized || !useTaskStore.persist.hasHydrated() || !useAuthStore.persist.hasHydrated()
@@ -130,15 +133,18 @@ function OrbitApp() {
       useSettingsStore.persist.onFinishHydration(start),
     ];
     start();
+    const focusRetry = setInterval(() => { void syncFocusOutbox(); }, 15000);
     const foreground = AppState.addEventListener('change', (state) => {
       if (state === 'active' && initialized) {
         void syncPending();
+        void syncFocusOutbox();
         if (useAuthStore.getState().isAuthenticated) void fetchTasks();
       }
     });
     return () => {
       mounted = false;
       foreground.remove();
+      clearInterval(focusRetry);
       stopAccountSubscription?.();
       unsubscribe.forEach((stop) => stop());
     };
@@ -277,6 +283,7 @@ function OrbitApp() {
         )}
       </View>
 
+      {ready && !requiresSignIn && <FocusSyncNotice />}
       {ready && !requiresSignIn && tabs.some((tab) => tab.id === currentScreen) && (
         <SafeAreaView style={styles.bottomNavSafeArea} edges={['bottom', 'left', 'right']}>
           {(waitingToSync || pendingDeletes.length > 0) && (

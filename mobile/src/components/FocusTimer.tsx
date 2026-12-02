@@ -86,7 +86,7 @@ export const FocusTimer: React.FC<FocusTimerProps> = ({
 
     const remainingSeconds = timer?.remainingSeconds || totalSeconds;
     const sessionKey = timer?.remainingSeconds ? (timer.sessionKey ?? createSessionKey()) : createSessionKey();
-    onChange({ minutes, remainingSeconds, endsAt: currentTime + remainingSeconds * 1000, sessionKey });
+    onChange({ minutes, remainingSeconds, endsAt: currentTime + remainingSeconds * 1000, sessionKey, startedAt: timer?.remainingSeconds ? (timer.startedAt ?? currentTime - (totalSeconds - remainingSeconds) * 1000) : currentTime });
   };
 
   const completedTicks = Math.round(ticks.length * (checklistProgress ?? 1 - secondsLeft / totalSeconds));

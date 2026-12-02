@@ -46,7 +46,21 @@ class AccountIsolationTest {
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
+        String postgres = System.getProperty("orbit.test.postgres-url");
+        if (postgres != null) {
+            registry.add("spring.datasource.url", () -> postgres);
+            registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+            registry.add("spring.datasource.username", () -> "orbit_test");
+            registry.add("spring.datasource.password", () -> "");
+            registry.add("spring.datasource.hikari.maximum-pool-size", () -> 5);
+            registry.add("spring.jpa.properties.hibernate.dialect", () -> "org.hibernate.dialect.PostgreSQLDialect");
+            registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+            registry.add("spring.flyway.enabled", () -> true);
+            registry.add("orbit.database.initialize-local-indexes", () -> false);
+        } else {
         registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DATABASE + "?foreign_keys=on&busy_timeout=5000");
+        }
+        registry.add("orbit.auth.rate-limit-enabled", () -> false);
         registry.add("orbit.demo.seed", () -> false);
         registry.add("orbit.demo.anonymous", () -> false);
         registry.add("orbit.ai.gemini.api-key", () -> "demo_key");

@@ -14,7 +14,6 @@ import com.orbit.service.FocusSessionService;
 import com.orbit.service.StreakService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -47,7 +46,8 @@ public class FocusSessionServiceImpl implements FocusSessionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FocusSessionResponse logSession(UUID userId, LogFocusSessionRequest request, String clientSessionKey) {
-        User user = resolveUser(userId);
+        User user = userRepository.lockById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Tài khoản", userId));
         String normalizedKey = normalizeSessionKey(clientSessionKey);
 
         if (normalizedKey != null) {
@@ -65,7 +65,7 @@ public class FocusSessionServiceImpl implements FocusSessionService {
         }
 
         boolean completed = Boolean.TRUE.equals(request.isCompleted());
-        Instant completedAt = completed ? Instant.now() : null;
+        Instant completedAt = completed ? validatedCompletion(request) : null;
         // Giữ nguyên quy tắc hiện hành: hoàn thành phiên >= 25 phút nhận +15 XP
         int earnedXp = (completed && request.durationMinutes() >= 25) ? 15 : 0;
 
@@ -80,25 +80,17 @@ public class FocusSessionServiceImpl implements FocusSessionService {
                 .earnedXp(earnedXp)
                 .build();
 
-        FocusSession saved;
-        try {
-            saved = focusSessionRepository.save(session);
-            focusSessionRepository.flush();
-        } catch (DataIntegrityViolationException ex) {
-            if (normalizedKey != null) {
-                Optional<FocusSession> existing = focusSessionRepository.findByUserIdAndClientSessionKey(user.getId(), normalizedKey);
-                if (existing.isPresent()) {
-                    return FocusSessionResponse.fromEntity(existing.get(), 0);
-                }
-            }
-            throw ex;
-        }
+        // The user row lock serializes same-account writes before the idempotency lookup.
+        // The unique index remains the database-level backstop.
+        FocusSession saved = focusSessionRepository.save(session);
+        focusSessionRepository.flush();
 
         log.info("Logged focus session ID: {} for user ID: {} ({} mins, completed: {})",
                 saved.getId(), user.getId(), request.durationMinutes(), completed);
 
         if (earnedXp > 0) {
-            streakService.recordActivity(user.getId(), earnedXp);
+            if (request.completedAt() == null) streakService.recordActivity(user.getId(), earnedXp);
+            else streakService.recordActivity(user.getId(), earnedXp, completedAt.atZone(activityZone(request.timezone())).toLocalDate());
             log.info("Rewarded +15 XP to user ID {} for completing 25-minute Pomodoro session", user.getId());
         }
 
@@ -117,6 +109,27 @@ public class FocusSessionServiceImpl implements FocusSessionService {
                 .stream()
                 .map(s -> FocusSessionResponse.fromEntity(s, resolveStoredXp(s)))
                 .toList();
+    }
+
+    private Instant validatedCompletion(LogFocusSessionRequest request) {
+        Instant now = Instant.now();
+        if (request.completedAt() == null && request.startedAt() == null) return now; // Existing clients.
+        Instant end = request.completedAt();
+        Instant start = request.startedAt();
+        if (end == null || start == null || end.isAfter(now.plusSeconds(60))
+            || end.isBefore(now.minusSeconds(7 * 86400L)) || start.isAfter(end)
+            || java.time.Duration.between(start, end).getSeconds() < request.durationMinutes() * 60L - 60
+            || start.isBefore(end.minusSeconds(7 * 86400L))) {
+            throw new InvalidInputException("Thời điểm phiên chưa hợp lệ. Hãy kiểm tra ngày giờ thiết bị.");
+        }
+        activityZone(request.timezone());
+        return end;
+    }
+
+    private ZoneId activityZone(String timezone) {
+        if (timezone == null || timezone.isBlank()) return resolveZoneId();
+        try { return ZoneId.of(timezone); }
+        catch (java.time.DateTimeException invalid) { throw new InvalidInputException("Múi giờ chưa hợp lệ."); }
     }
 
     private int resolveStoredXp(FocusSession session) {

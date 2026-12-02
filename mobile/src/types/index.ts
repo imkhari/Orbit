@@ -3,6 +3,7 @@ export type TaskStatus = 'BACKLOG' | 'TODO' | 'DOING' | 'DONE';
 export type UrgencyLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface UserProfile {
+  passwordEnabled?: boolean;
   id: string;
   email: string;
   displayName: string;

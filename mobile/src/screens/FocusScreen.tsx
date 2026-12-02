@@ -1,10 +1,10 @@
+import { queueFocusCompletion, authenticatedFocusOwner, syncFocusOutbox } from '../services/focusOutbox';
 import { useLocale } from '../ui/locale';
 import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NotificationFeedbackType, triggerNotification } from '../services/haptics';
 import { FocusTimer } from '../components/FocusTimer';
-import { FocusSessionService } from '../services/api';
 import { FocusTimerState, useFocusStore } from '../store/useFocusStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTaskStore } from '../store/useTaskStore';
@@ -29,6 +29,9 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const focus = useFocusStore();
   const pomodoroMinutes = useSettingsStore((state) => state.pomodoroMinutes);
   const busy = useRef(false);
+  const completionBusy = useRef(false);
+  const completionFeedback = useRef<string | null>(null);
+  const retryCompletionAt = useRef(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -55,19 +58,32 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const timer = session?.timer;
   const timerInProgress = timer != null && (timer.endsAt !== null || timer.remainingSeconds > 0);
 
-  const finishSession = (finished: FocusTimerState) => {
+  const finishSession = async (finished: FocusTimerState) => {
     const current = useFocusStore.getState();
     if (current.session?.taskId !== doingTask.id || current.session.timer !== finished) return;
-    current.setTimer({ ...finished, remainingSeconds: 0, endsAt: null });
-    triggerNotification(NotificationFeedbackType.Success);
-    if (!shortSession) {
-      FocusSessionService.logSession({
-        taskId: doingTask.id,
-        durationMinutes: finished.minutes,
-        isCompleted: true,
-      }, finished.sessionKey).then(() => useTaskStore.getState().fetchStreak())
-        .catch(() => useTaskStore.getState().showToast(t("Phiên đã kết thúc. Orbit chưa ghi nhận được phiên này.", "Your session ended. Orbit could not log it."), 'info'));
+    if (completionBusy.current || Date.now() < retryCompletionAt.current) return;
+    completionBusy.current = true;
+    const feedbackKey = finished.sessionKey ?? `${doingTask.id}-${finished.endsAt}`;
+    if (completionFeedback.current !== feedbackKey) {
+      completionFeedback.current = feedbackKey;
+      triggerNotification(NotificationFeedbackType.Success);
     }
+    try {
+      if (!shortSession) {
+        const owner = authenticatedFocusOwner();
+        if (!owner || owner !== current.workspaceOwner) throw new Error('Sign in to save focus sessions');
+        await queueFocusCompletion(owner, doingTask.id, finished);
+        void syncFocusOutbox().then(() => {
+          if (authenticatedFocusOwner() === owner) void useTaskStore.getState().fetchStreak();
+        });
+      }
+      if (useFocusStore.getState().session?.timer === finished) {
+        current.setTimer({ ...finished, remainingSeconds: 0, endsAt: null });
+      }
+    } catch {
+      retryCompletionAt.current = Date.now() + 5000;
+      useTaskStore.getState().showToast(t('Chưa lưu được phiên. Giữ app mở và thử lại.', 'Could not save the session. Keep the app open and try again.'), 'warning');
+    } finally { completionBusy.current = false; }
   };
 
   const saveAction = async (step?: Subtask) => {

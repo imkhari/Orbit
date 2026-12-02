@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import { OrbitBackdrop } from '../ui/OrbitArtwork';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
+import { AccountSecurityActions } from '../components/AccountSecurity';
 import { GoogleAccountSettings } from '../components/GoogleAccountSettings';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTaskStore } from '../store/useTaskStore';
@@ -156,6 +157,7 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
                   setIsEditingName(true);
                 }} />}
                 {isAuthenticated && <GoogleAccountSettings key={user?.id} />}
+                {isAuthenticated && <AccountSecurityActions key={`security-${user?.id}`} />}
                 {(isAuthenticated || onNavigateAuth) && <ActionButton variant="quiet"
                   label={isAuthenticated ? t("Đăng xuất", "Sign out") : t('Đăng nhập')}
                   onPress={isAuthenticated ? signOut : (onNavigateAuth ?? onBack)} />}

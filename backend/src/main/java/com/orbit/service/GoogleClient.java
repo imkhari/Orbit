@@ -29,15 +29,18 @@ public class GoogleClient {
     private final String redirectUri;
     private final String encryptionKey;
     private final RestClient http;
+    private final boolean calendarEnabled;
 
     public GoogleClient(@Value("${orbit.google.client-id:}") String clientId,
                         @Value("${orbit.google.client-secret:}") String clientSecret,
                         @Value("${orbit.google.redirect-uri:}") String redirectUri,
-                        @Value("${orbit.google.encryption-key:}") String encryptionKey) {
+                        @Value("${orbit.google.encryption-key:}") String encryptionKey,
+                        @Value("${orbit.google.calendar-enabled:true}") boolean calendarEnabled) {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
         this.encryptionKey = encryptionKey;
+        this.calendarEnabled = calendarEnabled;
         var factory = new JdkClientHttpRequestFactory(java.net.http.HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(8));
@@ -45,6 +48,7 @@ public class GoogleClient {
     }
 
     public boolean ready(boolean calendar) {
+        if (calendar && !calendarEnabled) return false;
         if (clientId.isBlank() || clientSecret.isBlank() || redirectUri.isBlank()) return false;
         URI uri;
         try {

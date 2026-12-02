@@ -25,6 +25,10 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean passwordEnabled = true;
+
     @Column(nullable = false)
     private String displayName;
 

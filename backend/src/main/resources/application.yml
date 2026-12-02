@@ -4,12 +4,15 @@ server:
     context-path: /
 
 spring:
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   application:
     name: orbit-backend
-  config:
-    import:
-      - optional:classpath:application-secret.yml
-      - optional:file:application-secret.yml
+  profiles:
+    default: development
+
+  flyway:
+    enabled: false
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/orbit_db}
@@ -18,6 +21,7 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
     show-sql: true
@@ -27,6 +31,10 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
 orbit:
+  mail:
+    mode: ${MAIL_MODE:resend}
+    api-key: ${MAIL_API_KEY:}
+    from: ${MAIL_FROM:}
   google:
     client-id: ${GOOGLE_CLIENT_ID:}
     client-secret: ${GOOGLE_CLIENT_SECRET:}

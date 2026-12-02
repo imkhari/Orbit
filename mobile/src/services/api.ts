@@ -33,8 +33,13 @@ import {
  */
 const getBaseUrl = (): string => {
   if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+    const url = process.env.EXPO_PUBLIC_API_URL.trim();
+    if (!__DEV__ && !/^https:\/\/[^/]+\/api\/v1\/?$/.test(url)) {
+      throw new Error('Production requires an HTTPS EXPO_PUBLIC_API_URL ending in /api/v1.');
+    }
+    return url.replace(/\/$/, '');
   }
+  if (!__DEV__) throw new Error('Set EXPO_PUBLIC_API_URL before building Orbit for release.');
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8080/api/v1';
   }
@@ -52,7 +57,7 @@ export const apiClient = axios.create({
 });
 
 type SessionRequest = InternalAxiosRequestConfig & { orbitRevision?: number; orbitRetried?: boolean };
-const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/google/sign-in/start', '/google/sign-in/finish']);
+const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/google/sign-in/start', '/google/sign-in/finish']);
 
 // Resolve at request time because the auth store also uses this API client.
 const authStore = () => (require('../store/useAuthStore') as typeof import('../store/useAuthStore')).useAuthStore;

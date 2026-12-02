@@ -15,7 +15,6 @@ import java.util.UUID;
 @RequestMapping("/api/v1/users/me/streak")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 public class StreakController {
 
     private final StreakService streakService;

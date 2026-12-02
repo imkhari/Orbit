@@ -19,10 +19,17 @@ public record LogFocusSessionRequest(
 
         Boolean isCompleted,
 
-        String clientSessionKey
+        String clientSessionKey,
+        java.time.Instant startedAt,
+        java.time.Instant completedAt,
+        @jakarta.validation.constraints.Size(max = 64) String timezone
 ) {
     public LogFocusSessionRequest(UUID taskId, Integer durationMinutes, Boolean isCompleted) {
-        this(taskId, durationMinutes, isCompleted, null);
+        this(taskId, durationMinutes, isCompleted, null, null, null, null);
+    }
+
+    public LogFocusSessionRequest(UUID taskId, Integer durationMinutes, Boolean isCompleted, String key) {
+        this(taskId, durationMinutes, isCompleted, key, null, null, null);
     }
 
     public LogFocusSessionRequest {

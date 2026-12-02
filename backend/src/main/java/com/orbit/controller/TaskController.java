@@ -21,7 +21,6 @@ import java.util.UUID;
 @RequestMapping("/api/v1/tasks")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 public class TaskController {
 
     private final TaskService taskService;

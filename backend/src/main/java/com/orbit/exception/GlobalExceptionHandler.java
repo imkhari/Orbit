@@ -21,6 +21,12 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRateLimit(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .body(ApiResponse.error("Bạn đã thử nhiều lần. Hãy nghỉ một chút rồi thử lại."));
+    }
+
     @ExceptionHandler(TaskCaptureGoneException.class)
     public ResponseEntity<ApiResponse<Void>> handleCaptureGone(TaskCaptureGoneException ex) {
         return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.error("Việc này đã được xóa."));
@@ -89,7 +95,7 @@ public class GlobalExceptionHandler {
             return handleWipLimitExceeded(new WipLimitExceededException());
         }
 
-        log.warn("Database data integrity violation intercepted: {}", ex.getMostSpecificCause().getMessage());
+        log.warn("Database data integrity conflict intercepted");
         return ResponseEntity.status(HttpStatus.CONFLICT)
             .body(ApiResponse.error("Dữ liệu đang có xung đột hoặc không thể cập nhật lúc này. Bạn vui lòng tải lại và thử lại nhé."));
     }

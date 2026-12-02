@@ -18,6 +18,8 @@ public interface FocusSessionRepository extends JpaRepository<FocusSession, UUID
 
     List<FocusSession> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
+    @Query("select f from FocusSession f where f.user.id = :userId and coalesce(f.completedAt, f.createdAt) >= :start "
+        + "and coalesce(f.completedAt, f.createdAt) < :end order by coalesce(f.completedAt, f.createdAt) desc")
     List<FocusSession> findByUserIdAndCreatedAtBetweenOrderByCreatedAtDesc(UUID userId, Instant start, Instant end);
 
     Optional<FocusSession> findByUserIdAndClientSessionKey(UUID userId, String clientSessionKey);

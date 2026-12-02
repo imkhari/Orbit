@@ -27,12 +27,12 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtTokenProvider tokenProvider;
+    private final com.orbit.service.AuthSessionService sessions;
     private final UserRepository userRepository;
 
     private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "::1", "0:0:0:0:0:0:0:1");
     private static final Set<String> PUBLIC_PATHS = Set.of(
-            "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/health");
+            "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/health");
 
     @Value("${orbit.demo.anonymous:false}")
     private boolean anonymousDemo;
@@ -55,7 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String jwt = extractJwtFromRequest(request);
         Optional<User> account = StringUtils.hasText(jwt)
-                ? tokenProvider.accessSubject(jwt).flatMap(userRepository::findById)
+                ? sessions.authenticate(jwt)
                 : Optional.empty();
 
         if (account.isEmpty() && isLocalDemoRequest(request)) {

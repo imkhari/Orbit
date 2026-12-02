@@ -7,6 +7,7 @@ export interface FocusTimerState {
   remainingSeconds: number;
   endsAt: number | null;
   sessionKey?: string;
+  startedAt?: number;
 }
 
 interface FocusSession {

@@ -19,7 +19,6 @@ import java.util.UUID;
 @RequestMapping("/api/v1/focus/sessions")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 public class FocusSessionController {
 
     private final FocusSessionService focusSessionService;

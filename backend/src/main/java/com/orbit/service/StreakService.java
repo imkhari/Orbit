@@ -28,4 +28,6 @@ public interface StreakService {
      * @return StreakResponse sau khi cập nhật
      */
     StreakResponse recordActivity(UUID userId, int xpReward);
+
+    StreakResponse recordActivity(UUID userId, int xpReward, java.time.LocalDate activityDate);
 }

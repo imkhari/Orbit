@@ -21,7 +21,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/boards")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class BoardController {
 
     private final BoardService boardService;

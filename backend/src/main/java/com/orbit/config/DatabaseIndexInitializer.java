@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
  * Đảm bảo cấp độ Database ngăn chặn hoàn toàn Race Condition (TOCTOU).
  */
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "orbit.database.initialize-local-indexes", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 @Slf4j
 public class DatabaseIndexInitializer implements ApplicationRunner {
@@ -29,26 +30,9 @@ public class DatabaseIndexInitializer implements ApplicationRunner {
             )
             """);
         jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_subject ON users (google_subject)");
-        try {
-            jdbcTemplate.execute(
-                "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_single_active_doing " +
-                "ON tasks (user_id) " +
-                "WHERE status = 'DOING'"
-            );
-            log.info("Partial unique index 'idx_user_single_active_doing' verified.");
-        } catch (Exception ex) {
-            // Không ngắt ứng dụng khi chạy trên các hệ CSDL kiểm thử in-memory không hỗ trợ partial index
-            log.info("Database index initializer note (partial unique index on DOING): {}", ex.getMessage());
-        }
-        try {
-            jdbcTemplate.execute(
-                "CREATE UNIQUE INDEX IF NOT EXISTS idx_focus_sessions_user_client_key " +
-                "ON focus_sessions (user_id, client_session_key) " +
-                "WHERE client_session_key IS NOT NULL"
-            );
-            log.info("Partial unique index 'idx_focus_sessions_user_client_key' verified.");
-        } catch (Exception ex) {
-            log.info("Database index initializer note (focus session idempotency): {}", ex.getMessage());
-        }
+        // SQLite and PostgreSQL both support these indexes. Fail fast if an invariant cannot be installed.
+        jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_single_active_doing ON tasks (user_id) WHERE status = 'DOING'");
+        jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_focus_sessions_user_client_key ON focus_sessions (user_id, client_session_key) WHERE client_session_key IS NOT NULL");
+        log.info("Local WIP and focus idempotency indexes verified.");
     }
 }

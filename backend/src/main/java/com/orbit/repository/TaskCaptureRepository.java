@@ -12,6 +12,10 @@ import java.util.UUID;
 public class TaskCaptureRepository {
     private final JdbcTemplate jdbc;
 
+    public void deleteByOwner(UUID owner) {
+        jdbc.update("DELETE FROM task_captures WHERE owner_id = ?", owner.toString());
+    }
+
     // A reservation without a task ID is a cancellation. It also fences late POSTs.
     public boolean reserve(UUID owner, String key) {
         return jdbc.update("""

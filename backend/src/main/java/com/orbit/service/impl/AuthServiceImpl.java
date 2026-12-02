@@ -10,7 +10,6 @@ import com.orbit.exception.InvalidInputException;
 import com.orbit.exception.RegistrationException;
 import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.repository.UserRepository;
-import com.orbit.security.JwtTokenProvider;
 import com.orbit.service.AuthService;
 import com.orbit.service.StreakService;
 import lombok.RequiredArgsConstructor;
@@ -31,13 +30,13 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtTokenProvider tokenProvider;
+    private final com.orbit.service.AuthSessionService sessions;
     private final StreakService streakService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserResponse register(RegisterRequest request) {
-        String email = request.email().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase(java.util.Locale.ROOT);
         if ("demo@orbit.app".equals(email)) {
             throw new RegistrationException("Địa chỉ này dành cho chế độ thử trên máy.");
         }
@@ -46,8 +45,11 @@ public class AuthServiceImpl implements AuthService {
             throw new RegistrationException("Email này đã có tài khoản. Bạn có thể đăng nhập bằng email này.");
         }
 
-        log.info("Registering new user with email: {}", email);
+        log.info("Registering account");
 
+        if (request.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new InvalidInputException("Mật khẩu quá dài. Hãy dùng tối đa 72 byte UTF-8.");
+        }
         User user = User.builder()
             .email(email)
             .passwordHash(passwordEncoder.encode(request.password()))
@@ -70,43 +72,27 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public AuthResponse login(LoginRequest request) {
-        String email = request.email().trim().toLowerCase();
-        log.info("Attempting login for email: {}", email);
+        String email = request.email().trim().toLowerCase(java.util.Locale.ROOT);
+        log.info("Attempting account sign in");
 
-        User user = userRepository.findByEmail(email)
+        UUID id = userRepository.findByEmail(email).map(User::getId)
+            .orElseThrow(() -> new BadCredentialsException("Email hoặc mật khẩu chưa chính xác."));
+        User user = userRepository.lockById(id)
             .orElseThrow(() -> new BadCredentialsException("Email hoặc mật khẩu chưa chính xác."));
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        if (!user.isPasswordEnabled() || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Email hoặc mật khẩu chưa chính xác.");
         }
 
-        String accessToken = tokenProvider.generateAccessToken(user);
-        String refreshToken = tokenProvider.generateRefreshToken(user);
-
-        return AuthResponse.of(
-            accessToken,
-            refreshToken,
-            tokenProvider.getAccessTokenExpirationSeconds(),
-            UserResponse.fromEntity(user)
-        );
+        return sessions.issue(user);
     }
 
     @Override
+    @Transactional
     public AuthResponse refreshToken(RefreshTokenRequest request) {
-        User user = tokenProvider.refreshSubject(request.refreshToken())
-            .flatMap(userRepository::findById)
-            .orElseThrow(() -> new BadCredentialsException("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại."));
-
-        String newAccessToken = tokenProvider.generateAccessToken(user);
-        String newRefreshToken = tokenProvider.generateRefreshToken(user);
-
-        return AuthResponse.of(
-            newAccessToken,
-            newRefreshToken,
-            tokenProvider.getAccessTokenExpirationSeconds(),
-            UserResponse.fromEntity(user)
-        );
+        return sessions.refresh(request.refreshToken());
     }
 
     @Override

@@ -14,7 +14,8 @@ public record UserResponse(
     String displayName,
     String avatarUrl,
     User.EnergyLevel currentEnergyLevel,
-    Instant createdAt
+    Instant createdAt,
+    boolean passwordEnabled
 ) {
     public static UserResponse fromEntity(User user) {
         if (user == null) return null;
@@ -24,7 +25,8 @@ public record UserResponse(
             user.getDisplayName(),
             user.getAvatarUrl(),
             user.getCurrentEnergyLevel(),
-            user.getCreatedAt()
+            user.getCreatedAt(),
+            user.isPasswordEnabled()
         );
     }
 }
