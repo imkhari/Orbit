@@ -63,7 +63,7 @@ class SubtaskServiceTest {
     @Test
     @DisplayName("Bulk Save: Lưu hàng loạt các vi bước vào DB và cập nhật số lượng subtasks của Task")
     void shouldSaveBulkSubtasksSuccessfully() {
-        when(ownership.require(taskId)).thenReturn(testTask);
+        when(ownership.requireForUpdate(taskId)).thenReturn(testTask);
         when(taskRepository.saveAndFlush(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         BulkSubtasksRequest request = new BulkSubtasksRequest(List.of(
@@ -94,6 +94,7 @@ class SubtaskServiceTest {
                 .isCompleted(false)
                 .build();
 
+        org.mockito.Mockito.lenient().when(ownership.requireForUpdate(taskId)).thenReturn(testTask);
         when(subtaskRepository.findByIdAndTaskId(subtaskId, taskId)).thenReturn(Optional.of(subtask));
         when(subtaskRepository.save(any(Subtask.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -149,8 +150,11 @@ class SubtaskServiceTest {
                 .isCompleted(false)
                 .build();
 
+        org.mockito.Mockito.lenient().when(ownership.requireForUpdate(taskId)).thenReturn(testTask);
         when(subtaskRepository.findByIdAndTaskId(firstId, taskId)).thenReturn(Optional.of(first));
+        org.mockito.Mockito.lenient().when(ownership.requireForUpdate(taskId)).thenReturn(testTask);
         when(subtaskRepository.findByIdAndTaskId(legacyId, taskId)).thenReturn(Optional.of(legacyCompleted));
+        org.mockito.Mockito.lenient().when(ownership.requireForUpdate(taskId)).thenReturn(testTask);
         when(subtaskRepository.findByIdAndTaskId(secondId, taskId)).thenReturn(Optional.of(second));
         when(subtaskRepository.save(any(Subtask.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

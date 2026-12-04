@@ -24,7 +24,7 @@ public record BulkSubtasksRequest(
             String title,
 
             @Min(value = 1, message = "Thời gian ước tính tối thiểu 1 phút")
-            @Max(value = 120, message = "Thời gian ước tính tối đa 120 phút")
+            @Max(value = 20, message = "Mỗi bước nhỏ tối đa 20 phút. Bạn có thể chia nhỏ thêm.")
             Integer estimatedMinutes,
 
             Task.EnergyRequirement energyLevel,

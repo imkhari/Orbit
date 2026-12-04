@@ -1,13 +1,15 @@
 # System Architecture & Technical Design — ORBIT
 
+Cập nhật 05/12/2026: phần runtime/API mô tả mã hiện tại. ERD mục 3 giữ vai trò thiết kế miền ban đầu, không phải schema đã triển khai. Xem [quyết định và phiên bản](02_IMPLEMENTATION_DECISIONS_2026-12-05.md) và [bảng đối chiếu](../requirements-traceability-2026-12-04.md).
+
 | Architectural Specification | Value |
 | :--- | :--- |
 | **Project** | **Orbit** – Intelligent Task Orchestrator for ADHD Minds |
-| **Architecture Paradigm** | 3-Tier Layered Architecture + Stateless RESTful Microservice + Human-in-the-Loop AI |
+| **Architecture Paradigm** | 3-Tier Layered REST API + JWT sessions/revocation + Human-in-the-Loop AI |
 | **Mobile Client** | Cross-Platform: **React Native (Expo SDK)** with TypeScript |
-| **Backend Server** | Enterprise API: **Java 17/21 LTS & Spring Boot 3.x** |
-| **Database** | Relational: **PostgreSQL 15+** & Local Persistent Cache (AsyncStorage / SQLite) |
-| **AI Orchestration** | Google Gemini 1.5 Flash / OpenAI GPT-4o-mini via Spring AI |
+| **Backend Server** | Enterprise API: **Java target 17 & Spring Boot 3.3.3** |
+| **Database** | PostgreSQL production; SQLite backend local/demo; AsyncStorage mobile |
+| **AI Orchestration** | Google Gemini REST (Spring RestClient), model configurable; no OpenAI adapter |
 
 ---
 
@@ -17,8 +19,8 @@
 flowchart TB
     subgraph MobileClient ["📱 Client Layer (React Native / Expo)"]
         UI["UI Components (Kanban, Focus Mode, Quick Capture)"]
-        State["Client State (Zustand & TanStack Query)"]
-        Offline["Local Offline Store (AsyncStorage / SQLite)"]
+        State["State + Sync Queues (Zustand)"]
+        Offline["Local Cache + Outboxes (AsyncStorage)"]
         UI <--> State
         State <--> Offline
     end
@@ -40,7 +42,7 @@ flowchart TB
         subgraph Services ["Service Layer (Business Rules)"]
             AuthService["AuthService & UserProfile"]
             TaskService["TaskService & KanbanRules"]
-            AIService["AIService (Decompose & Prioritize)"]
+            AIService["AIService (Decompose & Fallback)"]
             StreakService["Gamification & StreakService"]
         end
         subgraph Repositories ["Data Access (Spring Data JPA)"]
@@ -54,12 +56,12 @@ flowchart TB
     end
 
     subgraph ExternalServices ["☁️ External Services"]
-        LLM["Google Gemini / OpenAI LLM"]
+        LLM["Google Gemini (configurable model)"]
         GCal["Google Calendar API"]
     end
 
     subgraph Persistence ["🗄️ Persistence Layer"]
-        Postgres[(PostgreSQL Database)]
+        Postgres[(PostgreSQL / SQLite by profile)]
     end
 
     MobileClient -- "HTTPS / JSON (REST API)" --> Gateway
@@ -74,20 +76,23 @@ flowchart TB
 ## 2. Technology Stack & Architectural Justification
 
 ### 2.1. Mobile Client Layer
-* **Framework:** **React Native (Expo SDK 51+)** — Single TypeScript codebase providing native 60fps mobile experiences across iOS and Android. Essential for ADHD individuals who require an always-accessible mobile device to capture emerging thoughts instantly.
-* **State Management:** **Zustand** (lightweight client state) combined with **TanStack Query (React Query)** for declarative server-state management, automated background synchronization, and optimistic UI updates.
-* **Animation Engine:** **React Native Reanimated** — Delivers fluid, stutter-free drag-and-drop animations between Kanban lanes and gentle transitions to Focus Mode, avoiding jarring visual jolts.
-* **Local Persistence:** **AsyncStorage** or embedded **SQLite** — Enables offline-first functionality so that network disconnections never block task capture.
+* **Framework:** React Native 0.88.1, Expo ~58.0.25, React 19.3.0, TypeScript ~6.0.3 theo package.json; đây là khai báo dependency, không chứng nhận 60fps hoặc mọi thiết bị tương thích.
+* **State:** Zustand + Axios quản lý server data và optimistic UI. TanStack Query có dependency nhưng chưa có QueryClient/useQuery/useMutation trong luồng hiện tại.
+* **Animation:** rollback hiện dùng React Native Animated; Reanimated có dependency, chưa có Kanban drag-and-drop được triển khai.
+* **Persistence:** AsyncStorage cho task/cache/queue và focus recovery; không có SQLite/WatermelonDB trên client. Bulk thay checklist và quản lý board vẫn cần mạng.
 
 ### 2.2. Backend Application Layer
-* **Platform:** **Java 17/21 LTS** running **Spring Boot 3.x**.
-* **Security Architecture:** **Spring Security 6** with stateless **JSON Web Tokens (JWT)** and **Google OAuth2** integration. Token refresh cycles isolate session lifecycles without database-bound session storage.
-* **Data Persistence:** **Spring Data JPA (Hibernate 6)** with **HikariCP** connection pooling, ensuring transaction atomicity and low-latency database queries.
-* **AI Orchestration:** **Spring AI** — Provides resilient client wrappers, prompt templating, and structured JSON output mapping with schema validation.
+* **Platform:** Java target 17, Spring Boot 3.3.3; JPA, Spring Security, JWT.
+* **Sessions:** access JWT có session ID, server đối chiếu refresh/session record và revocation; không phải xác thực hoàn toàn stateless không lưu session.
+* **Persistence:** JPA + JDBC receipts, HikariCP. PostgreSQL dùng Flyway V1/V2 + Hibernate validate theo profile; SQLite local dùng Hibernate update/initializer.
+* **AI:** RestClient gọi Gemini với JSON schema và parser; `GEMINI_MODEL` mặc định `gemini-3.5-flash-lite`. Không Spring AI/OpenAI adapter. Bounded executor, deadline tối đa 3000ms, heuristic fallback; chưa sliding-window circuit breaker. Sanitizer lọc PII theo mẫu trước provider, chưa bảo đảm Zero-PII.
+* **Calendar:** OAuth code/PKCE, scope `calendar.app.created`, calendar riêng; GoogleCalendarService polling mặc định 60000ms và endpoint sync thủ công. Không webhook/WebSocket; không bảo đảm đồng bộ tức thời hoặc lúc backend ngừng chạy.
 
 ---
 
-## 3. Database Schema & Entity Relationship Diagram (ERD)
+## 3. Domain ERD — thiết kế ban đầu
+
+Sơ đồ bên dưới có Column/AI_LOGS thuộc phương án mục tiêu, chưa phải bảng thật. Schema hiện tại lấy từ [V1](../../backend/src/main/resources/db/migration/V1__orbit_schema.sql) và [V2](../../backend/src/main/resources/db/migration/V2__task_offline_mutations.sql): Task.status thay column_id; bổ sung auth/session/calendar/capture/mutation tables. Không dùng ERD này làm script migration.
 
 ```mermaid
 erDiagram
@@ -182,35 +187,24 @@ erDiagram
 
 All protected endpoints require the header: `Authorization: Bearer <JWT_TOKEN>`.
 
-### 4.1. Authentication Endpoints
-* `POST /api/v1/auth/register` — Create account with Email, Password, and Display Name.
-* `POST /api/v1/auth/login` — Authenticate credentials; returns access & refresh tokens.
-* `POST /api/v1/auth/google` — Authenticate via Google OAuth2 ID Token.
-* `POST /api/v1/auth/refresh` — Issue a new short-lived Access Token.
+### 4.1. Authentication
+* `POST /api/v1/auth/register`, `/login`, `/refresh` — email/password và phiên JWT/refresh.
+* `POST /api/v1/google/sign-in/start`, `/sign-in/finish` — OAuth code/PKCE và exchange ticket, không phải `/auth/google` nhận ID token.
 
-### 4.2. Board & Kanban Endpoints
-* `GET /api/v1/boards` — Retrieve all active boards owned by the authenticated user.
-* `POST /api/v1/boards` — Create a board; automatically initializes the 4 canonical columns (`Backlog`, `Todo`, `Doing`, `Done`).
-* `GET /api/v1/boards/{boardId}/kanban` — Fetch hierarchical board structure (columns and tasks) for board rendering.
+### 4.2. Boards and tasks
+* `GET/POST /api/v1/boards`; `PUT/DELETE /api/v1/boards/{id}`; `PATCH /api/v1/boards/{id}/archive`.
+* `GET /api/v1/tasks?boardId={id}`, `GET /api/v1/tasks/{id}` — task/status, không có `/boards/{id}/kanban` và entity Column.
+* `POST /api/v1/tasks` — capture; `PUT/DELETE /api/v1/tasks/{id}`; `PATCH /api/v1/tasks/{id}/status` — WIP trả 409, không endpoint `/move` theo column ID.
+* `POST /api/v1/tasks/{id}/mutations` — idempotent UPDATE/STATUS/SUBTASK, expectedVersion và biên nhận transaction.
 
-### 4.3. Task Lifecycle Endpoints
-* `POST /api/v1/tasks/quick-capture` — Instant task creation requiring only a `title`.
-* `PATCH /api/v1/tasks/{taskId}/move` — Move ticket between columns or update ordering position.
-  * *Request Body:* `{"targetColumnId": "...", "newPosition": 0}`
-  * *WIP Validation:* If moving into a column whose `wip_limit` is exceeded, the server returns `400 Bad Request` with an encouraging client message.
-* `PUT /api/v1/tasks/{taskId}` — Update task properties (title, deadline, description).
-* `DELETE /api/v1/tasks/{taskId}` — Remove a task and cascade deletion to its subtasks.
+### 4.3. AI and Calendar
+* `POST /api/v1/tasks/{id}/ai-decompose` — ApiResponse chứa suggestedSubtasks/isFallback; preview, chưa persist checklist.
+* `POST /api/v1/tasks/{id}/subtasks/bulk` — lưu checklist được duyệt; mỗi bước 1–20 phút.
+* `GET /api/v1/tasks/prioritized` — ưu tiên; không có `/boards/{id}/ai-prioritize`.
+* `GET/DELETE /api/v1/google/calendar`, `POST /api/v1/google/calendar/sync` — trạng thái/ngắt kết nối/sync. OAuth start/finish qua GoogleController.
 
-### 4.4. AI Assistant Endpoints
-* `POST /api/v1/tasks/{taskId}/ai-decompose` — Request AI decomposition. Returns a JSON array of suggested micro-steps (< 20 mins) for client-side preview.
-* `POST /api/v1/tasks/{taskId}/subtasks/bulk` — Persist the user-approved subtasks checklist.
-* `POST /api/v1/boards/{boardId}/ai-prioritize` — Reorder the Todo lane based on current energy and deadlines.
+## 5. Offline and failure recovery
 
----
+Task cache và queue thuộc account/API URL. Persist trước network; replay cùng key; `syncVersion` phát hiện stale writes. Lỗi mạng giữ intent, retry 2–30 giây khi app hoạt động. Xung đột 409 dừng task liên quan và yêu cầu chọn bản local/server, không tự LWW hoặc rollback mọi lỗi mạng. WIP=1 giữ ở local và server; status bị từ chối pause focus/rollback và giữ lệnh để xem lại. Task đã xóa không tái tạo khi retry. XP do server quyết định và chống thưởng lặp.
 
-## 5. Offline-First Resilience & Failure Recovery
-
-For individuals with ADHD, loading spinners and lost input cause immediate cognitive drop-off. Orbit enforces three recovery guarantees:
-1. **Optimistic UI Updates:** Dragging a ticket or creating an item reflects on the mobile interface instantly (< 100ms) before network confirmation.
-2. **Failure Reversion:** If an API call fails, the client rolls back the ticket to its prior lane, displays an unobtrusive toast, preserves user input drafts, and provides an explicit "Retry" action.
-3. **Resource Isolation:** All database queries enforce strict user scoping (`where user_id = :authenticatedUserId`), preventing unauthorized cross-board access.
+Capture/delete và kết quả focus có cơ chế queue riêng; bulk thay checklist và quản lý board chưa offline. Đóng app không chạy background sync. Xem [giao thức, kiểm thử và giới hạn](../offline-privacy-hardening-2026-12-04.md). SLA là mục tiêu cần đo, không suy ra từ optimistic code.

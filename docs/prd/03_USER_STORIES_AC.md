@@ -9,6 +9,9 @@
 | **Phiên Bản** | 2.0.0 (Master Engineering Baseline) |
 | **Đối Tượng Áp Dụng** | Product Owner, Backend/Frontend Developers, QA/QC Automation Engineers |
 
+
+> **Ghi chú điều chỉnh công nghệ — 05/12/2026:** Chủ dự án xác nhận Spring AI, WatermelonDB, model Gemini cố định và webhook/WebSocket không bắt buộc. Đọc register 2.0.0 này cùng [PRD 2.1.0](02_PRD.md) và [quyết định triển khai](../architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md). Scenario ghi đích danh model/cơ chế push là thiết kế ban đầu, không phải chứng cứ chúng đã tồn tại. Các yêu cầu kết quả, SLA, phạm vi offline và những khác biệt hành vi còn lại vẫn được giữ trong [bảng đối chiếu](../requirements-traceability-2026-12-04.md); không tự coi các scenario đã đạt.
+
 ---
 
 ## 1. Master Epic & Story Register (Ma Trận Phân Loại MoSCoW)

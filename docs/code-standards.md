@@ -1,6 +1,8 @@
 # 📐 CODE STANDARDS & ARCHITECTURAL GUIDELINES — ORBIT
 ## Enterprise Clean Architecture & React Native Engineering
 
+Ghi chú 05/12/2026: các cây thư mục/ví dụ dưới đây là hướng dẫn tổ chức, không phải inventory lớp đã có. Công nghệ thực tế và những lựa chọn không bắt buộc nằm trong [quyết định triển khai](architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md).
+
 | Metadata | Details |
 | :--- | :--- |
 | **Project** | **Orbit** — Intelligent Task Orchestrator for ADHD Minds |
@@ -104,7 +106,7 @@ graph LR
 3. **Constructor Injection:**
    - Never use field-level `@Autowired`. Use Lombok `@RequiredArgsConstructor` or explicit constructor injection to preserve immutability and testability.
 4. **Resilient AI Calling Pattern:**
-   - All external calls to Google Gemini 1.5 Flash must have a 3000ms timeout guard (`CompletableFuture.orTimeout` or Resilience4j).
+   - All external calls to Google Gemini (model cấu hình) must have a 3000ms timeout guard (hiện dùng bounded executor/Future timeout; Resilience4j là phương án, chưa tích hợp).
    - If AI fails or times out, immediately fall back to the heuristic breakdown provider (Edge Case 01 & 12).
 5. **No Stacktrace Leaks:**
    - Handle exceptions in `GlobalExceptionHandler` (`@RestControllerAdvice`).

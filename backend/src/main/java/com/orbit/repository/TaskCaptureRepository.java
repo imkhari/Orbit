@@ -13,6 +13,7 @@ public class TaskCaptureRepository {
     private final JdbcTemplate jdbc;
 
     public void deleteByOwner(UUID owner) {
+        jdbc.update("DELETE FROM task_mutations WHERE owner_id = ?", owner.toString());
         jdbc.update("DELETE FROM task_captures WHERE owner_id = ?", owner.toString());
     }
 
@@ -37,6 +38,7 @@ public class TaskCaptureRepository {
     }
 
     public void clearTaskId(UUID owner, UUID taskId) {
+        jdbc.update("DELETE FROM task_mutations WHERE owner_id = ? AND task_id = ?", owner.toString(), taskId.toString());
         jdbc.update("UPDATE task_captures SET task_id = NULL WHERE owner_id = ? AND task_id = ?",
             owner.toString(), taskId.toString());
     }

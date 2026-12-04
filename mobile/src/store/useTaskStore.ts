@@ -1,3 +1,5 @@
+import { mutationKey, overlayTaskMutations, hasSendableMutations, type TaskMutation, type TaskMutationPayload } from '../services/tasks/taskMutations';
+import { useFocusStore } from './useFocusStore';
 import { deviceText } from '../ui/locale';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -36,6 +38,7 @@ interface TaskWorkspace {
   tasks: Task[];
   streak: StreakState;
   pendingDeletes?: PendingDelete[];
+  pendingMutations?: TaskMutation[];
 }
 
 export interface TaskStoreState {
@@ -43,6 +46,9 @@ export interface TaskStoreState {
   savedWorkspaces: Record<string, TaskWorkspace>;
   bindWorkspace: (owner: string) => void;
   pendingDeletes: PendingDelete[];
+  pendingMutations: TaskMutation[];
+  queueMutation: (id: string, change: (task: Task) => TaskMutationPayload | null) => Promise<boolean>;
+  resolveMutation: (taskId: string, choice: 'server' | 'local') => Promise<boolean>;
   isSyncing: boolean;
   syncPending: (force?: boolean) => Promise<void>;
   tasks: Task[];
@@ -93,7 +99,7 @@ let retryDelay = 2000;
 const confirmedDeletions = new Set<string>();
 const movingTasks = new Set<string>();
 const updatingChecklists = new Set<string>();
-let startingTaskId: string | null = null;
+let mutationWrites: Promise<unknown> = Promise.resolve();
 
 export const useTaskStore = create<TaskStoreState>()(
   persist(
@@ -103,6 +109,7 @@ export const useTaskStore = create<TaskStoreState>()(
       workspaceOwner: null,
       savedWorkspaces: {},
       pendingDeletes: [],
+      pendingMutations: [],
       isSyncing: false,
       bindWorkspace: (owner) => {
         const current = get();
@@ -115,14 +122,14 @@ export const useTaskStore = create<TaskStoreState>()(
         confirmedDeletions.clear();
         const savedWorkspaces = { ...current.savedWorkspaces };
         if (current.workspaceOwner && current.workspaceOwner !== 'locked') {
-          savedWorkspaces[current.workspaceOwner] = { tasks: current.tasks, streak: current.streak, pendingDeletes: current.pendingDeletes };
+          savedWorkspaces[current.workspaceOwner] = { tasks: current.tasks, streak: current.streak, pendingDeletes: current.pendingDeletes, pendingMutations: current.pendingMutations };
         }
         const next = savedWorkspaces[owner];
         delete savedWorkspaces[owner];
         set({
           workspaceOwner: owner, savedWorkspaces,
           tasks: migrateCaptures(next?.tasks ?? []), streak: next?.streak ?? DEFAULT_STREAK,
-          pendingDeletes: next?.pendingDeletes ?? [], isSyncing: false,
+          pendingDeletes: next?.pendingDeletes ?? [], pendingMutations: next?.pendingMutations ?? [], isSyncing: false,
           isLoading: false, error: null, rollbackTaskId: null,
           toast: { visible: false, message: '', type: 'info' },
         });
@@ -160,7 +167,7 @@ export const useTaskStore = create<TaskStoreState>()(
             if (confirmedDeletions.has(task.id) || (task.captureKey && confirmedDeletions.has(task.captureKey))) return [];
             const cached = currentById.get(task.id);
             if (!cached && initialTasks.has(task.id)) return [];
-            if (cached && (cached !== initialTasks.get(task.id) || movingTasks.has(task.id) || updatingChecklists.has(task.id))) {
+            if (cached && !current.pendingMutations.some((op) => op.taskId === task.id) && (cached !== initialTasks.get(task.id) || movingTasks.has(task.id) || updatingChecklists.has(task.id))) {
               return [cached];
             }
             const original = task.captureKey ? currentByKey.get(task.captureKey) : undefined;
@@ -173,7 +180,7 @@ export const useTaskStore = create<TaskStoreState>()(
             && (isLocal(task) || task !== initialTasks.get(task.id))
           );
 
-          set({ tasks: [...pendingOfflineTasks, ...mergedTasks], isLoading: false, error: null });
+          set({ tasks: overlayTaskMutations([...pendingOfflineTasks, ...mergedTasks], get().pendingMutations), isLoading: false, error: null });
 
           // Tải thêm trạng thái Streak song song
           get().fetchStreak();
@@ -194,8 +201,10 @@ export const useTaskStore = create<TaskStoreState>()(
        * fetchStreak(): Lấy thông tin Streak & Freeze Shield từ GET /api/v1/users/me/streak
        */
       fetchStreak: async () => {
+        const generation = workspaceGeneration;
         try {
           const data: StreakResponse = await StreakService.getStreak();
+          if (generation !== workspaceGeneration) return;
           set({
             streak: {
               currentStreak: data.currentStreak ?? 5,
@@ -289,7 +298,7 @@ export const useTaskStore = create<TaskStoreState>()(
         if (activeSync) return activeSync.promise;
         const state = get();
         if (!state.workspaceOwner || state.workspaceOwner === 'locked') return Promise.resolve();
-        if (!state.pendingDeletes.length && !state.tasks.some((task) => isLocal(task) && (force || !task.captureRejected))) {
+        if (!state.pendingDeletes.length && !hasSendableMutations(state.pendingMutations) && !state.tasks.some((task) => isLocal(task) && (force || !task.captureRejected))) {
           return Promise.resolve();
         }
         clearTimeout(retryTimer);
@@ -346,10 +355,13 @@ export const useTaskStore = create<TaskStoreState>()(
               const saved = await TaskService.quickCapture(task.title, task.energyRequired, task.description, boardId,
                 captureKey, controller.signal);
               if (!isCurrent()) return;
-              set((current) => ({ tasks: current.tasks.some((item) => item.id === task.id)
-                ? current.tasks.filter((item) => item.id !== saved.id).map((item) =>
-                  item.id === task.id ? { ...saved, clientId: task.id } : item)
-                : current.tasks }));
+              set((current) => {
+                const pendingMutations = current.pendingMutations.map((op) => op.taskId === task.id ? { ...op, taskId: saved.id } : op);
+                const tasks = current.tasks.some((item) => item.id === task.id)
+                  ? current.tasks.filter((item) => item.id !== saved.id).map((item) => item.id === task.id ? { ...saved, clientId: task.id } : item)
+                  : current.tasks;
+                return { pendingMutations, tasks: overlayTaskMutations(tasks, pendingMutations) };
+              });
             } catch (error) {
               if (!isCurrent()) return;
               const status = isAxiosError(error) ? error.response?.status : undefined;
@@ -362,13 +374,76 @@ export const useTaskStore = create<TaskStoreState>()(
               ), 'warning');
             }
           }
+          const fencedTasks = new Set<string>();
+          for (const snapshot of [...get().pendingMutations]) {
+            if (!isCurrent()) return;
+            const operation = get().pendingMutations.find((op) => op.key === snapshot.key);
+            if (!operation) continue;
+            if (operation.blocked || fencedTasks.has(operation.taskId)) { fencedTasks.add(operation.taskId); continue; }
+            if (operation.taskId.startsWith('temp-')) { fencedTasks.add(operation.taskId); continue; }
+            try {
+              set((current) => ({ pendingMutations: current.pendingMutations.map((op) => op.key === operation.key ? { ...op, attempted: true } : op) }));
+              await waitForTaskCache();
+              if (!isCurrent() || !get().pendingMutations.some((op) => op.key === operation.key)) continue;
+              const saved = await TaskService.mutate(operation.taskId, operation, controller.signal);
+              if (!isCurrent()) return;
+              if (operation.kind === 'STATUS') await get().fetchTasks();
+              if (!isCurrent()) return;
+              set((current) => {
+                const pendingMutations = current.pendingMutations.filter((op) => op.key !== operation.key)
+                  .map((op) => op.taskId === saved.id ? { ...op, expectedVersion: saved.syncVersion ?? 0 } : op);
+                const tasks = current.tasks.map((task) => task.id === saved.id && (task.syncVersion ?? 0) <= (saved.syncVersion ?? 0) ? { ...saved, clientId: task.clientId } : task);
+                return { pendingMutations, tasks: overlayTaskMutations(tasks, pendingMutations) };
+              });
+              if (operation.kind !== 'UPDATE') void get().fetchStreak();
+            } catch (error) {
+              if (!isCurrent()) return;
+              const status = isAxiosError(error) ? error.response?.status : undefined;
+              if (isTemporary(status)) return;
+              if (status === 404 || status === 410) {
+                // A missing checklist/endpoint is not proof that the parent task was deleted.
+                try { await TaskService.getTask(operation.taskId, controller.signal); }
+                catch (check) {
+                  if (!isCurrent()) return;
+                  if (isAxiosError(check) && check.response?.status === 404 && check.response.data?.success === false) {
+                    set((current) => ({ tasks: current.tasks.filter((task) => task.id !== operation.taskId),
+                      pendingMutations: current.pendingMutations.filter((op) => op.taskId !== operation.taskId) }));
+                    get().showToast(deviceText('Việc đã được xóa trên máy chủ. Orbit đã cập nhật danh sách.', 'This task was deleted on the server. Your list is up to date.'), 'info');
+                    continue;
+                  }
+                  return;
+                }
+              }
+              const detail: unknown = isAxiosError(error) ? error.response?.data?.data : undefined;
+              const wip = typeof detail === 'object' && detail !== null && 'rule' in detail && detail.rule === 'SINGLE_TASK_WIP_LIMIT';
+              const blocked = status === 409 ? wip ? 'WIP' : 'CONFLICT' : 'INVALID';
+              set((current) => ({ pendingMutations: current.pendingMutations.map((op) => op.key === operation.key ? { ...op, blocked } : op) }));
+              fencedTasks.add(operation.taskId);
+              if (operation.kind === 'STATUS') {
+                if (useFocusStore.getState().session?.taskId === operation.taskId) useFocusStore.getState().pause();
+                triggerNotification(NotificationFeedbackType.Warning);
+                set({ rollbackTaskId: operation.taskId });
+                setTimeout(() => { if (isCurrent() && get().rollbackTaskId === operation.taskId) set({ rollbackTaskId: null }); }, 800);
+              }
+              // Re-read authoritative state, then overlay retained edits. Failed STATUS is not applied again.
+              try {
+                const fresh = await TaskService.getTask(operation.taskId, controller.signal);
+                if (!isCurrent()) return;
+                set((current) => ({ tasks: overlayTaskMutations(current.tasks.map((task) => task.id === fresh.id ? { ...fresh, clientId: task.clientId } : task), current.pendingMutations) }));
+                await get().fetchTasks();
+              } catch { /* Keep the pending command and cached data for explicit review. */ }
+              if (!isCurrent()) return;
+              get().showToast(wip ? deviceText('Bạn đang có một việc khác trên máy chủ. Thay đổi đã được giữ để xem lại.', 'Another task is active on the server. Your change is kept for review.')
+                : deviceText('Có thay đổi cần xem lại trước khi đồng bộ. Orbit vẫn giữ nội dung trên máy.', 'A change needs review before syncing. Your work is still on this device.'), 'warning');
+            }
+          }
         };
         const promise = Promise.resolve().then(drain).finally(() => {
           if (!isCurrent()) return;
           activeSync = undefined;
           set({ isSyncing: false });
           const current = get();
-          if (current.pendingDeletes.length || current.tasks.some((task) => isLocal(task) && !task.captureRejected)) {
+          if (current.pendingDeletes.length || hasSendableMutations(current.pendingMutations) || current.tasks.some((task) => isLocal(task) && !task.captureRejected)) {
             if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') {
               retryTimer = setTimeout(() => {
                 if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') void get().syncPending();
@@ -385,31 +460,73 @@ export const useTaskStore = create<TaskStoreState>()(
       /**
        * updateTaskDetails(taskId, updates): Cập nhật thông tin chi tiết nhiệm vụ (tiêu đề, ghi chú, năng lượng, deadline...)
        */
-      updateTaskDetails: async (id, updates) => {
+      queueMutation: (id, change) => {
         const owner = get().workspaceOwner;
-        const task = await get().ensureTask(id);
-        if (!task || get().workspaceOwner !== owner) return false;
-
-        try {
-          const saved = await TaskService.updateTask(task.id, {
-            title: updates.title,
-            description: updates.description,
-            energyRequired: updates.energyRequired,
-            urgency: updates.urgency,
-            estimatedMinutes: updates.estimatedMinutes,
-            deadline: updates.deadline ?? undefined,
-            clearDeadline: updates.deadline === null ? true : undefined,
+        const generation = workspaceGeneration;
+        const write = mutationWrites.catch(() => undefined).then(async () => {
+          if (!owner || owner === 'locked' || generation !== workspaceGeneration) return false;
+          const task = get().tasks.find((item) => item.id === id || item.clientId === id);
+          if (!task || updatingChecklists.has(task.id)) return false;
+          const payload = change(task);
+          if (!payload) return true;
+          if (payload.kind === 'STATUS' && payload.status === 'DOING' && get().tasks.some((other) => other.id !== task.id && other.status === 'DOING')) {
+            triggerNotification(NotificationFeedbackType.Warning);
+            set({ rollbackTaskId: task.id });
+            setTimeout(() => { if (generation === workspaceGeneration && get().rollbackTaskId === task.id) set({ rollbackTaskId: null }); }, 800);
+            get().showToast(deviceText('Orbit đang giữ một việc để bạn tập trung.', 'Orbit keeps one task in progress.'), 'warning');
+            return false;
+          }
+          const operation: TaskMutation = { ...payload, key: mutationKey(), taskId: task.id,
+            expectedVersion: task.syncVersion ?? 0, createdAt: new Date().toISOString() };
+          set((state) => {
+            const pendingMutations = [...state.pendingMutations, operation];
+            return { pendingMutations, tasks: overlayTaskMutations(state.tasks, [operation]) };
           });
-          if (get().workspaceOwner !== owner) return false;
-          set((state) => ({ tasks: state.tasks.map((current) => current.id === task.id ? {
-            ...current, title: saved.title, description: saved.description, energyRequired: saved.energyRequired,
-            urgency: saved.urgency, deadline: saved.deadline, estimatedMinutes: saved.estimatedMinutes,
-          } : current) }));
-          get().showToast(deviceText('Đã lưu thay đổi.', 'Changes saved.'), 'success');
+          try { await waitForTaskCache(); }
+          catch {
+            if (generation !== workspaceGeneration) return false;
+            set((state) => {
+              const pendingMutations = state.pendingMutations.filter((op) => op.key !== operation.key);
+              return { pendingMutations, tasks: overlayTaskMutations(state.tasks.map((item) => item.id === task.id ? task : item), pendingMutations) };
+            });
+            get().showToast(deviceText('Chưa lưu được thay đổi trên thiết bị. Hãy thử lại.', 'Could not save this change on your device. Try again.'), 'warning');
+            return false;
+          }
+          if (generation !== workspaceGeneration) return false;
+          if (payload.kind === 'STATUS' && payload.status === 'DONE') triggerNotification(NotificationFeedbackType.Success);
+          void get().syncPending();
           return true;
-        } catch {
-          return false;
-        }
+        });
+        mutationWrites = write.catch(() => undefined);
+        return write;
+      },
+
+      updateTaskDetails: (id, updates) => get().queueMutation(id, () => {
+        const update = {
+          ...Object.fromEntries(Object.entries({ title: updates.title, description: updates.description,
+            energyRequired: updates.energyRequired, urgency: updates.urgency, estimatedMinutes: updates.estimatedMinutes,
+            deadline: updates.deadline ?? undefined }).filter(([, value]) => value !== undefined)),
+          ...(updates.deadline === null ? { clearDeadline: true } : {}),
+        };
+        return Object.keys(update).length ? { kind: 'UPDATE', update } : null;
+      }),
+
+      resolveMutation: async (taskId, choice) => {
+        const generation = workspaceGeneration;
+        try {
+          const fresh = await TaskService.getTask(taskId);
+          if (generation !== workspaceGeneration) return false;
+          set((state) => {
+            const pendingMutations = choice === 'server' ? state.pendingMutations.filter((op) => op.taskId !== taskId)
+              : state.pendingMutations.map((op) => op.taskId === taskId ? { ...op, expectedVersion: fresh.syncVersion ?? 0, blocked: undefined } : op);
+            const tasks = state.tasks.map((task) => task.id === taskId ? { ...fresh, clientId: task.clientId } : task);
+            return { pendingMutations, tasks: overlayTaskMutations(tasks, pendingMutations) };
+          });
+          await waitForTaskCache();
+          if (generation !== workspaceGeneration) return false;
+          if (choice === 'local') void get().syncPending(true);
+          return true;
+        } catch { return false; }
       },
 
       /**
@@ -421,102 +538,35 @@ export const useTaskStore = create<TaskStoreState>()(
         const neverSent = isLocal(task) && task.captureAttempted === false;
         set((state) => ({
           tasks: state.tasks.filter((item) => item.id !== task.id),
+          pendingMutations: state.pendingMutations.filter((op) => op.taskId !== task.id),
           pendingDeletes: neverSent ? state.pendingDeletes : [...state.pendingDeletes, { task }],
         }));
         if (!neverSent) void get().syncPending();
         await waitForTaskCache().catch(() => undefined);
       },
 
-      moveTask: async (taskId, targetStatus) => {
-        const starting = targetStatus === 'DOING';
-        const otherDoingTask = (id: string) => get().tasks.find((item) =>
-          item.status === 'DOING' && item.id !== id && item.clientId !== id
-        );
-        const showConflict = (id: string) => {
-          const active = otherDoingTask(id);
-          triggerNotification(NotificationFeedbackType.Warning);
-          set({ rollbackTaskId: id });
-          get().showToast(active ? deviceText(`Bạn đang làm “${active.title}”.`, `You’re working on “${active.title}”.`) : deviceText('Orbit đang giữ một việc để bạn tập trung.', 'Orbit keeps one task in progress.'), 'warning');
-          setTimeout(() => {
-            if (get().rollbackTaskId === id) set({ rollbackTaskId: null });
-          }, 800);
-        };
+      moveTask: (taskId, targetStatus) => get().queueMutation(taskId, (task) => task.status === targetStatus
+        ? null : { kind: 'STATUS', status: targetStatus }),
 
-        if (starting && otherDoingTask(taskId)) {
-          showConflict(taskId);
-          return false;
-        }
-
-        const owner = get().workspaceOwner;
-        const task = await get().ensureTask(taskId);
-        if (get().workspaceOwner !== owner) return false;
-        if (!task) {
-          get().showToast(deviceText('Chưa lưu được việc này. Bạn có thể thử lại.', 'Could not save this task. Try again.'), 'warning');
-          return false;
-        }
-        if (movingTasks.has(task.id)) return false;
-        if (task.status === targetStatus) return true;
-
-        if (starting && (startingTaskId || otherDoingTask(task.id))) {
-          showConflict(task.id);
-          return false;
-        }
-
-        movingTasks.add(task.id);
-        if (starting) startingTaskId = task.id;
-        try {
-          const saved = await TaskService.updateTaskStatus(task.id, targetStatus);
-          set((state) => ({
-            tasks: state.tasks.map((item) => item.id === task.id
-              ? { ...item, status: saved.status, completedAt: saved.completedAt }
-              : item),
-          }));
-          if (targetStatus === 'DONE') {
-            triggerNotification(NotificationFeedbackType.Success);
-            void get().fetchStreak();
-          }
-          return true;
-        } catch (error) {
-          if (isCancel(error) || get().workspaceOwner !== owner) return false;
-          if (starting && isAxiosError(error) && error.response?.status === 409) {
-            showConflict(task.id);
-            void get().fetchTasks();
-          } else {
-            get().showToast(deviceText('Chưa lưu được thay đổi. Bạn có thể thử lại.', 'Could not save the change. Try again.'), 'warning');
-          }
-          return false;
-        } finally {
-          movingTasks.delete(task.id);
-          if (starting) startingTaskId = null;
-        }
-      },
-
-      toggleSubtask: async (taskId, subtaskId) => {
-        if (updatingChecklists.has(taskId)) return false;
-        updatingChecklists.add(taskId);
-        try {
-          const saved = await TaskService.toggleSubtask(taskId, subtaskId);
-          set((state) => ({
-            tasks: state.tasks.map((task) => task.id === taskId ? {
-              ...task,
-              subtasks: task.subtasks.map((step) => step.id === subtaskId ? { ...step, ...saved } : step),
-            } : task),
-          }));
-          triggerImpact(ImpactFeedbackStyle.Medium);
-          void get().fetchStreak();
-          return true;
-        } catch (error) {
-          if (!isCancel(error)) get().showToast(deviceText('Chưa lưu được bước này. Bạn có thể thử lại.', 'Could not save this step. Try again.'), 'warning');
-          return false;
-        } finally {
-          updatingChecklists.delete(taskId);
-        }
+      toggleSubtask: (taskId, subtaskId) => {
+        triggerImpact(ImpactFeedbackStyle.Medium);
+        return get().queueMutation(taskId, (task) => {
+          const step = task.subtasks.find((item) => item.id === subtaskId);
+          return step ? { kind: 'SUBTASK', subtaskId, completed: !step.isCompleted } : null;
+        });
       },
 
       applySubtasks: async (taskId, newSubtasks) => {
         const owner = get().workspaceOwner;
         const task = await get().ensureTask(taskId);
         if (!task || get().workspaceOwner !== owner || updatingChecklists.has(task.id)) return null;
+        if (get().pendingMutations.some((op) => op.taskId === task.id)) {
+          await get().syncPending();
+          if (get().workspaceOwner !== owner || get().pendingMutations.some((op) => op.taskId === task.id)) {
+            get().showToast(deviceText('Đồng bộ các thay đổi trước khi thay danh sách bước.', 'Sync your changes before replacing the checklist.'), 'info');
+            return null;
+          }
+        }
 
         updatingChecklists.add(task.id);
         try {
@@ -532,7 +582,7 @@ export const useTaskStore = create<TaskStoreState>()(
           };
           set((state) => ({
             tasks: state.tasks.map((item) => item.id === task.id
-              ? { ...item, subtasks, estimatedMinutes: updated.estimatedMinutes }
+              ? { ...item, subtasks, syncVersion: updated.syncVersion, estimatedMinutes: updated.estimatedMinutes }
               : item),
           }));
           return updated;
@@ -570,7 +620,7 @@ export const useTaskStore = create<TaskStoreState>()(
       merge: (persistedState, current) => {
         const saved = persistedState as Partial<TaskStoreState> | undefined;
         const workspace = { ...current, ...saved };
-        return { ...workspace, tasks: migrateCaptures(workspace.tasks) };
+        return { ...workspace, tasks: migrateCaptures(workspace.tasks), pendingMutations: workspace.pendingMutations ?? [] };
       },
       // Lưu danh sách tasks và streak vào AsyncStorage cache
       partialize: (state) => ({
@@ -579,6 +629,7 @@ export const useTaskStore = create<TaskStoreState>()(
         workspaceOwner: state.workspaceOwner,
         savedWorkspaces: state.savedWorkspaces,
         pendingDeletes: state.pendingDeletes,
+        pendingMutations: state.pendingMutations,
       }),
     }
   )

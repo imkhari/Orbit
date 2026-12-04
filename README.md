@@ -187,12 +187,13 @@ Orbit/
 | Nhóm | Tài liệu |
 | --- | --- |
 | Sản phẩm | [Đề tài ban đầu](docs/prd/01_PROJECT_BRIEF.md) · [PRD](docs/prd/02_PRD.md) · [Tiêu chí nghiệm thu](docs/prd/03_USER_STORIES_AC.md) |
-| Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
+| Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Quyết định công nghệ 05/12](docs/architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
 | Thiết kế | [Luồng thao tác](docs/design/01_USER_FLOWS.md) · [Wireframe](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md) · [Đánh giá trợ năng](docs/design/03_AI_DESIGN_REVIEW.md) |
+| Đối chiếu yêu cầu | [Ma trận PRD, chức năng và bằng chứng ngày 04/12/2026](docs/requirements-traceability-2026-12-04.md) |
 | Đóng góp | [Quy tắc làm việc](AGENTS.md) · [Nhật ký phát triển](docs/) |
 
 Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
 
 ### Chuẩn bị beta
 
-Xem [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). SQLite local và PostgreSQL được giữ riêng theo profile, chưa chuyển sang nhà cung cấp database mới.
+Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). SQLite local và PostgreSQL được giữ riêng theo profile, chưa chuyển sang nhà cung cấp database mới.

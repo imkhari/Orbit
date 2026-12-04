@@ -27,6 +27,13 @@ public class GlobalExceptionHandler {
             .body(ApiResponse.error("Bạn đã thử nhiều lần. Hãy nghỉ một chút rồi thử lại."));
     }
 
+    @ExceptionHandler(TaskMutationConflictException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handleMutationConflict(TaskMutationConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiResponse<>(false,
+            Map.of("code", ex.getCode(), "task", ex.getTask()),
+            "Việc đã thay đổi trên máy chủ. Bạn có thể xem lại trước khi đồng bộ.", java.time.Instant.now()));
+    }
+
     @ExceptionHandler(TaskCaptureGoneException.class)
     public ResponseEntity<ApiResponse<Void>> handleCaptureGone(TaskCaptureGoneException ex) {
         return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.error("Việc này đã được xóa."));

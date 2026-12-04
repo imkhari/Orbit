@@ -23,6 +23,7 @@ export interface Subtask {
 }
 
 export interface Task {
+  syncVersion?: number;
   id: string;
   clientId?: string;
   captureKey?: string;
@@ -138,6 +139,7 @@ export interface UpdateTaskRequest {
 }
 
 export interface TaskResponse {
+  syncVersion?: number;
   id: string;
   captureKey?: string;
   userId?: string;

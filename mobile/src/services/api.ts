@@ -1,3 +1,4 @@
+import { mutationBody, type TaskMutation } from './tasks/taskMutations';
 import axios, { CanceledError, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import {
@@ -125,6 +126,7 @@ export const mapTaskResponseToTask = (
 
   return {
     id: res.id,
+    syncVersion: res.syncVersion ?? 0,
     captureKey: res.captureKey ?? undefined,
     boardId: res.boardId || 'board-main',
     title: res.title,
@@ -145,6 +147,14 @@ export const mapTaskResponseToTask = (
 };
 
 export const TaskService = {
+  getTask: async (taskId: string, signal?: AbortSignal): Promise<Task> => {
+    const response = await apiClient.get<ApiResponse<TaskResponse>>(`/tasks/${taskId}`, { signal });
+    return mapTaskResponseToTask(response.data.data);
+  },
+  mutate: async (taskId: string, operation: TaskMutation, signal?: AbortSignal): Promise<Task> => {
+    const response = await apiClient.post<ApiResponse<TaskResponse>>(`/tasks/${taskId}/mutations`, mutationBody(operation), { signal });
+    return mapTaskResponseToTask(response.data.data);
+  },
   /**
    * Lấy danh sách nhiệm vụ từ backend (GET /api/v1/tasks?boardId=...)
    */

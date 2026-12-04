@@ -61,7 +61,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -90,7 +90,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -127,7 +127,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -158,7 +158,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -188,7 +188,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -223,7 +223,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(twoMissedWithTwoShields));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -273,7 +273,7 @@ class StreakServiceTest {
                 .streakState(StreakHistory.StreakState.ACTIVE)
                 .build();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+        when(userRepository.lockById(userId)).thenReturn(Optional.of(mockUser));
         when(streakHistoryRepository.findByUserId(userId)).thenReturn(Optional.of(history));
         when(streakHistoryRepository.save(any(StreakHistory.class))).thenAnswer(i -> i.getArgument(0));
 

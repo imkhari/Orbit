@@ -5,10 +5,21 @@
 | :--- | :--- |
 | **Tên Sản Phẩm** | **Orbit** — Intelligent Task Orchestrator for ADHD Minds |
 | **Mã Dự Án** | `ORBIT-CORE-2026` |
-| **Phiên Bản Tài Liệu** | `2.0.0` (Master Specification for Engineering & QA Baseline) |
+| **Phiên Bản Tài Liệu** | `2.1.0` (05/12/2026 — làm rõ lựa chọn công nghệ, giữ mục tiêu chức năng) |
 | **Tác Giả & Vai Trò** | Senior Product Owner (PO) & Lead Business Analyst (BA) |
-| **Trạng Thái Phê Duyệt** | **ACCEPTED — READY FOR SPRINT PLANNING & IMPLEMENTATION** |
-| **Nền Tảng Đích** | **Mobile Client:** React Native (Expo SDK 51+, TypeScript)<br/>**Backend Server:** Java 17/21 LTS, Spring Boot 3.x, Spring AI<br/>**Database:** PostgreSQL 15+ (Production) & Reactive SQLite / WatermelonDB (Mobile Offline)<br/>**Trí Tuệ Nhân Tạo (AI):** Google Gemini 1.5 Flash via Spring AI Integration |
+| **Trạng Thái Phê Duyệt** | **Chủ dự án xác nhận công nghệ không bắt buộc ngày 05/12/2026; chưa phải xác nhận nghiệm thu của giảng viên** |
+| **Nền Tảng Đích** | **Mobile:** React Native / Expo, TypeScript, Zustand + AsyncStorage.<br/>**Backend:** Java 17, Spring Boot 3.3.3, JPA, Security + JWT.<br/>**Database:** PostgreSQL cho production; SQLite backend cho local/demo.<br/>**AI:** Gemini qua REST, model cấu hình bằng `GEMINI_MODEL`; Spring AI là phương án ban đầu, không bắt buộc. |
+
+
+### Lịch sử và quy tắc đọc phiên bản 2.1.0
+
+| Ngày | Phiên bản | Điều chỉnh | Căn cứ/phạm vi |
+| --- | --- | --- | --- |
+| 05/12/2026 | 2.1.0 | Spring AI, WatermelonDB, model Gemini cố định và webhook/WebSocket được ghi là lựa chọn thiết kế ban đầu; cập nhật tham chiếu triển khai hiện tại. | Chủ dự án xác nhận công nghệ đề xuất ban đầu không bắt buộc. Không thay mã nguồn, không tự xác nhận đạt mọi AC hoặc SLA. |
+
+Bản 2.0.0 được giữ trong lịch sử Git. Bản này phân biệt **yêu cầu kết quả** với **phương án kỹ thuật**. Yêu cầu không mất thao tác offline, WIP=1, bảo vệ dữ liệu, chia bước và đồng bộ Calendar hai chiều vẫn giữ. Các mốc hiệu năng, phạm vi “mọi mutation”, Zero-PII và UI chưa đáp ứng không bị hạ xuống theo implementation. Cơ chế polling được phép về mặt lựa chọn công nghệ; độ trễ thực tế chưa chứng minh đáp ứng yêu cầu tức thời/SLA cũ.
+
+[Quyết định và hiện trạng ngày 05/12](../architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md) là nguồn mô tả implementation; [bảng đối chiếu](../requirements-traceability-2026-12-04.md) giữ các khoảng cách còn lại. ERD và sơ đồ thiết kế mục tiêu bên dưới không phải schema/API thực tế; schema triển khai nằm ở migration V1/V2.
 
 ---
 
@@ -73,7 +84,7 @@ mindmap
 
 1. **Rào Cản Khởi Động (Task Paralysis / Executive Dysfunction):**
    * *Bản chất:* Khi đứng trước một đầu việc mơ hồ hoặc quá lớn, hạch hạnh nhân (*Amygdala*) của người ADHD kích hoạt phản ứng né tránh (Fight-or-Flight / Procrastination) vì xem đó là mối đe dọa nhận thức.
-   * *Giải pháp Orbit:* Cung cấp thanh **Instant Capture < 5s** và tính năng **✨ AI Task Decomposition** dùng Gemini 1.5 Flash tự động bẻ gãy công việc thành 3–5 micro-steps dưới 20 phút. Bước đầu tiên luôn < 5 phút để tạo mồi nhử Dopamine.
+   * *Giải pháp Orbit:* Cung cấp thanh **Instant Capture < 5s** và tính năng **✨ AI Task Decomposition** dùng Gemini (model cấu hình) tự động bẻ gãy công việc thành 3–5 micro-steps dưới 20 phút. Bước đầu tiên luôn < 5 phút để tạo mồi nhử Dopamine.
 2. **Hiện Tượng "Mù Thời Gian" (Time Blindness):**
    * *Bản chất:* Não bộ ADHD không cảm nhận được dòng thời gian tuyến tính; khái niệm thời gian chỉ tồn tại dưới hai trạng thái: *"Bây Giờ (Now)"* hoặc *"Không Phải Bây Giờ (Not Now)"*.
    * *Giải pháp Orbit:* Thay vì xếp hàng công việc đơn thuần theo Deadline cứng (vốn gây hoảng sợ phút chót), Orbit phân loại theo **Mức Năng Lượng Nhận Thức (Cognitive Energy)**: ☕ Thấp, ⚡ Vừa, 🔥 Cao. Giúp người dùng chọn việc phù hợp với lượng "pin sinh học" hiện có.
@@ -175,7 +186,7 @@ sequenceDiagram
     participant Mobile as 📱 React Native Client
     participant Gateway as 🛡️ Spring Security Filter
     participant Spring as ☕ Spring Boot Service
-    participant Gemini as 🧠 Gemini 1.5 Flash API
+    participant Gemini as 🧠 Gemini API (model cấu hình)
     participant DB as 🗄️ PostgreSQL Database
 
     User->>Mobile: Chạm nút "✨ AI Chia Nhỏ Việc"
@@ -273,6 +284,7 @@ Trong đó, các trọng số được tối ưu hóa cho tâm lý học nhận 
   * Nhiệm vụ đầu tiên hoàn thành trong ngày (First-win bonus): `+10 XP`.
   * **Quy tắc vàng:** **KHÔNG BAO GIỜ TRỪ ĐIỂM (Zero Penalty Policy).** Không phạt khi trễ hạn, không phạt khi hủy phiên Pomodoro.
 * **Cơ chế Bảo Lưu Chuỗi (Streak Freeze Shield Mechanism):**
+  * Khởi tạo **1 khiên**, sức chứa tối đa **2 khiên**, không phải luôn cấp sẵn 2. Mô tả hiện tại về ngày nghỉ/khôi phục nằm trong [quyết định triển khai](../architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md); mốc reset 0/1 và welcome UI bên dưới vẫn còn khác implementation, không tự đổi AC.
   1. Mỗi ngày hoàn thành ít nhất 1 micro-step hoặc 1 task $\to$ Tích lũy Streak ngày liên tiếp ($+1$).
   2. Cứ mỗi **3 ngày duy trì Streak liên tiếp**, người dùng được tặng **1 Khiên Đóng Băng (1 Streak Freeze Credit)**. Tối đa sở hữu cùng lúc: **2 Khiên**.
   3. Nếu người dùng không mở app hoặc không hoàn thành việc nào trong 24h:
@@ -291,7 +303,7 @@ Trong đó, các trọng số được tối ưu hóa cho tâm lý học nhận 
   1. Người dùng kết nối Google Calendar qua OAuth2 scope `calendar.events`.
   2. Orbit tự động tạo một Secondary Calendar riêng biệt mang tên **"Orbit Tasks"** trên Google Calendar (màu Cyan nhận diện) để không làm rối lịch cá nhân chính của người dùng.
   3. **Đồng bộ xuôi (Orbit $\to$ Google Calendar):** Khi một task có `deadline` và `estimatedMinutes`, Orbit tự động tạo hoặc cập nhật Event tương ứng trên lịch "Orbit Tasks" với nhắc nhở mặc định trước 30 phút.
-  4. **Đồng bộ ngược (Google Calendar $\to$ Orbit):** Khi người dùng kéo dời giờ sự kiện trên Google Calendar, Google đẩy Webhook về Orbit. Orbit cập nhật lại trường `deadline` của task tương ứng và bắn WebSocket thông báo về Mobile client.
+  4. **Đồng bộ ngược (Google Calendar $\to$ Orbit):** Khi người dùng kéo dời giờ sự kiện trên Google Calendar, Orbit nhận thay đổi và cập nhật `deadline` tương ứng. Webhook/WebSocket là phương án push ban đầu, không bắt buộc về công nghệ. Hiện backend polling mặc định 60 giây hoặc đồng bộ thủ công; mobile đọc lại dữ liệu qua REST, chưa có push. Chưa coi polling là bằng chứng đạt cập nhật tức thời hay SLA cũ.
   5. **Nguyên tắc giải quyết tranh chấp:** Orbit luôn là nguồn chân lý (*Source of Truth*) về trạng thái công việc (`status`), trong khi thời gian hạn chót (`deadline`) tuân theo nguyên tắc bản ghi có mốc thời gian sửa đổi mới nhất (*Latest Timestamp Wins*).
 
 ---
@@ -518,6 +530,11 @@ erDiagram
 
 ### 4.1. Chiến Lược Lưu Trữ Mobile & Thuật Toán Giải Quyết Xung Đột (Conflict Resolution)
 
+**Triển khai hiện tại (05/12/2026):** Zustand + AsyncStorage, queue capture/delete và mutation UPDATE/STATUS/SUBTASK; focus có outbox riêng. Persist trước network, key ổn định, `syncVersion`, conflict 409 yêu cầu người dùng xem lại. Chưa có endpoint batch-reconcile hay bảng SQLite client. Bulk thay checklist và board vẫn online. Xem [báo cáo kiểm chứng](../offline-privacy-hardening-2026-12-04.md).
+
+**Sơ đồ và thuật toán bên dưới là thiết kế mục tiêu ban đầu**, không phải cam kết rằng đã triển khai WatermelonDB/LWW/auto-demotion. Lựa chọn WatermelonDB không bắt buộc; phạm vi offline cho mọi mutation vẫn là yêu cầu chưa hoàn thành toàn bộ. Version + xác nhận conflict hiện tại khác LWW tự động: đây là khác biệt hành vi còn cần đối chiếu, không được coi đã đạt AC cũ.
+
+
 ```mermaid
 flowchart TD
     subgraph MobileApp ["📱 Client (React Native / WatermelonDB)"]
@@ -551,10 +568,10 @@ flowchart TD
 ```
 
 #### A. Đánh giá và lựa chọn công nghệ lưu trữ Client-side:
-* **Lựa chọn:** Sử dụng **WatermelonDB** (xây dựng trên nền tảng **SQLite** gốc với kiến trúc Reactive/Observable).
+* **Phương án ban đầu, không bắt buộc:** **WatermelonDB** (xây dựng trên nền tảng **SQLite** gốc với kiến trúc Reactive/Observable).
 * **Lý do lựa chọn cho ADHD:**
-  1. *Hiệu năng truy xuất tức thì:* Người ADHD không chấp nhận việc màn hình hiển thị loading spinner khi mở danh sách task. SQLite cho phép đọc/ghi dữ liệu trong $< 15\text{ms}$.
-  2. *Toàn vẹn quan hệ (Relational Integrity):* Mô hình dữ liệu gồm Board $\to$ Column $\to$ Task $\to$ Subtask có tính chất phân cấp chặt chẽ; AsyncStorage dạng Key-Value phẳng rất dễ bị sai lệch trạng thái (*Data Desynchronization*) khi offline.
+  1. *Hiệu năng truy xuất tức thì:* Người ADHD không chấp nhận việc màn hình hiển thị loading spinner khi mở danh sách task. Mốc đọc/ghi $< 15\text{ms}$ là mục tiêu thiết kế, cần benchmark; không suy ra từ tên thư viện.
+  2. *Toàn vẹn quan hệ (Relational Integrity):* Mô hình dữ liệu gồm Board $\to$ Column $\to$ Task $\to$ Subtask có tính chất phân cấp chặt chẽ; AsyncStorage dạng key-value yêu cầu quản lý snapshot, hàng đợi và ownership ở ứng dụng; cần kiểm thử toàn vẹn thay vì mặc định suy ra đúng/sai chỉ từ công nghệ.
 
 #### B. Cơ chế Hàng đợi Đồng bộ (`sync_queue`):
 Mọi hành động tạo mới, cập nhật, đổi vị trí, hoặc xóa khi offline đều được lưu vào bảng `sync_queue` nội địa:
@@ -577,29 +594,29 @@ Mọi hành động tạo mới, cập nhật, đổi vị trí, hoặc xóa khi
 #### A. Cam kết mức dịch vụ (SLA) & Thời gian đáp ứng:
 | Thao tác người dùng | SLA Thời gian đáp ứng tối đa (P95) | Cơ chế đảm bảo kỹ thuật |
 | :--- | :---: | :--- |
-| Ghi nhận việc qua Instant Capture | $\le 100\text{ms}$ | Optimistic UI Update trên Client, ghi Local SQLite trước khi bắn API. |
+| Ghi nhận việc qua Instant Capture | $\le 100\text{ms}$ | Optimistic UI Update trên Client, lưu bền vững trên thiết bị trước khi gửi API; hiện dùng AsyncStorage, P95 chưa đo. |
 | Di chuyển thẻ bài giữa các cột Kanban | $\le 50\text{ms}$ | Phản hồi xúc giác Haptic ngay lập tức, animation 60fps qua Reanimated. |
-| Tải toàn bộ cấu trúc Kanban Board | $\le 300\text{ms}$ | Đọc từ SQLite nội địa; Background fetch từ Spring Boot API qua HTTP/2. |
-| AI Task Decomposition (Gemini) | $\le 3.0\text{ giây}$ | Sử dụng Gemini 1.5 Flash (mô hình độ trễ thấp) với Structured JSON mode. |
+| Tải toàn bộ cấu trúc Kanban Board | $\le 300\text{ms}$ | Đọc cache local; hiện AsyncStorage + REST. Chưa benchmark P95 hoặc xác minh HTTP/2. |
+| AI Task Decomposition (Gemini) | $\le 3.0\text{ giây}$ | Gemini model cấu hình, JSON schema + parser; deadline chờ backend 3000ms, chưa chứng minh P95 end-to-end. |
 
 #### B. Mô hình Circuit Breaker & Heuristic Fallback Engine:
-Backend Spring Boot tích hợp thư viện **Resilience4j** bảo vệ endpoint gọi Gemini AI:
+**Thiết kế circuit breaker ban đầu:** Resilience4j là phương án kỹ thuật; chưa được tích hợp. Hiện RestClient + bounded executor giới hạn chờ tối đa 3000ms và trả heuristic fallback với `isFallback=true`. Lọc PII theo mẫu phổ biến trước khi gửi; chưa bảo đảm Zero-PII. Các ngưỡng circuit breaker bên dưới là mục tiêu chưa triển khai:
 * **Ngưỡng cấu hình:**
-  * Thời gian timeout gọi API Gemini: `3500ms`.
+  * Deadline chờ kết quả Gemini hiện tại: tối đa `3000ms` theo AGENTS; mốc `3500ms` của thiết kế cũ chưa được thống nhất ở mọi AC.
   * Tỷ lệ thất bại kích hoạt mở mạch (Open Circuit): `50%` trong 10 cuộc gọi gần nhất.
   * Thời gian duy trì trạng thái Open trước khi thử lại: `30 giây`.
 * **Cơ chế Fallback thông minh (Graceful Degradation):**
   * Khi AI bị timeout hoặc mất mạng, hệ thống **không báo lỗi sập ứng dụng**, mà lập tức kích hoạt bộ sinh bước Heuristic cục bộ (*Rule-based Fallback Engine*) dựa trên từ khóa trong tiêu đề:
     * *Từ khóa học tập/nghiên cứu ("Đọc", "Học", "Ôn", "Làm bài"):*
-      1. Bước 1: Mở sách/tài liệu và chuẩn bị sẵn 1 cây bút (5 phút - ☕ Low)
+      1. Bước 1: Mở sách/tài liệu và chuẩn bị sẵn 1 cây bút (3 phút - ☕ Low)
       2. Bước 2: Đọc lướt tiêu đề và tóm tắt 3 ý chính (15 phút - ⚡ Med)
       3. Bước 3: Làm bài tập hoặc viết 1 đoạn đúc kết ngắn (15 phút - ⚡ Med)
     * *Từ khóa dọn dẹp/đời sống ("Dọn", "Rửa", "Nấu", "Mua"):*
-      1. Bước 1: Gom gọn toàn bộ đồ đạc/vật dụng vào một góc (5 phút - ☕ Low)
+      1. Bước 1: Gom gọn toàn bộ đồ đạc/vật dụng vào một góc (3 phút - ☕ Low)
       2. Bước 2: Xử lý nhóm đồ vật dễ nhất trước (15 phút - ⚡ Med)
       3. Bước 3: Lau chùi sạch sẽ bề mặt chính (10 phút - ⚡ Med)
     * *Trường hợp phổ quát (Default Template):*
-      1. Bước 1: Khởi động không gian làm việc và hít thở sâu (5 phút - ☕ Low)
+      1. Bước 1: Khởi động không gian làm việc và hít thở sâu (3 phút - ☕ Low)
       2. Bước 2: Phác thảo 3 gạch đầu dòng quan trọng nhất ra giấy (15 phút - ⚡ Med)
       3. Bước 3: Bắt tay thực hiện gạch đầu dòng đầu tiên (15 phút - ⚡ Med)
 
@@ -623,7 +640,7 @@ flowchart LR
     
     SanitizePipe --> SanitizationRules
     SanitizationRules --> CleanPrompt["Prompt An Toàn Đã Khử Khuẩn"]
-    CleanPrompt --> GeminiAPI["Google Gemini 1.5 Flash API"]
+    CleanPrompt --> GeminiAPI["Google Gemini API (model cấu hình)"]
     GeminiAPI --> SubtaskProposals["Subtasks Gợi Ý"]
     SubtaskProposals --> MobileDisplay["Hiển thị Preview cho Người Dùng"]
 ```
@@ -685,13 +702,13 @@ gantt
     section Sprint 1: Nền Tảng & Auth
     Thiết kế DB Schema & Entities JPA       :a1, 2026-10-01, 5d
     Xây dựng JWT Auth & Google OAuth2        :a2, after a1, 5d
-    Khởi tạo Expo Client & Local WatermelonDB:a3, 2026-10-01, 7d
+    Khởi tạo Expo Client & Local Cache:a3, 2026-10-01, 7d
     section Sprint 2: Core Kanban & Capture
     Thanh Instant Capture < 5s & Optimistic UI:b1, after a3, 4d
     Kanban 4 Cột & Ràng buộc WIP Limit = 1  :b2, after b1, 6d
     Tạo, Lưu Trữ & Giới hạn 5 Active Boards :b3, after a2, 5d
     section Sprint 3: AI Engine & Năng Lượng
-    Tích hợp Gemini 1.5 Flash via Spring AI  :c1, after b2, 5d
+    Tích hợp Gemini REST & JSON Schema  :c1, after b2, 5d
     Bottom Sheet Preview & Human-in-the-loop:c2, after c1, 4d
     Bộ Lọc & Thuật Toán Energy Prioritize    :c3, after c2, 5d
     section Sprint 4: Focus & Gamification

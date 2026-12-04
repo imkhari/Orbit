@@ -120,6 +120,23 @@ class AIServiceTest {
         assertThat(result.suggestedSubtasks()).hasSize(3);
     }
 
+    @Test
+    void providerReceivesSanitizedCopyAndOriginalTaskRemainsUnchanged() throws Exception {
+        useMockKey();
+        Task task = task("Gửi báo cáo tới student@example.com", "Địa chỉ: 123 đường Nguyễn Trãi, Quận 1\nGọi 0901234567");
+        var owner = com.orbit.entity.User.builder().displayName("Nguyễn Văn An").email("owner@example.com").build();
+        when(ownership.account()).thenReturn(owner);
+        gemini.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+            .andExpect(request -> {
+                String body = ((org.springframework.mock.http.client.MockClientHttpRequest) request).getBodyAsString();
+                assertThat(body).contains("[EMAIL]", "[ADDRESS]").doesNotContain("student@example.com", "Nguyễn Trãi", "0901234567", "owner@example.com");
+            }).andRespond(withSuccess(response("Open the report", 3), MediaType.APPLICATION_JSON));
+        assertThat(service.decomposeTask(task.getId(), true).isFallback()).isFalse();
+        assertThat(task.getTitle()).contains("student@example.com");
+        assertThat(task.getDescription()).contains("0901234567", "Nguyễn Trãi");
+        gemini.verify();
+    }
+
     private void useMockKey() {
         ReflectionTestUtils.setField(service, "apiKey", "mock-key");
     }

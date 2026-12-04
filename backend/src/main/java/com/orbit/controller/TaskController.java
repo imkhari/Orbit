@@ -24,6 +24,14 @@ import java.util.UUID;
 public class TaskController {
 
     private final TaskService taskService;
+    private final com.orbit.service.TaskMutationService mutations;
+
+    @PostMapping("/{id}/mutations")
+    public ResponseEntity<ApiResponse<TaskResponse>> mutate(@PathVariable UUID id,
+            @Valid @RequestBody com.orbit.dto.request.TaskMutationRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(mutations.apply(id, request), "Đã đồng bộ thay đổi."));
+    }
+
     private final com.orbit.service.AIService aiService;
     private final com.orbit.service.SubtaskService subtaskService;
 

@@ -59,7 +59,7 @@ Email dùng [Resend Send Email API](https://resend.com/docs/api-reference/emails
 
 ## Migration PostgreSQL
 
-`V1__orbit_schema.sql` tạo schema trên database mới. Flyway production được bật, `baseline-on-migrate=false`, Hibernate chỉ `validate`. Index WIP=1 và idempotency focus do migration quản lý, initializer local không chạy trong production.
+`V1__orbit_schema.sql` tạo schema trên database mới; `V2__task_offline_mutations.sql` bổ sung version task và biên nhận đồng bộ. Flyway production được bật, `baseline-on-migrate=false`, Hibernate chỉ `validate`. Index WIP=1 và idempotency focus do migration quản lý, initializer local không chạy trong production.
 
 Với PostgreSQL mới, đặt biến môi trường rồi chạy profile production. Flyway chạy trước Hibernate và xác thực schema. Không chạy V1 bằng tay rồi để Flyway chạy lại.
 
@@ -98,6 +98,12 @@ pg_restore --dbname=service=orbit-restore-test --no-owner --exit-on-error orbit-
 
 Service restore phải trỏ tới database rỗng riêng, không trỏ production. Kiểm tra Flyway history, số lượng bản ghi và các luồng đăng nhập/tạo việc/ghi focus sau restore. Lên lịch backup ngoài process backend, có retention, quyền truy cập và kiểm tra khôi phục định kỳ. Tài liệu này không tự thiết lập lịch backup cho server tương lai.
 
+## Sửa việc, status và checklist offline
+
+Sửa nội dung task, chuyển trạng thái và tick checklist được lưu bền vững trên máy trước khi gửi, phân tách theo tài khoản. Giao thức mới dùng version và idempotency key; conflict không tự ghi đè, có lựa chọn giữ thay đổi local hoặc dùng bản server. Bulk thay toàn bộ checklist và quản lý board vẫn cần mạng. Backend/schema V2 cần được triển khai trước mobile mới.
+
+Chi tiết PII, giao thức, migration và kết quả kiểm thử ở [báo cáo 04/12](offline-privacy-hardening-2026-12-04.md). Bộ lọc PII trước Gemini giảm thiểu dữ liệu theo mẫu phổ biến, chưa bảo đảm Zero-PII với mọi văn bản tự do.
+
 ## Phiên tập trung offline
 
 - Lưu kết quả bền vững trước khi gửi. Khi lưu thiết bị thất bại, không đánh dấu phiên đã ghi nhận, thông báo giữ app mở để thử lại.
@@ -125,7 +131,7 @@ ESLint 10 dùng `@eslint/compat` cho plugin Expo. Các chẩn đoán React Compi
 Kiểm tra PostgreSQL với database test mới hoàn toàn, role `orbit_test`, không có dữ liệu thật:
 
 ```sh
-./backend/mvnw -f backend/pom.xml -Dtest=AuthLifecycleIntegrationTest,AccountIsolationTest \
+./backend/mvnw -f backend/pom.xml -Dtest=AuthLifecycleIntegrationTest,AccountIsolationTest,TaskMutationIntegrationTest \
   -Dorbit.test.postgres-url=jdbc:postgresql://127.0.0.1:55439/orbit_release_test test
 ```
 

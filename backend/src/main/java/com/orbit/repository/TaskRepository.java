@@ -33,6 +33,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     Optional<Task> findByIdAndUserId(UUID taskId, UUID userId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from Task t where t.id = :taskId and t.user.id = :userId")
+    Optional<Task> lockOwned(UUID taskId, UUID userId);
+
     @EntityGraph(attributePaths = "subtasks")
     List<Task> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
@@ -55,7 +59,7 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     @Modifying
     @Query("""
-        update Task t set t.deadline = :deadline, t.deadlineUpdatedAt = :updated
+        update Task t set t.deadline = :deadline, t.deadlineUpdatedAt = :updated, t.syncVersion = t.syncVersion + 1
         where t.id = :taskId and t.user.id = :userId and t.deadline = :previous
         """)
     int applyCalendarDeadline(UUID taskId, UUID userId, Instant previous, Instant deadline, Instant updated);

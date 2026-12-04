@@ -31,7 +31,8 @@ public record TaskResponse(
     Boolean isOverdue,
     Boolean isDimmed,
     List<SubtaskResponse> subtasks,
-    String captureKey
+    String captureKey,
+    long syncVersion
 ) {
     public static TaskResponse fromEntity(Task task) {
         boolean overdue = task.getDeadline() != null
@@ -70,7 +71,8 @@ public record TaskResponse(
             Boolean.TRUE.equals(isOverdue),
             Boolean.TRUE.equals(isDimmed),
             subtaskResponses,
-            task.getCaptureKey()
+            task.getCaptureKey(),
+            task.getSyncVersion()
         );
     }
 }

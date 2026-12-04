@@ -215,7 +215,7 @@ public class StreakServiceImpl implements StreakService {
     }
 
     private User resolveUser(UUID userId) {
-        return userRepository.findById(userId)
+        return userRepository.lockById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("Tài khoản", userId));
     }
 }

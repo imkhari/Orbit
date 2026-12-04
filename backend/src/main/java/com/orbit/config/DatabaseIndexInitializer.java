@@ -29,6 +29,7 @@ public class DatabaseIndexInitializer implements ApplicationRunner {
                 PRIMARY KEY (owner_id, capture_key)
             )
             """);
+        jdbcTemplate.execute("create table if not exists task_mutations (owner_id varchar(36) not null, mutation_key varchar(96) not null, task_id varchar(36) not null, payload_hash varchar(64) not null, result_json text, primary key (owner_id, mutation_key))");
         jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_subject ON users (google_subject)");
         // SQLite and PostgreSQL both support these indexes. Fail fast if an invariant cannot be installed.
         jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_single_active_doing ON tasks (user_id) WHERE status = 'DOING'");

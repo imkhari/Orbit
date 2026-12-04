@@ -85,7 +85,8 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
           ])
           : task;
         if (!isMounted) return;
-        const response: AIDecomposeResponse | null = ready
+        const hasPendingEdits = useTaskStore.getState().pendingMutations.some((op) => op.taskId === ready?.id && op.kind === 'UPDATE');
+        const response: AIDecomposeResponse | null = ready && !hasPendingEdits
           ? await TaskService.decomposeWithAI(ready.id, language).catch(() => null)
           : null;
         if (!isMounted) return;
@@ -207,6 +208,7 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
           <View style={styles.header}>
             <ScreenHeader title={t('Chia việc thành các bước', 'Break down task')}
               onClose={() => { if (!saving.current) onClose(); }} />
+            <Text style={styles.muted}>{t('Orbit lọc các định dạng thông tin riêng tư phổ biến trước khi gửi Google. Tránh đưa dữ liệu nhạy cảm vào yêu cầu.', 'Orbit filters common private information formats before sending content to Google. Avoid including sensitive data.')}</Text>
             <Text style={styles.taskName} numberOfLines={3}>{task.title}</Text>
           </View>
 

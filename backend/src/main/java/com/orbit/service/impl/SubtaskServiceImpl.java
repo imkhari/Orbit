@@ -33,9 +33,15 @@ public class SubtaskServiceImpl implements SubtaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TaskResponse saveBulkSubtasks(UUID taskId, BulkSubtasksRequest request) {
-        Task task = ownership.require(taskId);
+        Task task = ownership.requireForUpdate(taskId);
 
         log.info("Saving {} bulk subtasks for task ID: {}", request.subtasks().size(), taskId);
+
+        for (var item : request.subtasks()) {
+            if (item.estimatedMinutes() == null || item.estimatedMinutes() < 1 || item.estimatedMinutes() > 20) {
+                throw new com.orbit.exception.InvalidInputException("Mỗi bước nhỏ cần từ 1 đến 20 phút.");
+            }
+        }
 
         // Xóa các bước cũ nếu có để thay thế bằng danh sách mới đã được người dùng phê duyệt
         task.getSubtasks().clear();
@@ -57,6 +63,7 @@ public class SubtaskServiceImpl implements SubtaskService {
             task.getSubtasks().add(subtask);
         }
 
+        task.setSyncVersion(task.getSyncVersion() + 1);
         Task savedTask = taskRepository.saveAndFlush(task);
         log.info("Bulk subtasks saved successfully for task ID: {}. Total subtasks: {}", taskId, savedTask.getSubtasks().size());
 
@@ -66,13 +73,25 @@ public class SubtaskServiceImpl implements SubtaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public SubtaskResponse toggleSubtask(UUID taskId, UUID subtaskId) {
-        ownership.require(taskId);
+        Task task = ownership.requireForUpdate(taskId);
         Subtask subtask = subtaskRepository.findByIdAndTaskId(subtaskId, taskId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bước", subtaskId));
+        return setCompletion(task, subtask, !Boolean.TRUE.equals(subtask.getIsCompleted()));
+    }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SubtaskResponse setSubtaskCompletion(UUID taskId, UUID subtaskId, boolean completed) {
+        Task task = ownership.requireForUpdate(taskId);
+        Subtask subtask = subtaskRepository.findByIdAndTaskId(subtaskId, taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bước", subtaskId));
+        return setCompletion(task, subtask, completed);
+    }
+
+    private SubtaskResponse setCompletion(Task task, Subtask subtask, boolean newCompleted) {
         boolean currentCompleted = Boolean.TRUE.equals(subtask.getIsCompleted());
-        boolean newCompleted = !currentCompleted;
-
+        if (currentCompleted == newCompleted) return SubtaskResponse.fromEntity(subtask);
+        task.setSyncVersion(task.getSyncVersion() + 1);
         if (currentCompleted && subtask.getCompletionXpAwarded() == null) {
             subtask.setCompletionXpAwarded(true);
         }
@@ -86,7 +105,7 @@ public class SubtaskServiceImpl implements SubtaskService {
         subtask.setCompletedAt(newCompleted ? Instant.now() : null);
 
         Subtask updated = subtaskRepository.save(subtask);
-        log.info("Toggled subtask ID: {} to isCompleted={}", subtaskId, newCompleted);
+        log.info("Updated subtask ID: {} to isCompleted={}", subtask.getId(), newCompleted);
 
         // Quy tắc thưởng XP: Hoàn thành 1 vi bước nhận ngay +5 XP (Dopamine Ignition), mỗi bước chỉ cộng 1 lần
         if (shouldAwardXp && subtask.getTask() != null && subtask.getTask().getUser() != null) {

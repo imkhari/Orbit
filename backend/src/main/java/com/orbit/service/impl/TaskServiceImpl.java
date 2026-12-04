@@ -139,7 +139,7 @@ public class TaskServiceImpl implements TaskService {
     public TaskResponse updateTaskStatus(UUID taskId, UpdateTaskStatusRequest request) {
         log.info("Updating status for task ID: {} to {}", taskId, request.status());
 
-        Task task = ownership.require(taskId);
+        Task task = ownership.requireForUpdate(taskId);
 
         Task.TaskStatus targetStatus = request.status();
 
@@ -175,6 +175,7 @@ public class TaskServiceImpl implements TaskService {
         }
 
         task.setStatus(targetStatus);
+        task.setSyncVersion(task.getSyncVersion() + 1);
         Task updated = taskRepository.save(task);
         if (targetStatus == Task.TaskStatus.DOING) {
             taskRepository.flush();
@@ -188,7 +189,7 @@ public class TaskServiceImpl implements TaskService {
     public TaskResponse updateTask(UUID taskId, UpdateTaskRequest request) {
         log.info("Updating task details for ID: {}", taskId);
 
-        Task task = ownership.require(taskId);
+        Task task = ownership.requireForUpdate(taskId);
 
         if (request.title() != null && !request.title().isBlank()) {
             String rawTitle = request.title().trim();
@@ -224,6 +225,7 @@ public class TaskServiceImpl implements TaskService {
             task.setBoard(board);
         }
 
+        task.setSyncVersion(task.getSyncVersion() + 1);
         Task saved = taskRepository.save(task);
         log.info("Task ID: {} details updated successfully", taskId);
         return TaskResponse.fromEntity(saved);
@@ -393,7 +395,7 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteTask(UUID taskId) {
-        deleteOwnedTask(ownership.require(taskId));
+        deleteOwnedTask(ownership.requireForUpdate(taskId));
         log.info("Deleted task ID: {}", taskId);
     }
 

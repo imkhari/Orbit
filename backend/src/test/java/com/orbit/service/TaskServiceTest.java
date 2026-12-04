@@ -112,7 +112,7 @@ class TaskServiceTest {
     void updateTaskStatus_Doing_Success() {
         UpdateTaskStatusRequest request = new UpdateTaskStatusRequest(Task.TaskStatus.DOING);
 
-        when(ownership.require(mockTask.getId())).thenReturn(mockTask);
+        when(ownership.requireForUpdate(mockTask.getId())).thenReturn(mockTask);
         when(taskRepository.countByUserIdAndStatus(mockUser.getId(), Task.TaskStatus.DOING)).thenReturn(0L);
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -127,7 +127,7 @@ class TaskServiceTest {
     void updateTaskStatus_Doing_ThrowsWipLimitExceededException() {
         UpdateTaskStatusRequest request = new UpdateTaskStatusRequest(Task.TaskStatus.DOING);
 
-        when(ownership.require(mockTask.getId())).thenReturn(mockTask);
+        when(ownership.requireForUpdate(mockTask.getId())).thenReturn(mockTask);
         when(taskRepository.countByUserIdAndStatus(mockUser.getId(), Task.TaskStatus.DOING)).thenReturn(1L);
 
         assertThatThrownBy(() -> taskService.updateTaskStatus(mockTask.getId(), request))
@@ -142,7 +142,7 @@ class TaskServiceTest {
     void updateTaskStatus_Done_SetsCompletedAt() {
         UpdateTaskStatusRequest request = new UpdateTaskStatusRequest(Task.TaskStatus.DONE);
 
-        when(ownership.require(mockTask.getId())).thenReturn(mockTask);
+        when(ownership.requireForUpdate(mockTask.getId())).thenReturn(mockTask);
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TaskResponse response = taskService.updateTaskStatus(mockTask.getId(), request);
@@ -194,7 +194,7 @@ class TaskServiceTest {
 
         UpdateTaskStatusRequest request = new UpdateTaskStatusRequest(Task.TaskStatus.TODO);
 
-        when(ownership.require(mockTask.getId())).thenReturn(mockTask);
+        when(ownership.requireForUpdate(mockTask.getId())).thenReturn(mockTask);
         when(taskRepository.save(any(Task.class))).thenAnswer(i -> i.getArgument(0));
 
         TaskResponse response = taskService.updateTaskStatus(mockTask.getId(), request);
@@ -249,7 +249,7 @@ class TaskServiceTest {
     @Test
     @DisplayName("Chuyển DONE -> TODO -> DONE không cộng trùng XP nhưng hoàn thành việc khác vẫn thưởng XP")
     void updateTaskStatus_RecompleteSameTaskDoesNotDuplicateXp() {
-        when(ownership.require(mockTask.getId())).thenReturn(mockTask);
+        when(ownership.requireForUpdate(mockTask.getId())).thenReturn(mockTask);
         when(taskRepository.save(any(Task.class))).thenAnswer(i -> i.getArgument(0));
 
         taskService.updateTaskStatus(mockTask.getId(), new UpdateTaskStatusRequest(Task.TaskStatus.DONE));
@@ -264,7 +264,7 @@ class TaskServiceTest {
             .title("Việc hợp lệ khác")
             .status(Task.TaskStatus.TODO)
             .build();
-        when(ownership.require(secondTask.getId())).thenReturn(secondTask);
+        when(ownership.requireForUpdate(secondTask.getId())).thenReturn(secondTask);
 
         taskService.updateTaskStatus(secondTask.getId(), new UpdateTaskStatusRequest(Task.TaskStatus.DONE));
         verify(streakService, times(2)).recordActivity(mockUser.getId(), 10);
@@ -277,7 +277,7 @@ class TaskServiceTest {
         mockTask.setCompletedAt(Instant.now());
         mockTask.setCompletionXpAwarded(null);
 
-        when(ownership.require(mockTask.getId())).thenReturn(mockTask);
+        when(ownership.requireForUpdate(mockTask.getId())).thenReturn(mockTask);
         when(taskRepository.save(any(Task.class))).thenAnswer(i -> i.getArgument(0));
 
         taskService.updateTaskStatus(mockTask.getId(), new UpdateTaskStatusRequest(Task.TaskStatus.TODO));
