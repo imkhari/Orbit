@@ -38,7 +38,7 @@
 | 📅 | **Ngày hẹn và Google Calendar** | Chọn ngày giờ trong app. Sau khi thiết lập OAuth, Orbit đồng bộ ngày hẹn hai chiều với lịch riêng **Orbit Tasks**. |
 | 🌌 | **Giao diện Việt và Anh** | Đổi ngôn ngữ trong app. Nền xanh đen và họa tiết quỹ đạo được dùng xuyên suốt các màn. |
 
-> Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Lưu checklist và bắt đầu phiên tập trung mới cần kết nối backend.
+> Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Thay toàn bộ checklist và quản lý bảng cần kết nối backend; các thao tác task chính có hàng đợi offline theo phạm vi trong PRD.
 
 ---
 
@@ -115,8 +115,10 @@ npm run start -- --go --localhost --android
 
 ### Cấu hình thử nghiệm
 
+[Kiểm chứng Gemini với deadline5 giây](docs/gemini-5s-verification-2026-12-05.md).
+
 - Đặt `JWT_SECRET` thành khóa riêng dài ít nhất 32 byte để giữ phiên đăng nhập sau khi khởi động lại backend. Khi bỏ trống, backend tạo khóa cho lần chạy hiện tại.
-- Đặt `GEMINI_API_KEY` trong môi trường backend để bật chia bước bằng Gemini. Biến `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Khi thiếu khóa hoặc Gemini chưa trả các bước hợp lệ trong 3 giây, Orbit dùng gợi ý dự phòng.
+- Đặt `GEMINI_API_KEY` trong môi trường backend để bật chia bước bằng Gemini. Biến `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`; `GEMINI_TIMEOUT_MS` mặc định `5000` và bị chặn tối đa 5 giây, kể cả retry. Mobile dành 6 giây cho transport để không hủy trước response backend. Khi thiếu khóa hoặc Gemini chưa trả các bước hợp lệ trong 5 giây, Orbit dùng gợi ý dự phòng.
 - Có thể chạy backend với `ORBIT_DEMO_ANONYMOUS=true` để thử dưới chế độ khách qua kết nối loopback trực tiếp. Giữ chế độ này tắt khi đưa backend lên mạng hoặc đặt sau proxy.
 - Cấu hình riêng có thể lưu trong `backend/application-secret.yml`. Git bỏ qua file này.
 
@@ -189,6 +191,7 @@ Orbit/
 | Sản phẩm | [Đề tài ban đầu](docs/prd/01_PROJECT_BRIEF.md) · [PRD](docs/prd/02_PRD.md) · [Tiêu chí nghiệm thu](docs/prd/03_USER_STORIES_AC.md) |
 | Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Quyết định công nghệ 05/12](docs/architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
 | Thiết kế | [Luồng thao tác](docs/design/01_USER_FLOWS.md) · [Wireframe](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md) · [Đánh giá trợ năng](docs/design/03_AI_DESIGN_REVIEW.md) |
+| Phạm vi hiện tại | [PRD 3.0.1](docs/prd/02_PRD.md) · [AC 3.0.1 và checklist Android](docs/prd/03_USER_STORIES_AC.md) · [Chốt phạm vi](docs/verification-current-scope-2026-12-05.md) · [Kiểm thử Android/offline/Gemini](docs/priorities-verification-2026-12-05.md) |
 | Đối chiếu yêu cầu | [Ma trận PRD, chức năng và bằng chứng ngày 04/12/2026](docs/requirements-traceability-2026-12-04.md) |
 | Đóng góp | [Quy tắc làm việc](AGENTS.md) · [Nhật ký phát triển](docs/) |
 

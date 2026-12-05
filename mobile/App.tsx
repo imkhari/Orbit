@@ -224,8 +224,8 @@ function OrbitApp() {
 
   return (
     <KeyboardAvoidingView
-      enabled={!requiresSignIn && (currentScreen === 'BOARD' || currentScreen === 'TODAY')}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      enabled={Platform.OS === 'ios' && !requiresSignIn && (currentScreen === 'BOARD' || currentScreen === 'TODAY')}
+      behavior="padding"
       style={styles.appRoot}
     >
       <StatusBar style="light" />

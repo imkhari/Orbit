@@ -85,7 +85,7 @@ flowchart TB
 * **Platform:** Java target 17, Spring Boot 3.3.3; JPA, Spring Security, JWT.
 * **Sessions:** access JWT có session ID, server đối chiếu refresh/session record và revocation; không phải xác thực hoàn toàn stateless không lưu session.
 * **Persistence:** JPA + JDBC receipts, HikariCP. PostgreSQL dùng Flyway V1/V2 + Hibernate validate theo profile; SQLite local dùng Hibernate update/initializer.
-* **AI:** RestClient gọi Gemini với JSON schema và parser; `GEMINI_MODEL` mặc định `gemini-3.5-flash-lite`. Không Spring AI/OpenAI adapter. Bounded executor, deadline tối đa 3000ms, heuristic fallback; chưa sliding-window circuit breaker. Sanitizer lọc PII theo mẫu trước provider, chưa bảo đảm Zero-PII.
+* **AI:** RestClient dùng chung JDK HttpClient ưu tiên HTTP/2, JSON schema nội bộ gọn và mapper giữ DTO công khai; `GEMINI_MODEL` mặc định `gemini-3.5-flash-lite`. Không Spring AI/OpenAI adapter. Bounded executor, deadline tối đa 5000ms, heuristic fallback; chưa sliding-window circuit breaker. Sanitizer lọc PII theo mẫu trước provider, chưa bảo đảm Zero-PII.
 * **Calendar:** OAuth code/PKCE, scope `calendar.app.created`, calendar riêng; GoogleCalendarService polling mặc định 60000ms và endpoint sync thủ công. Không webhook/WebSocket; không bảo đảm đồng bộ tức thời hoặc lúc backend ngừng chạy.
 
 ---
@@ -208,3 +208,5 @@ All protected endpoints require the header: `Authorization: Bearer <JWT_TOKEN>`.
 Task cache và queue thuộc account/API URL. Persist trước network; replay cùng key; `syncVersion` phát hiện stale writes. Lỗi mạng giữ intent, retry 2–30 giây khi app hoạt động. Xung đột 409 dừng task liên quan và yêu cầu chọn bản local/server, không tự LWW hoặc rollback mọi lỗi mạng. WIP=1 giữ ở local và server; status bị từ chối pause focus/rollback và giữ lệnh để xem lại. Task đã xóa không tái tạo khi retry. XP do server quyết định và chống thưởng lặp.
 
 Capture/delete và kết quả focus có cơ chế queue riêng; bulk thay checklist và quản lý board chưa offline. Đóng app không chạy background sync. Xem [giao thức, kiểm thử và giới hạn](../offline-privacy-hardening-2026-12-04.md). SLA là mục tiêu cần đo, không suy ra từ optimistic code.
+
+Đợt tối ưu Gemini ngày05/12: [số đo và giới hạn deadline](../gemini-latency-verification-2026-12-05.md). Bản cuối vẫn timeout5 giây, chỉ retry một HTTP503 sớm trong cùng deadline; không retry quota/auth/Retry-After.

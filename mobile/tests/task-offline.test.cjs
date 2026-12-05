@@ -190,3 +190,23 @@ test('late streak acknowledgement from the old account cannot overwrite the new 
   finish({ totalXp: 999 }); await pending;
   assert.equal(s.store.getState().streak.totalXp, 7);
 });
+
+test('failed storage during deletion retains the task and its pending edits', async () => {
+  const s = await setup(); s.offline(true);
+  await s.store.getState().updateTaskDetails('task-A', { title: 'Keep this local edit' }); await s.flush();
+  s.offline(false); s.failWrites(true); await s.store.getState().deleteTask('task-A');
+  assert.equal(s.store.getState().tasks.find((t) => t.id === 'task-A')?.title, 'Keep this local edit');
+  assert.equal(s.store.getState().pendingMutations.length, 1);
+  assert.equal(s.store.getState().pendingDeletes.length, 0);
+  assert.equal(s.server.has('task-A'), true);
+});
+
+test('failed storage while choosing server copy does not discard retained local intent', async () => {
+  const s = await setup(); s.offline(true);
+  await s.store.getState().updateTaskDetails('task-A', { title: 'Keep this local edit' }); await s.flush();
+  Object.assign(s.server.get('task-A'), { title: 'Remote edit', syncVersion: 1 }); s.offline(false); await s.flush();
+  s.failWrites(true);
+  assert.equal(await s.store.getState().resolveMutation('task-A', 'server'), false);
+  assert.equal(s.store.getState().pendingMutations.length, 1);
+  assert.equal(s.store.getState().tasks.find((t) => t.id === 'task-A').title, 'Keep this local edit');
+});

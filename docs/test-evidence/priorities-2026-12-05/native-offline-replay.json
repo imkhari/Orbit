@@ -1,0 +1,29 @@
+[
+  {
+    "phase": "before_reopen",
+    "nativeCaptureCount": 1,
+    "status": "DOING",
+    "completedSteps": 0,
+    "steps": 3,
+    "totalXp": 0,
+    "syncVersion": 2
+  },
+  {
+    "phase": "after_reopen",
+    "nativeCaptureCount": 1,
+    "status": "DONE",
+    "completedSteps": 3,
+    "steps": 3,
+    "totalXp": 25,
+    "syncVersion": 6
+  },
+  {
+    "phase": "stable_after_sync",
+    "nativeCaptureCount": 1,
+    "status": "DONE",
+    "completedSteps": 3,
+    "steps": 3,
+    "totalXp": 25,
+    "syncVersion": 6
+  }
+]

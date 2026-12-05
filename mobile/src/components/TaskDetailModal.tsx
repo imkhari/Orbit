@@ -125,7 +125,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
   return (
     <Modal visible={visible} animationType="none" onRequestClose={back}>
       <SafeAreaView style={styles.screen}>
-        <KeyboardAvoidingView style={styles.layout} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={styles.layout} enabled={Platform.OS === 'ios'} behavior="padding">
           {!confirmDelete && <OrbitBackdrop variant="subtle" />}
           <View style={styles.top}>
             <ScreenHeader title={confirmDelete ? t('Xóa việc?', 'Delete task?')

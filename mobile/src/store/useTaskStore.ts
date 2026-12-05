@@ -513,9 +513,11 @@ export const useTaskStore = create<TaskStoreState>()(
 
       resolveMutation: async (taskId, choice) => {
         const generation = workspaceGeneration;
+        let retained: TaskMutation[] | undefined;
         try {
           const fresh = await TaskService.getTask(taskId);
           if (generation !== workspaceGeneration) return false;
+          retained = get().pendingMutations.filter((op) => op.taskId === taskId);
           set((state) => {
             const pendingMutations = choice === 'server' ? state.pendingMutations.filter((op) => op.taskId !== taskId)
               : state.pendingMutations.map((op) => op.taskId === taskId ? { ...op, expectedVersion: fresh.syncVersion ?? 0, blocked: undefined } : op);
@@ -526,23 +528,51 @@ export const useTaskStore = create<TaskStoreState>()(
           if (generation !== workspaceGeneration) return false;
           if (choice === 'local') void get().syncPending(true);
           return true;
-        } catch { return false; }
+        } catch {
+          if (generation === workspaceGeneration && retained) {
+            const previous = retained;
+            const keys = new Set(previous.map((op) => op.key));
+            set((state) => {
+              const pendingMutations = [...previous, ...state.pendingMutations.filter((op) => !keys.has(op.key))];
+              return { pendingMutations, tasks: overlayTaskMutations(state.tasks, pendingMutations) };
+            });
+          }
+          return false;
+        }
       },
 
       /**
        * deleteTask(taskId): Xóa vĩnh viễn nhiệm vụ khỏi bảng với xác nhận dịu êm
        */
       deleteTask: async (taskId) => {
+        const generation = workspaceGeneration;
+        await mutationWrites.catch(() => undefined);
+        if (generation !== workspaceGeneration) return;
         const task = get().tasks.find((item) => item.id === taskId || item.clientId === taskId);
         if (!task) return;
+        const retained = get().pendingMutations.filter((op) => op.taskId === task.id);
         const neverSent = isLocal(task) && task.captureAttempted === false;
+        const deletion = { task };
         set((state) => ({
           tasks: state.tasks.filter((item) => item.id !== task.id),
           pendingMutations: state.pendingMutations.filter((op) => op.taskId !== task.id),
-          pendingDeletes: neverSent ? state.pendingDeletes : [...state.pendingDeletes, { task }],
+          pendingDeletes: neverSent ? state.pendingDeletes : [...state.pendingDeletes, deletion],
         }));
-        if (!neverSent) void get().syncPending();
-        await waitForTaskCache().catch(() => undefined);
+        try { await waitForTaskCache(); }
+        catch {
+          if (generation !== workspaceGeneration) return;
+          set((state) => {
+            const keys = new Set(state.pendingMutations.map((op) => op.key));
+            const pendingMutations = [...retained.filter((op) => !keys.has(op.key)), ...state.pendingMutations];
+            const tasks = state.tasks.some((item) => item.id === task.id) ? state.tasks : [task, ...state.tasks];
+            return { pendingMutations, tasks: overlayTaskMutations(tasks, pendingMutations),
+              pendingDeletes: state.pendingDeletes.filter((op) => op !== deletion) };
+          });
+          get().showToast(deviceText('Chưa lưu được yêu cầu xóa trên thiết bị. Việc vẫn được giữ.',
+            'Could not save the deletion on your device. The task is still here.'), 'warning');
+          return;
+        }
+        if (generation === workspaceGeneration && !neverSent) void get().syncPending();
       },
 
       moveTask: (taskId, targetStatus) => get().queueMutation(taskId, (task) => task.status === targetStatus

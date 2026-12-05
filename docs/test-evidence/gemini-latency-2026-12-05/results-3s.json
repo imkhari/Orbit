@@ -1,0 +1,2054 @@
+{
+  "date": "2026-12-05",
+  "model": "gemini-3.5-flash-lite",
+  "deadlineMs": 3000,
+  "sourceSha256": "747225349543f88d198a64d58480dd48afd20703ff8f08549955be75958ae6bf",
+  "cache": "No application result cache",
+  "baseline_3s": [
+    {
+      "case": "study-vi",
+      "title": "Ôn 10 từ vựng TOPIK về gia đình",
+      "language": "vi",
+      "ms": 445,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tài liệu và chọn phần đầu tiên cần ôn",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc phần vừa chọn và đánh dấu 2 ý chính",
+          "estimatedMinutes": 7,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết lại 2 ý đó bằng lời của bạn",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "title": "Viết phần mở đầu báo cáo môn cơ sở dữ liệu",
+      "language": "vi",
+      "ms": 1837,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tệp tài liệu liên quan đến quản lý thư viện",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Ghi ra các ý chính cho đoạn mở đầu báo cáo",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết nháp đoạn mở đầu cho báo cáo cơ sở dữ liệu",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "title": "Dọn mặt bàn học trước khi ôn bài",
+      "language": "vi",
+      "ms": 2570,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Nhặt cốc rỗng trên bàn mang đi rửa",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Thu gom giấy nháp không dùng đến cho vào sọt rác",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Xếp lại chồng sách gọn gàng sang một góc bàn",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "title": "Sửa lỗi nút lưu không phản hồi trong React",
+      "language": "vi",
+      "ms": 2542,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở repo và chạy ứng dụng trên môi trường nội bộ",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Tái hiện lỗi nút lưu không phản hồi theo mô tả",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Kiểm tra bảng điều khiển console và network khi bấm nút lưu",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "title": "Chuẩn bị giấy tờ đăng ký học phần",
+      "language": "vi",
+      "ms": 3009,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu và chọn một giấy tờ cần chuẩn bị",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Tìm bản có sẵn của giấy tờ vừa chọn",
+          "estimatedMinutes": 8,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Đánh dấu mục đã có và ghi mục còn thiếu",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "title": "Học tiếng Anh",
+      "language": "vi",
+      "ms": 3015,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tài liệu và chọn phần đầu tiên cần ôn",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc phần vừa chọn và đánh dấu 2 ý chính",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết lại 2 ý đó bằng lời của bạn",
+          "estimatedMinutes": 3,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "title": "Practice IELTS reading with one short passage",
+      "language": "en",
+      "ms": 2541,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the practice book to the first short passage",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Read the passage questions to identify key information needed",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Read the passage and write down answers for the questions",
+          "estimatedMinutes": 7,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "title": "Draft a polite email asking about a project deadline",
+      "language": "en",
+      "ms": 3017,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open your editor and create a draft",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Write down three main points",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Write a short introduction",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    }
+  ],
+  "compact_http2_round1": [
+    {
+      "case": "study-vi",
+      "title": "Ôn 10 từ vựng TOPIK về gia đình",
+      "language": "vi",
+      "ms": 2712,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách từ vựng TOPIK về gia đình",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Nhẩm lại nghĩa tiếng Việt của từng từ",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết câu ví dụ ngắn cho mỗi từ",
+          "estimatedMinutes": 7,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "title": "Viết phần mở đầu báo cáo môn cơ sở dữ liệu",
+      "language": "vi",
+      "ms": 2914,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tài liệu quản lý thư viện sẵn có",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc lại yêu cầu về phần mở đầu báo cáo",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết nháp đoạn mở đầu bằng tiếng Việt",
+          "estimatedMinutes": 10,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "title": "Dọn mặt bàn học trước khi ôn bài",
+      "language": "vi",
+      "ms": 2411,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mang cốc rỗng ra khỏi bàn học",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Thu gom giấy nháp bỏ vào thùng rác",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Xếp gọn lại sách vở lên góc bàn",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "title": "Sửa lỗi nút lưu không phản hồi trong React",
+      "language": "vi",
+      "ms": 2884,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở trình duyệt kiểm tra console khi bấm nút lưu",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Tái hiện lại thao tác gây lỗi nút lưu",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Kiểm tra sự kiện onClick của nút lưu trong code",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "title": "Chuẩn bị giấy tờ đăng ký học phần",
+      "language": "vi",
+      "ms": 2343,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu đăng ký học phần có sẵn.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Kiểm tra kỹ lưỡng các giấy tờ đã liệt kê.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Sắp xếp gọn gàng các giấy tờ theo thứ tự.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "title": "Học tiếng Anh",
+      "language": "vi",
+      "ms": 1968,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở ứng dụng từ vựng tiếng Anh trên điện thoại",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Chọn năm từ vựng mới để học hôm nay",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Đọc to các từ vừa chọn ba lần",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "title": "Practice IELTS reading with one short passage",
+      "language": "en",
+      "ms": 2453,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open practice book to one short reading passage.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Read the passage carefully within the time limit.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Answer the corresponding questions using the text.",
+          "estimatedMinutes": 8,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "title": "Draft a polite email asking about a project deadline",
+      "language": "en",
+      "ms": 1097,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the draft in your email client.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Review the polite phrasing regarding the deadline.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Save the draft without sending it.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    }
+  ],
+  "compact_http2_round2": [
+    {
+      "case": "study-vi",
+      "title": "Ôn 10 từ vựng TOPIK về gia đình",
+      "language": "vi",
+      "ms": 1339,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách từ vựng TOPIK về gia đình",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc lại nghĩa tiếng Việt của từng từ",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết một câu ngắn cho mỗi từ",
+          "estimatedMinutes": 7,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "title": "Viết phần mở đầu báo cáo môn cơ sở dữ liệu",
+      "language": "vi",
+      "ms": 650,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở ứng dụng soạn thảo và tạo bản nháp",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Ghi 3 ý chính muốn trình bày",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết một đoạn mở đầu ngắn",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "title": "Dọn mặt bàn học trước khi ôn bài",
+      "language": "vi",
+      "ms": 1005,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Chọn một góc nhỏ để dọn trước",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Cất 5 món đồ ở góc bạn vừa chọn",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Lau hoặc quét chỗ vừa dọn",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "title": "Sửa lỗi nút lưu không phản hồi trong React",
+      "language": "vi",
+      "ms": 1305,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở trang chứa nút lưu trong ứng dụng React",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Nhấn vào nút lưu để ghi nhận hiện tượng",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Mở bảng điều khiển trình duyệt kiểm tra lỗi",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "title": "Chuẩn bị giấy tờ đăng ký học phần",
+      "language": "vi",
+      "ms": 2277,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu đăng ký học phần có sẵn.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Kiểm tra kỹ lưỡng các giấy tờ đã ghi chú.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Sắp xếp lại các giấy tờ theo đúng thứ tự.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "title": "Học tiếng Anh",
+      "language": "vi",
+      "ms": 2692,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở ứng dụng từ vựng đã cài sẵn",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Chọn năm từ mới để học",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Đọc to năm từ đó ba lần",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "title": "Practice IELTS reading with one short passage",
+      "language": "en",
+      "ms": 2659,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the practice book to a short reading passage.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Read the passage carefully within the time limit.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Answer the corresponding questions in the book.",
+          "estimatedMinutes": 8,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "title": "Draft a polite email asking about a project deadline",
+      "language": "en",
+      "ms": 3018,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open your editor and create a draft",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Write down three main points",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Write a short introduction",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    }
+  ],
+  "final_retry_round1": [
+    {
+      "case": "study-vi",
+      "title": "Ôn 10 từ vựng TOPIK về gia đình",
+      "language": "vi",
+      "ms": 1367,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách từ vựng TOPIK về gia đình.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc qua và ghi nhớ nghĩa của 10 từ.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết câu ví dụ cho từng từ đã học.",
+          "estimatedMinutes": 8,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "title": "Viết phần mở đầu báo cáo môn cơ sở dữ liệu",
+      "language": "vi",
+      "ms": 2546,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở file tài liệu quản lý thư viện hiện có",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Xác định mục tiêu chính của báo cáo cơ sở dữ liệu",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết đoạn mở đầu ngắn gọn cho báo cáo",
+          "estimatedMinutes": 10,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "title": "Dọn mặt bàn học trước khi ôn bài",
+      "language": "vi",
+      "ms": 3018,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Chọn một góc nhỏ để dọn trước",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Cất 5 món đồ ở góc bạn vừa chọn",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Lau hoặc quét chỗ vừa dọn",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "title": "Sửa lỗi nút lưu không phản hồi trong React",
+      "language": "vi",
+      "ms": 1951,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở repo dự án React đã có",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Chạy ứng dụng để tái hiện lỗi nút lưu",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Kiểm tra console trình duyệt khi bấm nút",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "title": "Chuẩn bị giấy tờ đăng ký học phần",
+      "language": "vi",
+      "ms": 3017,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu và chọn một giấy tờ cần chuẩn bị",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Tìm bản có sẵn của giấy tờ vừa chọn",
+          "estimatedMinutes": 8,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Đánh dấu mục đã có và ghi mục còn thiếu",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "title": "Học tiếng Anh",
+      "language": "vi",
+      "ms": 1706,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở ứng dụng học tiếng Anh",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Chọn một bài học từ vựng cơ bản",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Làm bài tập nhanh trong ứng dụng",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "title": "Practice IELTS reading with one short passage",
+      "language": "en",
+      "ms": 3014,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Get the first thing you need to start",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Do one small part of the task",
+          "estimatedMinutes": 8,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Review what you did and write down what comes next",
+          "estimatedMinutes": 4,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "title": "Draft a polite email asking about a project deadline",
+      "language": "en",
+      "ms": 3014,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open your editor and create a draft",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Write down three main points",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Write a short introduction",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    }
+  ],
+  "final_retry_round2": [
+    {
+      "case": "study-vi",
+      "title": "Ôn 10 từ vựng TOPIK về gia đình",
+      "language": "vi",
+      "ms": 2086,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách 10 từ vựng TOPIK về gia đình.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc nhanh và ôn lại nghĩa từng từ vựng.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết một câu ngắn cho từ vựng đầu tiên.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "title": "Viết phần mở đầu báo cáo môn cơ sở dữ liệu",
+      "language": "vi",
+      "ms": 2849,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở file tài liệu quản lý thư viện hiện có",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Xác định mục tiêu chính của báo cáo cơ sở dữ liệu",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết đoạn mở đầu ngắn gọn giới thiệu đề tài",
+          "estimatedMinutes": 10,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "title": "Dọn mặt bàn học trước khi ôn bài",
+      "language": "vi",
+      "ms": 1105,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mang cốc rỗng ra bồn rửa bát",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Thu gọn giấy nháp vào một góc",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Xếp sách vở thành chồng ngăn nắp",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "title": "Sửa lỗi nút lưu không phản hồi trong React",
+      "language": "vi",
+      "ms": 3007,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở IDE và tìm phần mã liên quan",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Ghi lại một ví dụ về hành vi cần sửa",
+          "estimatedMinutes": 12,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Thực hiện và kiểm tra thay đổi nhỏ đầu tiên",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "title": "Chuẩn bị giấy tờ đăng ký học phần",
+      "language": "vi",
+      "ms": 3008,
+      "fallback": true,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu và chọn một giấy tờ cần chuẩn bị",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Tìm bản có sẵn của giấy tờ vừa chọn",
+          "estimatedMinutes": 8,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Đánh dấu mục đã có và ghi mục còn thiếu",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "title": "Học tiếng Anh",
+      "language": "vi",
+      "ms": 2364,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở ứng dụng hoặc tài liệu học tiếng Anh",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc qua ba từ vựng mới",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết một câu đơn giản",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "title": "Practice IELTS reading with one short passage",
+      "language": "en",
+      "ms": 2436,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the practice book to one passage.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Read the questions for the passage.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Scan the passage to find keywords.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "title": "Draft a polite email asking about a project deadline",
+      "language": "en",
+      "ms": 2792,
+      "fallback": false,
+      "schemaValid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the email client.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Type the project deadline question.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Save the email as a draft.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    }
+  ],
+  "model_ab": [
+    {
+      "case": "study-vi",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 3011,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tài liệu và chọn phần đầu tiên cần ôn",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc phần vừa chọn và đánh dấu 2 ý chính",
+          "estimatedMinutes": 7,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết lại 2 ý đó bằng lời của bạn",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-vi",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 2586,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Đọc to danh sách 10 từ vựng về gia đình.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Che cột nghĩa và tự nhẩm lại ý nghĩa từng từ.",
+          "estimatedMinutes": 6,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết năm câu ngắn sử dụng các từ đã học.",
+          "estimatedMinutes": 6,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 3015,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở ứng dụng soạn thảo và tạo bản nháp",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Ghi 3 ý chính muốn trình bày",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết một đoạn mở đầu ngắn",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-vi",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 2614,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tệp tài liệu quản lý thư viện hiện có",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Xác định mục tiêu chính của báo cáo cơ sở dữ liệu",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết đoạn mở đầu giới thiệu hệ thống quản lý thư viện",
+          "estimatedMinutes": 10,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 3014,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Chọn một góc nhỏ để dọn trước",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Cất 5 món đồ ở góc bạn vừa chọn",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Lau hoặc quét chỗ vừa dọn",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "household-vi",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 3020,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Chọn một góc nhỏ để dọn trước",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Cất 5 món đồ ở góc bạn vừa chọn",
+          "estimatedMinutes": 10,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Lau hoặc quét chỗ vừa dọn",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 3019,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở IDE và tìm phần mã liên quan",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Ghi lại một ví dụ về hành vi cần sửa",
+          "estimatedMinutes": 12,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Thực hiện và kiểm tra thay đổi nhỏ đầu tiên",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "coding-vi",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 3015,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở IDE và tìm phần mã liên quan",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Ghi lại một ví dụ về hành vi cần sửa",
+          "estimatedMinutes": 12,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Thực hiện và kiểm tra thay đổi nhỏ đầu tiên",
+          "estimatedMinutes": 15,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 2459,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu chuẩn bị giấy tờ.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Kiểm tra các giấy tờ có sẵn.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Sắp xếp giấy tờ theo thứ tự yêu cầu.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "admin-vi",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 2697,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở danh sách yêu cầu đăng ký học phần",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Kiểm tra các loại giấy tờ cần thiết",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Thu thập các giấy tờ hiện có vào một thư mục",
+          "estimatedMinutes": 10,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 2440,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Chọn một chủ đề yêu thích trên ứng dụng học tập",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Nghe một đoạn hội thoại tiếng Anh ngắn",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Ghi chép lại ba từ mới vừa học được",
+          "estimatedMinutes": 4,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "vague-vi",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 3015,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Mở tài liệu và chọn phần đầu tiên cần ôn",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Đọc phần vừa chọn và đánh dấu 2 ý chính",
+          "estimatedMinutes": 5,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Viết lại 2 ý đó bằng lời của bạn",
+          "estimatedMinutes": 3,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 2776,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the practice book to one short reading passage.",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Read through the passage questions carefully.",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Scan the passage to locate answers.",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "study-en",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 3016,
+      "fallback": true,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Get the first thing you need to start",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Do one small part of the task",
+          "estimatedMinutes": 8,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Review what you did and write down what comes next",
+          "estimatedMinutes": 4,
+          "energyLevel": "MEDIUM",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "model": "gemini-3.1-flash-lite",
+      "ms": 2821,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open the email drafting tool in your browser",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Write a subject line inquiring about project deadlines",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Draft a polite message requesting the expected timeline",
+          "estimatedMinutes": 8,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    },
+    {
+      "case": "writing-en",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 1904,
+      "fallback": false,
+      "valid": true,
+      "steps": [
+        {
+          "stepOrder": 1,
+          "title": "Open your email application",
+          "estimatedMinutes": 2,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": true
+        },
+        {
+          "stepOrder": 2,
+          "title": "Create a new draft message",
+          "estimatedMinutes": 3,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        },
+        {
+          "stepOrder": 3,
+          "title": "Write the polite inquiry about the project deadline",
+          "estimatedMinutes": 5,
+          "energyLevel": "LOW",
+          "isRecommendedStarter": false
+        }
+      ]
+    }
+  ],
+  "transport_probe": [
+    {
+      "variant": "full-h1",
+      "round": 1,
+      "status": 200,
+      "ms": 3458,
+      "ttfbMs": 3454,
+      "finishReason": "STOP",
+      "outputTokens": 113,
+      "answer": {
+        "subtasks": [
+          {
+            "title": "Mở danh sách từ vựng gia đình và đọc nhẩm lại toàn bộ 10 từ trong 3 phút",
+            "estimatedMinutes": 3,
+            "energyLevel": "LOW"
+          },
+          {
+            "title": "Che phần nghĩa tiếng Việt và tự kiểm tra nhanh khả năng nhớ của 10 từ trong 5 phút",
+            "estimatedMinutes": 5,
+            "energyLevel": "MEDIUM"
+          },
+          {
+            "title": "Viết 2 câu ngắn đơn giản sử dụng các từ vựng vừa ôn tập vào vở trong 7 phút",
+            "estimatedMinutes": 7,
+            "energyLevel": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "compact-h1",
+      "round": 1,
+      "status": 200,
+      "ms": 2684,
+      "ttfbMs": 2680,
+      "finishReason": "STOP",
+      "outputTokens": 123,
+      "answer": {
+        "steps": [
+          {
+            "a": "Mở danh sách 10 từ vựng",
+            "m": 2,
+            "e": "LOW"
+          },
+          {
+            "a": "Đọc lại nghĩa từng từ",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu ví dụ cho mỗi từ",
+            "m": 8,
+            "e": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "compact-h2",
+      "round": 1,
+      "status": 200,
+      "ms": 802,
+      "ttfbMs": 801,
+      "finishReason": "STOP",
+      "outputTokens": 127,
+      "answer": {
+        "steps": [
+          {
+            "a": "Xem lại nhanh danh sách từ vựng gia đình",
+            "m": 3,
+            "e": "LOW"
+          },
+          {
+            "a": "Nhẩm lại nghĩa tiếng Việt của từng từ",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu ngắn với các từ đã học",
+            "m": 7,
+            "e": "MEDIUM"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "full-h1",
+      "round": 2,
+      "status": 200,
+      "ms": 3434,
+      "ttfbMs": 3433,
+      "finishReason": "STOP",
+      "outputTokens": 153,
+      "answer": {
+        "subtasks": [
+          {
+            "title": "Xem lại danh sách 10 từ vựng TOPIK về gia đình đã có sẵn",
+            "estimatedMinutes": 3,
+            "energyLevel": "LOW"
+          },
+          {
+            "title": "Nhẩm lại nghĩa tiếng Việt của từng từ trong danh sách",
+            "estimatedMinutes": 5,
+            "energyLevel": "MEDIUM"
+          },
+          {
+            "title": "Viết 3 câu đơn giản sử dụng các từ vựng về gia đình",
+            "estimatedMinutes": 7,
+            "energyLevel": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "compact-h1",
+      "round": 2,
+      "status": 200,
+      "ms": 3305,
+      "ttfbMs": 3302,
+      "finishReason": "STOP",
+      "outputTokens": 138,
+      "answer": {
+        "steps": [
+          {
+            "a": "Mở danh sách từ vựng TOPIK về gia đình",
+            "m": 2,
+            "e": "LOW"
+          },
+          {
+            "a": "Đọc lại nhanh nghĩa của 10 từ vựng đã chọn",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu ví dụ áp dụng các từ vựng này",
+            "m": 8,
+            "e": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "compact-h2",
+      "round": 2,
+      "status": 200,
+      "ms": 3383,
+      "ttfbMs": 3382,
+      "finishReason": "STOP",
+      "outputTokens": 124,
+      "answer": {
+        "steps": [
+          {
+            "a": "Mở danh sách 10 từ vựng",
+            "m": 2,
+            "e": "LOW"
+          },
+          {
+            "a": "Nhẩm lại nghĩa của từng từ",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu ví dụ với mỗi từ",
+            "m": 8,
+            "e": "MEDIUM"
+          }
+        ]
+      }
+    }
+  ],
+  "model_probe": [
+    {
+      "model": "gemini-2.5-flash-lite",
+      "variant": "compact-h2",
+      "round": 1,
+      "status": 404,
+      "ms": 178,
+      "ttfbMs": 177,
+      "errorStatus": "NOT_FOUND"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "variant": "compact-h2",
+      "round": 1,
+      "status": 200,
+      "ms": 1228,
+      "ttfbMs": 1225,
+      "finishReason": "STOP",
+      "outputTokens": 138,
+      "answer": {
+        "steps": [
+          {
+            "a": "Đọc lại danh sách 10 từ vựng gia đình đã có",
+            "m": 3,
+            "e": "LOW"
+          },
+          {
+            "a": "Tự kiểm tra nghĩa của từng từ vựng",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu đơn giản áp dụng 10 từ vựng đó",
+            "m": 7,
+            "e": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "variant": "compact-h2",
+      "round": 1,
+      "status": 200,
+      "ms": 1298,
+      "ttfbMs": 1297,
+      "finishReason": "STOP",
+      "outputTokens": 66,
+      "answer": {
+        "steps": [
+          {
+            "a": "Mở danh sách 10 từ vựng gia đình",
+            "m": 2,
+            "e": "LOW"
+          },
+          {
+            "a": "Nhẩm lại nghĩa tiếng Việt của từng từ",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết một câu ngắn cho mỗi từ",
+            "m": 8,
+            "e": "MEDIUM"
+          }
+        ]
+      }
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "variant": "compact-h2",
+      "round": 2,
+      "status": 404,
+      "ms": 103,
+      "ttfbMs": 103,
+      "errorStatus": "NOT_FOUND"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "variant": "compact-h2",
+      "round": 2,
+      "status": 200,
+      "ms": 2927,
+      "ttfbMs": 2925,
+      "finishReason": "STOP",
+      "outputTokens": 126,
+      "answer": {
+        "steps": [
+          {
+            "a": "Đọc qua danh sách 10 từ vựng",
+            "m": 3,
+            "e": "LOW"
+          },
+          {
+            "a": "Ghi nhớ nghĩa tiếng Việt của từ",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu ví dụ cho từng từ",
+            "m": 7,
+            "e": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "variant": "compact-h2",
+      "round": 2,
+      "status": 200,
+      "ms": 2798,
+      "ttfbMs": 2797,
+      "finishReason": "STOP",
+      "outputTokens": 127,
+      "answer": {
+        "steps": [
+          {
+            "a": "Đọc qua danh sách 10 từ vựng",
+            "m": 3,
+            "e": "LOW"
+          },
+          {
+            "a": "Luyện nhớ nghĩa của từng từ vựng",
+            "m": 5,
+            "e": "MEDIUM"
+          },
+          {
+            "a": "Viết câu ví dụ với các từ",
+            "m": 7,
+            "e": "MEDIUM"
+          }
+        ]
+      }
+    }
+  ],
+  "final_summary": {
+    "requests": 24,
+    "realAi": 14,
+    "fallback": 10,
+    "validOutputs": 24,
+    "medianRealAiMs": 2400.0,
+    "maxRealAiMs": 2849,
+    "medianAllMs": 2784.0
+  }
+}

@@ -106,7 +106,7 @@ graph LR
 3. **Constructor Injection:**
    - Never use field-level `@Autowired`. Use Lombok `@RequiredArgsConstructor` or explicit constructor injection to preserve immutability and testability.
 4. **Resilient AI Calling Pattern:**
-   - All external calls to Google Gemini (model cấu hình) must have a 3000ms timeout guard (hiện dùng bounded executor/Future timeout; Resilience4j là phương án, chưa tích hợp).
+   - All external calls to Google Gemini (model cấu hình) must have a 5000ms timeout guard (hiện dùng bounded executor/Future timeout; Resilience4j là phương án, chưa tích hợp).
    - If AI fails or times out, immediately fall back to the heuristic breakdown provider (Edge Case 01 & 12).
 5. **No Stacktrace Leaks:**
    - Handle exceptions in `GlobalExceptionHandler` (`@RestControllerAdvice`).

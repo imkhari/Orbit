@@ -290,7 +290,8 @@ export const TaskService = {
     const response = await apiClient.post<ApiResponse<AIDecomposeResponse> | AIDecomposeResponse>(
       `/tasks/${taskId}/ai-decompose`,
       undefined,
-      { timeout: 3500, params: { language } }
+      // Backend has one 5s provider deadline; allow 1s for transport and response handling.
+      { timeout: 6000, params: { language } }
     );
 
     return (response.data as ApiResponse<AIDecomposeResponse>)?.data ?? (response.data as AIDecomposeResponse);

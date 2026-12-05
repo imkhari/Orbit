@@ -9,7 +9,7 @@ Cập nhật 05/12/2026 theo mã nguồn. [Quyết định công nghệ và gi�
 | **Backend Package** | `com.orbit` (Java target 17, Spring Boot 3.3.3) |
 | **Mobile Package** | `orbit-mobile` (React Native 0.88.1, Expo ~58.0.25, TypeScript ~6.0.3) |
 | **Database** | PostgreSQL theo profile production; SQLite backend local/demo; AsyncStorage trên mobile |
-| **AI Engine** | Google Gemini qua Spring RestClient, JSON schema/parser; GEMINI_MODEL cấu hình, mặc định gemini-3.5-flash-lite |
+| **AI Engine** | Google Gemini qua Spring RestClient/JDK HttpClient ưu tiên HTTP/2, schema gọn và mapper DTO; GEMINI_MODEL cấu hình, mặc định gemini-3.5-flash-lite |
 
 ---
 
@@ -53,7 +53,7 @@ orbit_project/
 | **`TanStack Query`** | Dependency có trong package; chưa làm owner server-state | Chưa có QueryClient/useQuery/useMutation trong luồng hiện tại | Không coi dependency là bằng chứng queue hoặc đồng bộ đã chạy. |
 | **`useFocusStore` + `focusOutbox`** | Timer, recovery và kết quả phiên | AsyncStorage theo account/API | Persist trước gửi, retry và idempotency; không phải timer chỉ nằm trong component. |
 | **`TaskService` (Spring Boot)** | Task entity persistence, state transitions, subtasks | PostgreSQL / SQLite backend | `@Transactional` consistency; validates UUID & ownership. |
-| **`AIServiceImpl` (REST)** | Gemini cấu hình, lọc PII theo mẫu, decomposition & fallback | Ephemeral AI response | Subtask $\le 20\text{m}$, step 1 $< 5\text{m}$, 3000ms timeout fallback. |
+| **`AIServiceImpl` (REST)** | Gemini cấu hình, lọc PII theo mẫu, decomposition & fallback | Ephemeral AI response | Subtask $\le 20\text{m}$, step 1 $< 5\text{m}$, 5000ms timeout fallback. |
 
 ---
 
@@ -66,7 +66,7 @@ orbit_project/
 | `GET` | `/api/v1/tasks?boardId={id}` | Retrieve tasks for Kanban board columns | Authenticated (JWT) |
 | `POST` | `/api/v1/tasks` | Create new task (Instant Capture <5s) | Authenticated (JWT) |
 | `PATCH` | `/api/v1/tasks/{id}/status` | Transition task column (`BACKLOG` $\to$ `TODO` $\to$ `DOING` $\to$ `DONE`) | Authenticated (WIP $\le 1$) |
-| `POST` | `/api/v1/tasks/{id}/ai-decompose` | Request Gemini task breakdown (model cấu hình) | Authenticated (Timeout 3s) |
+| `POST` | `/api/v1/tasks/{id}/ai-decompose` | Request Gemini task breakdown (model cấu hình) | Authenticated (Timeout 5s) |
 | `POST` | `/api/v1/tasks/{id}/subtasks/bulk` | Commit approved micro-steps to task | Authenticated (Bulk ACID) |
 
 ---
