@@ -92,16 +92,25 @@ flowchart LR
 
 ## 🚀 Chạy trên máy ảo Android
 
-Chuẩn bị JDK 17 trở lên, Node.js, npm, Android SDK và một máy ảo Android có Expo Go. Chạy các lệnh dưới đây từ thư mục gốc của repo, mỗi nhóm trong một cửa sổ Terminal riêng.
+Chuẩn bị JDK 17 trở lên, Node.js **22.23.3** (được ghi trong `.nvmrc`), npm, Android SDK và một máy ảo Android có Expo Go tương thích SDK 58. Không cần Docker, PostgreSQL hay key Gemini để chạy local. Chạy các lệnh dưới đây từ thư mục gốc của repo, mỗi nhóm trong một cửa sổ Terminal riêng. Lần đầu cần Internet để tải dependencies Maven/npm.
+
+Nếu dùng nvm, chạy `nvm install` rồi `nvm use` tại thư mục gốc.
 
 **Backend**
 
 ```bash
-cd backend
-./mvnw spring-boot:run -Dspring-boot.run.profiles=sqlite
+bash scripts/run-backend-local.sh
 ```
 
-Backend lắng nghe tại `127.0.0.1:8080`. Profile này lưu dữ liệu vào `backend/orbit-local.sqlite`. Có thể đặt `ORBIT_SQLITE_PATH` để dùng một file SQLite khác. Kiểm tra backend đang chạy qua endpoint `GET /api/v1/health`.
+Backend lắng nghe tại `127.0.0.1:8080`, lưu dữ liệu vào `backend/orbit-local.sqlite`. Script ưu tiên URL, driver và dialect SQLite bằng tham số dòng lệnh, tránh file cấu hình riêng chuyển nhầm sang PostgreSQL. Script dành cho local và không xóa dữ liệu cũ. Google/Gemini và JWT vẫn dùng cấu hình riêng hiện có nếu đã thiết lập.
+
+Kiểm tra trong Terminal khác:
+
+```bash
+curl --fail http://127.0.0.1:8080/api/v1/health
+```
+
+Response cần có `"status":"UP"`. Nếu cổng đã được dùng, dừng backend cũ hoặc chạy `ORBIT_LOCAL_PORT=8090 bash scripts/run-backend-local.sh`; khi đó mobile cần URL API dùng đúng cổng. Có thể đặt `ORBIT_SQLITE_PATH` để dùng file khác; đường dẫn tương đối tính từ `backend/`.
 
 **Ứng dụng**
 
@@ -121,14 +130,41 @@ npm run start -- --go --localhost --android
 - Đặt `GEMINI_API_KEY` trong môi trường backend để bật chia bước bằng Gemini. Biến `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`; `GEMINI_TIMEOUT_MS` mặc định `5000` và bị chặn tối đa 5 giây, kể cả retry. Mobile dành 6 giây cho transport để không hủy trước response backend. Khi thiếu khóa hoặc Gemini chưa trả các bước hợp lệ trong 5 giây, Orbit dùng gợi ý dự phòng.
 - Có thể chạy backend với `ORBIT_DEMO_ANONYMOUS=true` để thử dưới chế độ khách qua kết nối loopback trực tiếp. Giữ chế độ này tắt khi đưa backend lên mạng hoặc đặt sau proxy.
 - Cấu hình riêng có thể lưu trong `backend/application-secret.yml`. Git bỏ qua file này.
+- Backend **không tự đọc `.env`**. Nếu muốn cấu hình bằng biến môi trường, từ thư mục gốc chạy:
+
+  ```bash
+  cp backend/.env.example backend/.env # chỉ thực hiện nếu chưa có .env
+  # Mở backend/.env để điền các giá trị tùy chọn, sau đó:
+  cd backend
+  set -a
+  source .env
+  set +a
+  cd ..
+  bash scripts/run-backend-local.sh
+  ```
+
+  Nếu file `application-secret.yml` đang gán trực tiếp cùng một thuộc tính, hãy bỏ giá trị trùng hoặc dùng placeholder `${GEMINI_API_KEY:demo_key}` / `${JWT_SECRET:}` trong file đó để nhận biến môi trường. Không commit khóa thật.
+- `mobile/.env` được Expo tự đọc; mẫu `mobile/.env.example` không ghi đè địa chỉ mặc định của máy ảo. Sau khi đổi URL, khởi động lại Expo bằng `npm run start -- --clear`. Không lưu key Gemini hoặc JWT vào biến `EXPO_PUBLIC_*`.
+- Script local dùng chế độ email `development`: mã đặt lại mật khẩu được ghi trong log backend để thử trên máy cá nhân, không gửi email thật. Khi triển khai, dùng cấu hình production và dịch vụ email riêng.
 
 ### Kiểm tra
 
 ```bash
 (cd backend && ./mvnw test)
-(cd mobile && node ./node_modules/typescript/bin/tsc --noEmit)
+(cd mobile && npm run test:release)
+(cd mobile && npm run typecheck)
+(cd mobile && npm run lint)
 (cd mobile && npx expo export --platform android)
 ```
+
+### CI tự động
+
+[Orbit CI](.github/workflows/ci.yml) chạy khi push lên bất kỳ nhánh nào, mở/cập nhật pull request hoặc chạy thủ công trong GitHub → Actions → Orbit CI. Hai job kiểm tra độc lập:
+
+- **Backend:** Java 17, Maven Wrapper, toàn bộ tests (SQLite tạm và provider AI giả lập, không cần database bên ngoài hay secret).
+- **Mobile:** Node theo `.nvmrc`, `npm ci`, tests, TypeScript và ESLint. Lỗi lint làm job thất bại; các cảnh báo hiện có vẫn được hiển thị.
+
+CI này kiểm tra mã nguồn; chưa build APK, deploy hoặc thay thế nghiệm thu trên điện thoại thật. Kết quả Actions chỉ xuất hiện sau khi workflow được đẩy lên GitHub.
 
 <a id="google"></a>
 
