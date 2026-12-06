@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NotificationFeedbackType, triggerNotification } from '../services/haptics';
 import { FocusTimer } from '../components/FocusTimer';
+import { StepRefinementModal } from '../components/StepRefinementModal';
 import { FocusTimerState, useFocusStore } from '../store/useFocusStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTaskStore } from '../store/useTaskStore';
@@ -34,6 +35,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const retryCompletionAt = useRef(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [refining, setRefining] = useState<Subtask | null>(null);
 
   if (!doingTask) {
     return (
@@ -128,6 +130,8 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
             {activeStep?.title ?? doingTask.title}
           </Text>
           {activeStep && <Text style={styles.label}>{doingTask.title}</Text>}
+          {activeStep && <ActionButton variant="quiet" label={t('Bước này vẫn khó', 'Make this step easier')}
+            disabled={isSubmitting} onPress={() => { focus.pause(); setRefining(activeStep); }} />}
           {steps.length > 0 && (
             <Text style={[styles.label, completed > 0 && styles.success]} accessibilityLiveRegion="polite">
               {t(`${completed}/${steps.length} bước đã xong`, `${completed}/${steps.length} steps done`)}
@@ -167,6 +171,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         <ActionButton label={activeStep ? t("Xong bước này", "Finish this step") : t('Hoàn thành việc')}
           onPress={() => void saveAction(activeStep)} disabled={isSubmitting} />
       </View>
+      {refining && <StepRefinementModal task={doingTask} step={refining} onClose={() => setRefining(null)} />}
     </SafeAreaView>
   );
 };

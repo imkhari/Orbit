@@ -7,6 +7,7 @@ import { ActionButton, ChoiceSheet, ScreenHeader } from '../ui/Controls';
 import { useEnergyLabels, useLocale } from '../ui/locale';
 import { colors, energyLevels } from '../ui/theme';
 import { DeadlineField } from './DeadlineField';
+import { StepRefinementModal } from './StepRefinementModal';
 
 export interface TaskDetailModalProps {
   visible: boolean;
@@ -40,6 +41,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
   const [stepMinutes, setStepMinutes] = useState('5');
   const [failure, setFailure] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refining, setRefining] = useState<Subtask | null>(null);
   const running = useRef(false);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const energyNames = useEnergyLabels();
@@ -186,6 +188,8 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                           ? t('Bạn đã xong mọi bước.', 'You finished every step.')
                           : t('Thêm hoặc tạo một bước nhỏ để bắt đầu.', 'Add or generate a small step to get started.')}</Text>}
                       <ActionButton label={action.label} onPress={action.press} disabled={busy} />
+                      {next && <ActionButton variant="quiet" label={t('Bước này vẫn khó', 'Make this step easier')}
+                        disabled={busy} onPress={() => setRefining(next)} />}
                     </>
                   )}
                 </View>
@@ -252,6 +256,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
           }} onClose={() => setMenu(false)} />}
         </KeyboardAvoidingView>
       </SafeAreaView>
+      {refining && <StepRefinementModal task={task} step={refining} onClose={() => setRefining(null)} />}
     </Modal>
   );
 }

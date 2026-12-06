@@ -367,4 +367,45 @@ class AIServiceTest {
         return json.writeValueAsString(Map.of("candidates", List.of(Map.of(
                 "finishReason", "STOP", "content", Map.of("parts", List.of(Map.of("text", content)))))));
     }
+    @Test void refinementUsesSanitizedTargetAndContextWithStructuredOutput() throws Exception {
+        useMockKey();
+        Task task=Task.builder().id(UUID.randomUUID()).title("Read TOPIK").description("Email help@private.test").build();
+        var step=com.orbit.entity.Subtask.builder().id(UUID.randomUUID()).title("Read passage, call 0901234567").estimatedMinutes(15).build();
+        gemini.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+            .andExpect(request -> {
+                String body=((org.springframework.mock.http.client.MockClientHttpRequest)request).getBodyAsString();
+                assertThat(body).contains("MISSING_RESOURCE", "Read passage").doesNotContain("help@private.test","0901234567","secret@example.test");
+            }).andRespond(withSuccess(response("List the missing reading material",2),MediaType.APPLICATION_JSON));
+        var result=service.refineStep(task,step,new com.orbit.dto.request.StepRefinementRequest(0L,
+            com.orbit.dto.request.StepRefinementRequest.Reason.MISSING_RESOURCE,"Ask secret@example.test","en"));
+        assertThat(result.isFallback()).isFalse(); assertThat(result.suggestedSubtasks()).hasSize(3);
+        gemini.verify();
+    }
+    @Test void refinementTimeoutAndInvalidStarterReturnTargetSpecificFallback() throws Exception {
+        useMockKey(); ReflectionTestUtils.setField(service,"timeoutMs",120L);
+        Task task=Task.builder().id(UUID.randomUUID()).title("TOPIK").build();
+        var step=com.orbit.entity.Subtask.builder().id(UUID.randomUUID()).title("Read the complete passage").estimatedMinutes(15).build();
+        var request=new com.orbit.dto.request.StepRefinementRequest(0L,com.orbit.dto.request.StepRefinementRequest.Reason.UNCLEAR,"","en");
+        var valid=withSuccess(response("Read",2),MediaType.APPLICATION_JSON);
+        gemini.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+            .andRespond(http -> { try { Thread.sleep(350); } catch(InterruptedException cancelled) { Thread.currentThread().interrupt(); } return valid.createResponse(http); });
+        long start=System.nanoTime();
+        var result=service.refineStep(task,step,request);
+        assertThat(result.isFallback()).isTrue();
+        assertThat(result.suggestedSubtasks().get(0).title()).contains("result");
+        assertThat(result.suggestedSubtasks().get(2).title()).contains(step.getTitle());
+        assertThat(java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start)).isLessThan(700);
+        gemini.verify();
+    }
+    @Test void refinementRejectsFiveMinuteStarterInsteadOfSavingInvalidProviderOutput() throws Exception {
+        useMockKey();
+        Task task=Task.builder().id(UUID.randomUUID()).title("Write").build();
+        var step=com.orbit.entity.Subtask.builder().id(UUID.randomUUID()).title("Write all sections").estimatedMinutes(15).build();
+        gemini.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+            .andRespond(withSuccess(response("Write",5),MediaType.APPLICATION_JSON));
+        var result=service.refineStep(task,step,new com.orbit.dto.request.StepRefinementRequest(0L,com.orbit.dto.request.StepRefinementRequest.Reason.TOO_BIG,"","en"));
+        assertThat(result.isFallback()).isTrue();
+        assertThat(result.suggestedSubtasks().get(0).estimatedMinutes()).isBetween(1,4);
+        assertThat(result.suggestedSubtasks().get(2).title()).contains("Write all sections");
+    }
 }

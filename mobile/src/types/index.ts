@@ -247,3 +247,17 @@ export interface UserSettings {
   gentleNotificationsEnabled: boolean;
   hideRedAlerts: boolean;
 }
+
+export type StepDifficulty = 'TOO_BIG' | 'UNCLEAR' | 'MISSING_RESOURCE';
+export interface RefinedStep {
+  title: string;
+  estimatedMinutes: number;
+  energyLevel: EnergyLevel;
+}
+export interface StepRefinementCommand {
+  key: string;
+  taskId: string;
+  stepId: string;
+  expectedVersion: number;
+  steps: RefinedStep[];
+}

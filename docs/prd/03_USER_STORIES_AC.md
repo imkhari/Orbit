@@ -1,5 +1,7 @@
 # User Stories & Acceptance Criteria — Orbit
 
+Bổ sung 07/12/2026: [Yêu cầu và AC cho “Bước này vẫn khó”](04_STEP_REFINEMENT.md).
+
 | Thông tin | Giá trị |
 | --- | --- |
 | Phiên bản | **3.0.1 — 05/12/2026** |

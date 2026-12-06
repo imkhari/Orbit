@@ -91,3 +91,12 @@ orbit_project/
 | POST | `/api/v1/google/calendar/sync` | Đồng bộ Calendar thủ công; backend còn polling mặc định 60 giây |
 
 Không có webhook/WebSocket Calendar, `/sync/batch-reconcile` hoặc Column entity trong implementation. Schema chuẩn triển khai: migration V1/V2; task dùng status thay Column.
+
+## Bổ sung 07/12/2026 — hỗ trợ một bước đang bị kẹt
+
+- `POST /api/v1/tasks/{taskId}/subtasks/{stepId}/refinement/preview`: reason, context, expectedVersion và language; không ghi checklist.
+- `POST /api/v1/tasks/{taskId}/subtasks/{stepId}/refinement/apply`: key, expectedVersion, 2–3 steps; chỉ thay một bước chưa xong, receipt dùng lại bảng task_mutations.
+- `POST /api/v1/tasks/{taskId}/subtasks/{stepId}/refinement/check`: chỉ đọc receipt cho cùng key/payload, không áp dụng command; dùng đối soát sau mất ACK.
+- `StepRefinementModal` được dùng tại Focus/Chi tiết việc; `StepRefinementSession` giữ command đã duyệt trên AsyncStorage trước gửi, tách theo account/API. Đây là retry theo thao tác người dùng, không phải mở rộng offline outbox.
+- Khi replay, đọc lại task hiện tại trước cập nhật cache; không áp bản task cũ trong receipt lên các chỉnh sửa mới. Xóa account cũng xóa command refinement của account đó.
+- [AC và phạm vi](prd/04_STEP_REFINEMENT.md).
