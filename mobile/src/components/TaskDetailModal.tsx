@@ -1,3 +1,4 @@
+import { ResumeNotePreview } from './ResumeNote';
 import React, { useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
@@ -168,6 +169,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
               <>
                 <Text style={[styles.label, done && styles.success]}>{status}</Text>
                 <Text style={styles.heading} accessibilityRole="header">{task.title}</Text>
+                <ResumeNotePreview note={task.resumeNote} />
                 <View style={[styles.panel, !done && styles.nextPanel]}>
                   {done ? (
                     <ActionButton variant="secondary" label={t('Mở lại')} disabled={busy}

@@ -369,12 +369,12 @@ class AIServiceTest {
     }
     @Test void refinementUsesSanitizedTargetAndContextWithStructuredOutput() throws Exception {
         useMockKey();
-        Task task=Task.builder().id(UUID.randomUUID()).title("Read TOPIK").description("Email help@private.test").build();
+        Task task=Task.builder().id(UUID.randomUUID()).title("Read TOPIK").description("Email help@private.test").resumeNote("Private stopping point must not leave Orbit").build();
         var step=com.orbit.entity.Subtask.builder().id(UUID.randomUUID()).title("Read passage, call 0901234567").estimatedMinutes(15).build();
         gemini.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
             .andExpect(request -> {
                 String body=((org.springframework.mock.http.client.MockClientHttpRequest)request).getBodyAsString();
-                assertThat(body).contains("MISSING_RESOURCE", "Read passage").doesNotContain("help@private.test","0901234567","secret@example.test");
+                assertThat(body).contains("MISSING_RESOURCE", "Read passage").doesNotContain("help@private.test","0901234567","secret@example.test","Private stopping point must not leave Orbit");
             }).andRespond(withSuccess(response("List the missing reading material",2),MediaType.APPLICATION_JSON));
         var result=service.refineStep(task,step,new com.orbit.dto.request.StepRefinementRequest(0L,
             com.orbit.dto.request.StepRefinementRequest.Reason.MISSING_RESOURCE,"Ask secret@example.test","en"));

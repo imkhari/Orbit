@@ -11,6 +11,12 @@ import java.util.UUID;
 @Repository
 public interface SubtaskRepository extends JpaRepository<Subtask, UUID> {
 
+    @org.springframework.data.jpa.repository.Query("select count(s) from Subtask s where s.task.user.id = :owner "
+        + "and s.isCompleted = true and s.completedAt >= :start and s.completedAt < :end")
+    long countCompletedInPeriod(@org.springframework.data.repository.query.Param("owner") UUID owner,
+        @org.springframework.data.repository.query.Param("start") java.time.Instant start,
+        @org.springframework.data.repository.query.Param("end") java.time.Instant end);
+
     Optional<Subtask> findByIdAndTaskId(UUID id, UUID taskId);
 
     List<Subtask> findByTaskIdOrderByStepOrderAsc(UUID taskId);

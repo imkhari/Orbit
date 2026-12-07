@@ -504,6 +504,7 @@ export const useTaskStore = create<TaskStoreState>()(
       updateTaskDetails: (id, updates) => get().queueMutation(id, () => {
         const update = {
           ...Object.fromEntries(Object.entries({ title: updates.title, description: updates.description,
+            resumeNote: updates.resumeNote === null ? '' : updates.resumeNote,
             energyRequired: updates.energyRequired, urgency: updates.urgency, estimatedMinutes: updates.estimatedMinutes,
             deadline: updates.deadline ?? undefined }).filter(([, value]) => value !== undefined)),
           ...(updates.deadline === null ? { clearDeadline: true } : {}),

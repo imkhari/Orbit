@@ -39,6 +39,9 @@ public class Task {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "resume_note", length = 1000)
+    private String resumeNote;
+
     @Column(length = 96)
     private String captureKey;
 

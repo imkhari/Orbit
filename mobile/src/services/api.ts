@@ -131,6 +131,7 @@ export const mapTaskResponseToTask = (
     boardId: res.boardId || 'board-main',
     title: res.title,
     description: res.description,
+    resumeNote: res.resumeNote ?? null,
     status: res.status,
     urgency: res.urgency,
     energyRequired: res.energyRequired,

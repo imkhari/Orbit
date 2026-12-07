@@ -59,7 +59,7 @@ Email dùng [Resend Send Email API](https://resend.com/docs/api-reference/emails
 
 ## Migration PostgreSQL
 
-`V1__orbit_schema.sql` tạo schema trên database mới; `V2__task_offline_mutations.sql` bổ sung version task và biên nhận đồng bộ. Flyway production được bật, `baseline-on-migrate=false`, Hibernate chỉ `validate`. Index WIP=1 và idempotency focus do migration quản lý, initializer local không chạy trong production.
+`V1__orbit_schema.sql` tạo schema trên database mới; `V2__task_offline_mutations.sql` bổ sung version task và biên nhận đồng bộ; `V3__task_resume_note.sql` thêm điểm dừng tùy chọn, không xóa dữ liệu. Flyway production được bật, `baseline-on-migrate=false`, Hibernate chỉ `validate`. Index WIP=1 và idempotency focus do migration quản lý, initializer local không chạy trong production.
 
 Với PostgreSQL mới, đặt biến môi trường rồi chạy profile production. Flyway chạy trước Hibernate và xác thực schema. Không chạy V1 bằng tay rồi để Flyway chạy lại.
 

@@ -210,3 +210,43 @@ test('failed storage while choosing server copy does not discard retained local 
   assert.equal(s.store.getState().pendingMutations.length, 1);
   assert.equal(s.store.getState().tasks.find((t) => t.id === 'task-A').title, 'Keep this local edit');
 });
+
+test('stopping point survives offline restart and lost ACK with unchanged task progress', async () => {
+  const s = await setup(); s.offline(true);
+  const note = 'Đã viết ý 1. Lần tới thêm ví dụ cho ý 2.';
+  assert.equal(await s.store.getState().updateTaskDetails('task-A', { resumeNote: note }), true);
+  await s.flush(); const first = s.store.getState().pendingMutations[0];
+  assert.equal(s.persisted().tasks.find((t) => t.id === 'task-A').resumeNote, note);
+  assert.equal(s.store.getState().tasks[0].title, 'Original');
+  assert.equal(s.store.getState().tasks[0].subtasks[0].isCompleted, false);
+  await s.restart(); s.offline(false); s.loseAck(); await s.flush(); await s.flush();
+  assert.equal(s.server.get('task-A').resumeNote, note); assert.equal(s.server.get('task-A').syncVersion, 1);
+  assert.equal(s.store.getState().pendingMutations.length, 0);
+  assert.equal(s.requests.filter((r) => r.id === 'task-A').every((r) => r.op.key === first.key), true);
+  assert.equal(s.focus.session, null);
+});
+test('stopping point removal is durable offline and does not delete task notes', async () => {
+  const s = await setup(); s.offline(true);
+  await s.store.getState().updateTaskDetails('task-A', { resumeNote: 'Continue here', description: 'General task note' });
+  await s.flush(); await s.store.getState().updateTaskDetails('task-A', { resumeNote: '' });
+  await s.flush(); await s.restart(); s.offline(false); await s.flush();
+  assert.equal(s.server.get('task-A').resumeNote, ''); assert.equal(s.server.get('task-A').description, 'General task note');
+});
+test('stopping point disk failure retains prior content and does not send a mutation', async () => {
+  const s = await setup(); s.offline(true);
+  s.store.setState({ tasks: s.store.getState().tasks.map((t) => t.id === 'task-A' ? { ...t, resumeNote: 'Previous point' } : t) });
+  await s.flush(); s.failWrites(true);
+  assert.equal(await s.store.getState().updateTaskDetails('task-A', { resumeNote: 'New point' }), false);
+  assert.equal(s.store.getState().tasks.find((t) => t.id === 'task-A').resumeNote, 'Previous point');
+  assert.equal(s.store.getState().pendingMutations.length, 0); assert.equal(s.requests.length, 0);
+});
+test('resume note draft guard preserves Vietnamese, normalizes clearing and rejects stale drafts', () => {
+  const core = load('src/services/tasks/taskMutations.ts', {});
+  const original = { ...task(), resumeNote: 'Previous point' };
+  const mutation = core.resumeNoteMutation(original, '  Tiếp tục phần hai\nThêm ví dụ.  ', 'Previous point');
+  assert.equal(mutation.update.resumeNote, 'Tiếp tục phần hai\nThêm ví dụ.');
+  assert.equal(core.resumeNoteMutation(original, ' \n ', 'Previous point').update.resumeNote, '');
+  assert.equal(core.resumeNoteMutation(original, 'Previous point', 'Previous point'), null);
+  assert.throws(() => core.resumeNoteMutation(original, 'New point', 'Old point'), core.ResumeNoteChanged);
+  assert.throws(() => core.resumeNoteMutation(original, 'x'.repeat(1001), 'Previous point'));
+});

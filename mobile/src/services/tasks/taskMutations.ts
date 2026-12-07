@@ -14,6 +14,14 @@ export type TaskMutation = TaskMutationPayload & {
 };
 export const mutationKey = () => `mutation-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+export class ResumeNoteChanged extends Error {}
+export function resumeNoteMutation(task: Task, draft: string, expectedNote: string): TaskMutationPayload | null {
+  const note = draft.trim();
+  if (note.length > 1000) throw new Error('Resume note exceeds 1000 characters');
+  if ((task.resumeNote ?? '') !== expectedNote) throw new ResumeNoteChanged();
+  return (task.resumeNote ?? '') === note ? null : { kind: 'UPDATE', update: { resumeNote: note } };
+}
+
 /** Reapply local intent after reads/acks. Never render two DOING tasks, including remote conflicts. */
 export function overlayTaskMutations(tasks: Task[], operations: TaskMutation[]): Task[] {
   let result = tasks;

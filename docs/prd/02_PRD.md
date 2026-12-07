@@ -1,5 +1,9 @@
 # Product Requirements Document — Orbit
 
+Bổ sung 07/12/2026: [AC ghi điểm dừng để quay lại](06_RESUME_NOTE.md).
+
+Bổ sung 07/12/2026: [AC bước nhỏ đã hoàn thành trong tuần](05_WEEKLY_STEPS.md).
+
 Bổ sung 07/12/2026: [Yêu cầu và AC cho “Bước này vẫn khó”](04_STEP_REFINEMENT.md).
 
 | Thông tin | Giá trị |

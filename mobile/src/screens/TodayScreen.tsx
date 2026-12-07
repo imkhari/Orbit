@@ -1,3 +1,5 @@
+import { ResumeNotePreview } from '../components/ResumeNote';
+import { WeeklyStepsCard } from '../components/WeeklyStepsCard';
 import { useEnergyLabels, useLocale } from '../ui/locale';
 import React, { useEffect, useState } from 'react';
 import { AppState, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -193,6 +195,7 @@ export function TodayScreen({
               <OrbitMark size={46} />
             </View>
             {hero.context && <Text style={styles.subtle}>{hero.context}</Text>}
+            {doingTask && <ResumeNotePreview note={doingTask.resumeNote} compact />}
             {doingTask ? (
               <ActiveFocusMeta timer={activeSession?.timer}
                 stepDuration={activeStep ? t(`${activeStep.estimatedMinutes} phút`, `${activeStep.estimatedMinutes} min`) : undefined}
@@ -212,6 +215,7 @@ export function TodayScreen({
             </Text>}
           </View>
         )}
+        {!captureOpen && <WeeklyStepsCard tasks={tasks} />}
         {pending.length > 0 && <Text accessibilityRole="header" style={styles.listHeading}>{t("Việc đang chờ", "Waiting tasks")}</Text>}
         </>}
         renderItem={({ item }) => (

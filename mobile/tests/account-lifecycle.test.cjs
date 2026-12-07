@@ -54,6 +54,7 @@ function purgeSetup(activeOwner, fail = false) {
   const { purgeAccountData } = load('src/services/purgeAccountData.ts', {
     '../store/useTaskStore': { useTaskStore: tasks }, '../store/useFocusStore': { useFocusStore: focus },
     '../store/useBoardStore': { useBoardStore: boards }, '../store/taskCacheStorage': { waitForTaskCache: async () => {} },
+    './weeklySteps': { removeWeeklyStepsOwner: async () => {} },
     './tasks/stepRefinement': { removeRefinementOwner: async () => {} },
     './focusOutbox': { focusOutbox: { removeOwner: async (owner) => { removed.push(owner); } } },
   });

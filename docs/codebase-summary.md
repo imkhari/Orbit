@@ -100,3 +100,17 @@ Không có webhook/WebSocket Calendar, `/sync/batch-reconcile` hoặc Column ent
 - `StepRefinementModal` được dùng tại Focus/Chi tiết việc; `StepRefinementSession` giữ command đã duyệt trên AsyncStorage trước gửi, tách theo account/API. Đây là retry theo thao tác người dùng, không phải mở rộng offline outbox.
 - Khi replay, đọc lại task hiện tại trước cập nhật cache; không áp bản task cũ trong receipt lên các chỉnh sửa mới. Xóa account cũng xóa command refinement của account đó.
 - [AC và phạm vi](prd/04_STEP_REFINEMENT.md).
+
+## Bổ sung 07/12/2026 — bước nhỏ hoàn thành trong tuần
+
+- `GET /api/v1/users/me/progress/weekly-steps`: snapshot đếm subtask hiện completed với completedAt trong [thứ Hai, thứ Hai kế tiếp), theo `X-Timezone-Offset` IANA; chỉ account hiện tại, không lọc board.
+- `WeeklyStepsCard` tại Hôm nay dùng server total, không suy từ task cache hay XP; snapshot offline qua `WeeklyStepsSession`, key tách account/API và chỉ hiện đúng tuần/timezone. Response cũ có sequence/owner guard.
+- Bỏ tick hoặc xóa bước làm giảm tổng; không triển khai event history vĩnh viễn. [AC WS-01–WS-07](prd/05_WEEKLY_STEPS.md).
+
+## Bổ sung 07/12/2026 — ghi điểm dừng theo công việc
+
+- Task có `resumeNote` (nullable, ≤1000 ký tự), tách `description`; không đưa note vào Gemini/Calendar.
+- `ResumeNoteEditor` từ Focus, preview trong Focus/Hôm nay/Chi tiết việc. Không tự thay timer, XP, status hoặc checklist.
+- Tái sử dụng UPDATE mutation và outbox hiện tại; null/thiếu không thay note, chuỗi rỗng xóa. Draft guard so note khi enqueue để không đè thay đổi mới trong cache.
+- `V3__task_resume_note.sql` thêm cột nullable cho PostgreSQL; SQLite local dùng Hibernate update không reset DB. Giữ hash receipt cũ bằng cách bỏ trường mới khi null trong serialization request.
+- [AC RN-01–RN-08](prd/06_RESUME_NOTE.md).

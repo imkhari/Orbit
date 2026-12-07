@@ -37,6 +37,8 @@ class TaskMutationIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+    @Autowired com.orbit.repository.SubtaskRepository stepRows;
     record Account(String id, String access) {}
     MvcResult call(String method, String path, Account account, Object body) throws Exception {
         var request = request(HttpMethod.valueOf(method), "/api/v1" + path).contentType("application/json");
@@ -226,5 +228,93 @@ class TaskMutationIntegrationTest {
         data(call("POST",path+"/apply",owner,refinement("valid-after-invalid",1)),200);
         data(call("DELETE","/tasks/"+task.path("id").asText(),owner,null),200);
         data(call("POST",path+"/apply",owner,refinement("valid-after-invalid",1)),404);
+    }
+    JsonNode weekly(Account owner) throws Exception { return data(call("GET","/users/me/progress/weekly-steps",owner,null),200); }
+    @Test void weeklyStepsCountsOwnedCurrentCompletedRowsAndDoesNotDoubleCountRetries() throws Exception {
+        var owner=account(); var stranger=account();
+        String id=task(owner).path("id").asText();
+        var saved=data(call("POST","/tasks/"+id+"/subtasks/bulk",owner,Map.of("subtasks",List.of(
+            Map.of("title","First","estimatedMinutes",2),Map.of("title","Second","estimatedMinutes",3)))),201);
+        String step=saved.path("subtasks").get(0).path("id").asText();
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+        var op=Map.<String,Object>of("key","weekly-done","expectedVersion",1,"kind","SUBTASK","subtaskId",step,"completed",true);
+        mutate(owner,id,op,200); mutate(owner,id,op,200);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isEqualTo(1);
+        assertThat(weekly(stranger).path("completedSteps").asInt()).isZero();
+        mutate(owner,id,Map.of("key","weekly-undo","expectedVersion",2,"kind","SUBTASK","subtaskId",step,"completed",false),200);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+        mutate(owner,id,Map.of("key","weekly-redo","expectedVersion",3,"kind","SUBTASK","subtaskId",step,"completed",true),200);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isEqualTo(1);
+        data(call("DELETE","/tasks/"+id,owner,null),200);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+    }
+    @Test void weeklyStepsUsesHalfOpenBoundariesAndIgnoresUndoneOrMissingDates() throws Exception {
+        var owner=account(); String id=task(owner).path("id").asText();
+        var saved=data(call("POST","/tasks/"+id+"/subtasks/bulk",owner,Map.of("subtasks",List.of(
+            Map.of("title","Boundary","estimatedMinutes",2)))),201);
+        String step=saved.path("subtasks").get(0).path("id").asText();
+        java.time.LocalDate monday=java.time.LocalDate.parse(weekly(owner).path("weekStart").asText());
+        var start=monday.atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        for(var stamp:List.of(start.minusMillis(1),start,start.plusSeconds(7*86400L).minusMillis(1),start.plusSeconds(7*86400L))) {
+            setWeeklyFixture(step, true, stamp);
+            int expected=stamp.isBefore(start)||!stamp.isBefore(start.plusSeconds(7*86400L))?0:1;
+            assertThat(weekly(owner).path("completedSteps").asInt()).isEqualTo(expected);
+        }
+        setWeeklyFixture(step, false, start);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+        setWeeklyFixture(step, true, null);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+        data(call("GET","/users/me/progress/weekly-steps",null,null),401);
+    }
+    void setWeeklyFixture(String id, boolean completed, java.time.Instant at) {
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var row = stepRows.findById(UUID.fromString(id)).orElseThrow();
+            row.setIsCompleted(completed); row.setCompletedAt(at); stepRows.saveAndFlush(row);
+        });
+    }
+    @Test void resumeNoteIsSeparateOptionalOwnedAndCanBeCleared() throws Exception {
+        var owner=account(); var stranger=account(); String id=task(owner).path("id").asText();
+        var before=data(call("GET","/tasks/"+id,owner,null),200);
+        int xp=data(call("GET","/users/me/streak",owner,null),200).path("totalXp").asInt();
+        var saved=mutate(owner,id,command("note-save",0,"UPDATE","update",Map.of("resumeNote","  Đã viết ý 1. Lần tới thêm ví dụ cho ý 2.  ")),200);
+        assertThat(saved.path("resumeNote").asText()).isEqualTo("Đã viết ý 1. Lần tới thêm ví dụ cho ý 2.");
+        assertThat(saved.path("title")).isEqualTo(before.path("title"));
+        assertThat(saved.path("description")).isEqualTo(before.path("description"));
+        assertThat(saved.path("subtasks")).isEqualTo(before.path("subtasks"));
+        assertThat(saved.path("status")).isEqualTo(before.path("status"));
+        data(call("PUT","/tasks/"+id,stranger,Map.of("resumeNote","Foreign")),404);
+        var updated=data(call("PUT","/tasks/"+id,owner,Map.of("description","Task notes remain separate")),200);
+        assertThat(updated.path("resumeNote")).isEqualTo(saved.path("resumeNote"));
+        var nullUpdate=new java.util.HashMap<String,Object>();nullUpdate.put("resumeNote",null);
+        assertThat(data(call("PUT","/tasks/"+id,owner,nullUpdate),200).path("resumeNote")).isEqualTo(saved.path("resumeNote"));
+        assertThat(data(call("PUT","/tasks/"+id,owner,Map.of("resumeNote"," \n ")),200).path("resumeNote").isNull()).isTrue();
+        assertThat(data(call("GET","/users/me/streak",owner,null),200).path("totalXp").asInt()).isEqualTo(xp);
+    }
+    @Test void resumeNoteReplayConflictAndLengthGuardKeepUserContent() throws Exception {
+        var owner=account();String id=task(owner).path("id").asText();
+        var op=command("note-stable",0,"UPDATE","update",Map.of("resumeNote","Continue at section 2"));
+        var first=mutate(owner,id,op,200);assertThat(mutate(owner,id,op,200)).isEqualTo(first);
+        mutate(owner,id,command("note-stale",0,"UPDATE","update",Map.of("resumeNote","Stale")),409);
+        data(call("PUT","/tasks/"+id,owner,Map.of("resumeNote","x".repeat(1001))),400);
+        mutate(owner,id,command("note-too-long",1,"UPDATE","update",Map.of("resumeNote","x".repeat(1001))),400);
+        assertThat(data(call("GET","/tasks/"+id,owner,null),200).path("resumeNote").asText()).isEqualTo("Continue at section 2");
+        assertThat(data(call("PUT","/tasks/"+id,owner,Map.of("resumeNote","x".repeat(1000))),200).path("resumeNote").asText()).hasSize(1000);
+    }
+    @Test void legacyUpdateReceiptHashAndResultRemainCompatibleWithNewOptionalField() throws Exception {
+        var owner=account();String id=task(owner).path("id").asText();
+        var body=command("legacy-note-compatible",0,"UPDATE","update",Map.of("title","Legacy result"));
+        var request=json.convertValue(body,com.orbit.dto.request.TaskMutationRequest.class);
+        String canonical=json.writeValueAsString(request);
+        assertThat(canonical).doesNotContain("resumeNote");
+        var legacyResult=(com.fasterxml.jackson.databind.node.ObjectNode)data(call("PUT","/tasks/"+id,owner,Map.of("title","Legacy result")),200);
+        legacyResult.remove("resumeNote");
+        String hash=com.orbit.service.AuthSessionService.hash(id+":"+canonical);
+        jdbc.update("insert into task_mutations (owner_id,mutation_key,task_id,payload_hash,result_json) values (?,?,?,?,?)",
+            owner.id(),"legacy-note-compatible",id,hash,json.writeValueAsString(legacyResult));
+        var replay=mutate(owner,id,body,200);
+        assertThat(replay.path("title").asText()).isEqualTo("Legacy result");
+        assertThat(replay.path("syncVersion").asLong()).isEqualTo(1);
+        assertThat(replay.path("resumeNote").isNull()).isTrue();
+        assertThat(data(call("GET","/tasks/"+id,owner,null),200).path("syncVersion").asLong()).isEqualTo(1);
     }
 }

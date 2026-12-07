@@ -200,6 +200,10 @@ public class TaskServiceImpl implements TaskService {
                 task.setTitle(rawTitle);
             }
         }
+        if (request.resumeNote() != null) {
+            String note = request.resumeNote().trim();
+            task.setResumeNote(note.isEmpty() ? null : note);
+        }
         if (request.description() != null) {
             task.setDescription(request.description().trim());
         }

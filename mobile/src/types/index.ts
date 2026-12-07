@@ -32,6 +32,7 @@ export interface Task {
   boardId: string;
   title: string;
   description?: string;
+  resumeNote?: string | null;
   status: TaskStatus;
   urgency: UrgencyLevel;
   energyRequired: EnergyLevel;
@@ -131,6 +132,7 @@ export interface LogFocusSessionRequest {
 export interface UpdateTaskRequest {
   title?: string;
   description?: string;
+  resumeNote?: string;
   energyRequired?: EnergyLevel;
   urgency?: UrgencyLevel;
   estimatedMinutes?: number;
@@ -146,6 +148,7 @@ export interface TaskResponse {
   boardId?: string;
   title: string;
   description?: string;
+  resumeNote?: string | null;
   status: TaskStatus;
   urgency: UrgencyLevel;
   energyRequired: EnergyLevel;
@@ -260,4 +263,11 @@ export interface StepRefinementCommand {
   stepId: string;
   expectedVersion: number;
   steps: RefinedStep[];
+}
+
+export interface WeeklyStepsResponse {
+  weekStart: string;
+  weekEnd: string;
+  timeZone: string;
+  completedSteps: number;
 }

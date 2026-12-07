@@ -1,3 +1,4 @@
+import { removeWeeklyStepsOwner } from './weeklySteps';
 import { removeRefinementOwner } from './tasks/stepRefinement';
 import type { PersistOptions } from 'zustand/middleware';
 import { useTaskStore } from '../store/useTaskStore';
@@ -25,7 +26,7 @@ export async function purgeAccountData(owner: string) {
   });
   // Await durable snapshots, including the task store's serialized storage writer.
   const results = await Promise.allSettled([
-    persistSnapshot(useTaskStore), persistSnapshot(useFocusStore), persistSnapshot(useBoardStore), focusOutbox.removeOwner(owner), removeRefinementOwner(owner),
+    persistSnapshot(useTaskStore), persistSnapshot(useFocusStore), persistSnapshot(useBoardStore), focusOutbox.removeOwner(owner), removeRefinementOwner(owner), removeWeeklyStepsOwner(owner),
   ]);
   await waitForTaskCache();
   if (results.some((result) => result.status === 'rejected')) throw new Error('Local account cleanup needs retry');

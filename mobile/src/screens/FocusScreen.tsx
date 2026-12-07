@@ -1,3 +1,4 @@
+import { ResumeNoteEditor, ResumeNotePreview } from '../components/ResumeNote';
 import { queueFocusCompletion, authenticatedFocusOwner, syncFocusOutbox } from '../services/focusOutbox';
 import { useLocale } from '../ui/locale';
 import React, { useRef, useState } from 'react';
@@ -35,6 +36,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const retryCompletionAt = useRef(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [editingResumeNote, setEditingResumeNote] = useState<Task | null>(null);
   const [refining, setRefining] = useState<Subtask | null>(null);
 
   if (!doingTask) {
@@ -139,6 +141,12 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
           )}
         </View>
 
+        <View style={styles.resumeNote}>
+          <ResumeNotePreview note={doingTask.resumeNote} />
+          <ActionButton variant="quiet" label={doingTask.resumeNote ? t('Sửa điểm dừng', 'Edit stopping point') : t('Ghi điểm dừng', 'Leave a stopping point')}
+            disabled={isSubmitting} onPress={() => setEditingResumeNote(doingTask)} />
+        </View>
+
         <View style={styles.timerSection}>
           <FocusTimer initialMinutes={minutes} timer={timer} checklistProgress={steps.length ? completed / steps.length : undefined}
             onChange={focus.setTimer} onComplete={finishSession} />
@@ -171,6 +179,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         <ActionButton label={activeStep ? t("Xong bước này", "Finish this step") : t('Hoàn thành việc')}
           onPress={() => void saveAction(activeStep)} disabled={isSubmitting} />
       </View>
+      {editingResumeNote && <ResumeNoteEditor task={editingResumeNote} onClose={() => setEditingResumeNote(null)} />}
       {refining && <StepRefinementModal task={doingTask} step={refining} onClose={() => setRefining(null)} />}
     </SafeAreaView>
   );
@@ -187,6 +196,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 3, borderLeftColor: colors.accent,
     backgroundColor: colors.surface, padding: 16, gap: 6 },
   stepLabel: { color: colors.accent, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  resumeNote: { gap: 8 },
   timerSection: { paddingVertical: 8, gap: 8 },
   footer: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border },
   checklist: { padding: 8, gap: 8 },
