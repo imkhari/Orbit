@@ -312,6 +312,35 @@ class AccountIsolationTest {
             .andExpect(jsonPath("$.data.connected").value(false));
     }
 
+    @Test
+    void concurrentBoardCreationRespectsFiveActiveBoardLimit() throws Exception {
+        Account owner = register("board-limit");
+        assertThat(data(call(GET, "/boards", owner.access(), null), 200).size()).isEqualTo(3);
+        call(POST, "/boards", owner.access(), Map.of("title", "Board 4")).andExpect(status().isCreated());
+
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var start = new CountDownLatch(1);
+            var first = pool.submit(() -> {
+                start.await();
+                return call(POST, "/boards", owner.access(), Map.of("title", "Board 5A"))
+                    .andReturn().getResponse().getStatus();
+            });
+            var second = pool.submit(() -> {
+                start.await();
+                return call(POST, "/boards", owner.access(), Map.of("title", "Board 5B"))
+                    .andReturn().getResponse().getStatus();
+            });
+            start.countDown();
+            assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(201, 409);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(data(call(GET, "/boards", owner.access(), null), 200).size()).isEqualTo(5);
+    }
+
     private void stubGoogle(boolean calendar) throws Exception {
         when(google.ready(calendar)).thenReturn(true);
         when(google.authorizationUrl(anyString(), anyString(), eq(calendar))).thenAnswer(call ->

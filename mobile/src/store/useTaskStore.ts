@@ -74,11 +74,11 @@ export interface TaskStoreState {
 }
 
 const DEFAULT_STREAK: StreakState = {
-  currentStreak: 5,
-  longestStreak: 5,
-  freezeCredits: 2,
+  currentStreak: 0,
+  longestStreak: 0,
+  freezeCredits: 1,
   streakState: 'ACTIVE',
-  totalXp: 150,
+  totalXp: 0,
   currentLevel: 1,
   isFrozenToday: false,
   gentleMessage: 'Mỗi bước nhỏ đều tạo nên bước nhảy lớn 🌿',
@@ -207,11 +207,11 @@ export const useTaskStore = create<TaskStoreState>()(
           if (generation !== workspaceGeneration) return;
           set({
             streak: {
-              currentStreak: data.currentStreak ?? 5,
-              longestStreak: data.longestStreak ?? 5,
-              freezeCredits: data.freezeCredits ?? 2,
+              currentStreak: data.currentStreak ?? 0,
+              longestStreak: data.longestStreak ?? 0,
+              freezeCredits: data.freezeCredits ?? 1,
               streakState: data.streakState ?? 'ACTIVE',
-              totalXp: data.totalXp ?? 150,
+              totalXp: data.totalXp ?? 0,
               currentLevel: data.currentLevel ?? 1,
               isFrozenToday: Boolean(data.isFrozenToday),
               gentleMessage: data.gentleMessage ?? 'Mỗi bước nhỏ đều tạo nên bước nhảy lớn 🌿',

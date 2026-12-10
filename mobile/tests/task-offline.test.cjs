@@ -250,3 +250,14 @@ test('resume note draft guard preserves Vietnamese, normalizes clearing and reje
   assert.throws(() => core.resumeNoteMutation(original, 'New point', 'Old point'), core.ResumeNoteChanged);
   assert.throws(() => core.resumeNoteMutation(original, 'x'.repeat(1001), 'Previous point'));
 });
+test('fresh workspace uses neutral new-account streak defaults', async () => {
+  const s = await setup();
+  s.store.getState().bindWorkspace('fresh-user');
+  const { streak } = s.store.getState();
+  assert.equal(streak.currentStreak, 0);
+  assert.equal(streak.longestStreak, 0);
+  assert.equal(streak.freezeCredits, 1);
+  assert.equal(streak.totalXp, 0);
+  assert.equal(streak.currentLevel, 1);
+  assert.equal(streak.streakState, 'ACTIVE');
+});

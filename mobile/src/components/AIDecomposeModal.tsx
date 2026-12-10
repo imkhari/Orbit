@@ -203,7 +203,7 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
   return (
     <Modal visible={visible} transparent animationType="none"
       onRequestClose={() => { if (!saving.current) onClose(); }}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={styles.overlay} enabled={Platform.OS === 'ios'} behavior="padding">
         <SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']}>
           <View style={styles.header}>
             <ScreenHeader title={t('Chia việc thành các bước', 'Break down task')}

@@ -5,6 +5,7 @@ import com.orbit.dto.response.SubtaskResponse;
 import com.orbit.dto.response.TaskResponse;
 import com.orbit.entity.Subtask;
 import com.orbit.entity.Task;
+import com.orbit.exception.InvalidInputException;
 import com.orbit.exception.ResourceNotFoundException;
 import com.orbit.repository.SubtaskRepository;
 import com.orbit.repository.TaskRepository;
@@ -16,7 +17,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -37,31 +44,71 @@ public class SubtaskServiceImpl implements SubtaskService {
 
         log.info("Saving {} bulk subtasks for task ID: {}", request.subtasks().size(), taskId);
 
+        Set<UUID> seenIds = new HashSet<>();
         for (var item : request.subtasks()) {
             if (item.estimatedMinutes() == null || item.estimatedMinutes() < 1 || item.estimatedMinutes() > 20) {
-                throw new com.orbit.exception.InvalidInputException("Mỗi bước nhỏ cần từ 1 đến 20 phút.");
+                throw new InvalidInputException("Mỗi bước nhỏ cần từ 1 đến 20 phút.");
+            }
+            if (item.id() != null && !seenIds.add(item.id())) {
+                throw new InvalidInputException("Danh sách bước nhỏ chứa mã bước bị trùng.");
             }
         }
 
-        // Xóa các bước cũ nếu có để thay thế bằng danh sách mới đã được người dùng phê duyệt
-        task.getSubtasks().clear();
+        Map<UUID, Subtask> existingById = new HashMap<>();
+        for (Subtask existing : task.getSubtasks()) {
+            if (existing.getId() != null) {
+                existingById.put(existing.getId(), existing);
+            }
+        }
 
         int defaultOrder = 1;
+        Set<UUID> keptIds = new HashSet<>();
+        List<Subtask> newSubtasks = new ArrayList<>();
         for (BulkSubtasksRequest.SubtaskItemRequest item : request.subtasks()) {
+            int order = item.stepOrder() != null ? item.stepOrder() : defaultOrder++;
             boolean completed = Boolean.TRUE.equals(item.isCompleted());
-            Subtask subtask = Subtask.builder()
-                    .task(task)
-                    .title(item.title().trim())
-                    .estimatedMinutes(item.estimatedMinutes() != null ? item.estimatedMinutes() : 15)
-                    .energyLevel(item.energyLevel() != null ? item.energyLevel() : Task.EnergyRequirement.LOW)
-                    .stepOrder(item.stepOrder() != null ? item.stepOrder() : defaultOrder++)
-                    .isCompleted(completed)
-                    .completedAt(completed ? Instant.now() : null)
-                    .completionXpAwarded(completed)
-                    .build();
+            Task.EnergyRequirement energy = item.energyLevel() != null ? item.energyLevel() : Task.EnergyRequirement.LOW;
 
-            task.getSubtasks().add(subtask);
+            if (item.id() != null && existingById.containsKey(item.id())) {
+                Subtask existing = existingById.get(item.id());
+                existing.setTitle(item.title().trim());
+                existing.setEstimatedMinutes(item.estimatedMinutes());
+                existing.setEnergyLevel(energy);
+                existing.setStepOrder(order);
+
+                boolean wasCompleted = Boolean.TRUE.equals(existing.getIsCompleted());
+                if (wasCompleted && existing.getCompletionXpAwarded() == null) {
+                    existing.setCompletionXpAwarded(true);
+                }
+                if (completed) {
+                    if (!wasCompleted) {
+                        existing.setCompletedAt(Instant.now());
+                        existing.setCompletionXpAwarded(true);
+                    }
+                } else {
+                    existing.setCompletedAt(null);
+                }
+                existing.setIsCompleted(completed);
+                keptIds.add(existing.getId());
+            } else {
+                Subtask subtask = Subtask.builder()
+                        .task(task)
+                        .title(item.title().trim())
+                        .estimatedMinutes(item.estimatedMinutes())
+                        .energyLevel(energy)
+                        .stepOrder(order)
+                        .isCompleted(completed)
+                        .completedAt(completed ? Instant.now() : null)
+                        .completionXpAwarded(completed)
+                        .build();
+                newSubtasks.add(subtask);
+            }
         }
+
+        task.getSubtasks().removeIf(step -> step.getId() == null || !keptIds.contains(step.getId()));
+        task.getSubtasks().addAll(newSubtasks);
+        task.getSubtasks().sort(Comparator.comparing(
+                Subtask::getStepOrder, Comparator.nullsLast(Comparator.naturalOrder())));
 
         task.setSyncVersion(task.getSyncVersion() + 1);
         Task savedTask = taskRepository.saveAndFlush(task);

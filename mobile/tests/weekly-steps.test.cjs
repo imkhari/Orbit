@@ -85,3 +85,47 @@ test('malformed or wrong-week provider data is never accepted as a fresh count',
   }
   assert.equal(s.disk.size, 0);
 });
+test('apiClient preserves explicit X-Timezone-Offset, falls back to UTC, and keeps only UUID subtask IDs', async () => {
+  let deviceTimeZone = 'Asia/Ho_Chi_Minh';
+  const requests = [];
+  const scope = { exports: {} };
+  const output = ts.transpileModule(fs.readFileSync('src/services/api.ts', 'utf8'), { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true,
+  } }).outputText;
+  vm.runInNewContext(output, {
+    exports: scope.exports,
+    __DEV__: true,
+    process: { env: {} },
+    Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: deviceTimeZone }) }) },
+    Date, Error, Promise, JSON, Set, RegExp, encodeURIComponent,
+    require: (name) => ({
+      axios: require('axios'),
+      'react-native': { Platform: { OS: 'android' } },
+      './tasks/taskMutations': { mutationBody: (op) => op },
+      '../store/useAuthStore': { useAuthStore: { getState: () => ({ sessionRevision: 1, token: 'tok', refreshToken: null }) } },
+    })[name] ?? require(name),
+  });
+  const { apiClient, TaskService } = scope.exports;
+  apiClient.defaults.adapter = async (config) => {
+    requests.push(config);
+    return { data: { success: true, data: { id: 'task-1', subtasks: [] } }, status: 200, statusText: 'OK', headers: {}, config };
+  };
+
+  await apiClient.get('/users/me/progress/weekly-steps', { headers: { 'X-Timezone-Offset': 'UTC' } });
+  assert.equal(requests[0].headers.get('X-Timezone-Offset'), 'UTC');
+
+  deviceTimeZone = '';
+  await apiClient.get('/tasks');
+  assert.equal(requests[1].headers.get('X-Timezone-Offset'), 'UTC');
+
+  const validUuid = '550e8400-e29b-41d4-a716-446655440000';
+  await TaskService.applySubtasks('task-1', [
+    { id: validUuid, title: 'Keep existing', estimatedMinutes: 4, energyLevel: 'LOW', stepOrder: 1, isCompleted: true },
+    { id: 'proposal-0', title: 'AI step', estimatedMinutes: 3, energyLevel: 'LOW', stepOrder: 2, isCompleted: false },
+    { id: '', title: 'Manual step', estimatedMinutes: 5, energyLevel: 'MEDIUM', stepOrder: 3, isCompleted: false },
+  ]);
+  const sent = JSON.parse(requests[2].data);
+  assert.equal(sent.subtasks[0].id, validUuid);
+  assert.equal('id' in sent.subtasks[1], false);
+  assert.equal('id' in sent.subtasks[2], false);
+});

@@ -53,7 +53,11 @@ public class BoardServiceImpl implements BoardService {
 
         // Tự động khởi tạo 3 bảng mẫu nếu người dùng chưa có bảng nào (ADHD starter pack)
         if (boards.isEmpty()) {
-            boards = initializeDefaultBoards(user);
+            user = resolveUserForUpdate(userId);
+            boards = boardRepository.findByUserIdAndIsArchivedFalseOrderByPositionAsc(user.getId());
+            if (boards.isEmpty()) {
+                boards = initializeDefaultBoards(user);
+            }
         }
 
         if (includeArchived) boards = boardRepository.findByUserIdOrderByPositionAsc(user.getId());
@@ -75,7 +79,7 @@ public class BoardServiceImpl implements BoardService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public BoardResponse createBoard(UUID userId, CreateBoardRequest request) {
-        User user = resolveUser(userId);
+        User user = resolveUserForUpdate(userId);
 
         // Edge Case 07: Khóa trần tối đa 5 bảng hoạt động để chống phân tán tâm trí (Anti-procrastination)
         long activeBoardCount = boardRepository.countByUserIdAndIsArchivedFalse(user.getId());
@@ -104,7 +108,7 @@ public class BoardServiceImpl implements BoardService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public BoardResponse updateBoard(UUID userId, UUID boardId, UpdateBoardRequest request) {
-        User user = resolveUser(userId);
+        User user = resolveUserForUpdate(userId);
         Board board = boardRepository.findByIdAndUserId(boardId, user.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Bảng công việc", boardId));
 
@@ -141,7 +145,7 @@ public class BoardServiceImpl implements BoardService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public BoardResponse archiveBoard(UUID userId, UUID boardId) {
-        User user = resolveUser(userId);
+        User user = resolveUserForUpdate(userId);
         Board board = boardRepository.findByIdAndUserId(boardId, user.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Bảng công việc", boardId));
 
@@ -156,7 +160,7 @@ public class BoardServiceImpl implements BoardService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteBoard(UUID userId, UUID boardId) {
-        User user = resolveUser(userId);
+        User user = resolveUserForUpdate(userId);
         Board board = boardRepository.findByIdAndUserId(boardId, user.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Bảng công việc", boardId));
 
@@ -235,6 +239,11 @@ public class BoardServiceImpl implements BoardService {
 
     private User resolveUser(UUID userId) {
         return userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Tài khoản", userId));
+    }
+
+    private User resolveUserForUpdate(UUID userId) {
+        return userRepository.lockById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("Tài khoản", userId));
     }
 }

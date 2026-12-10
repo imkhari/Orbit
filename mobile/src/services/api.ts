@@ -69,7 +69,9 @@ apiClient.interceptors.request.use((config: SessionRequest) => {
     throw new CanceledError('Orbit account changed');
   }
   config.orbitRevision = session.sessionRevision;
-  config.headers.set('X-Timezone-Offset', Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh');
+  if (!config.headers.has('X-Timezone-Offset')) {
+    config.headers.set('X-Timezone-Offset', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+  }
   if (session.token && !publicAuthPaths.has(config.url ?? '')) {
     config.headers.set('Authorization', `Bearer ${session.token}`);
   } else {
@@ -312,8 +314,10 @@ export const TaskService = {
       isCompleted?: boolean;
     }>
   ): Promise<{ task: Task; subtasks: Subtask[] }> => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const payload = {
       subtasks: subtasks.map((s, idx) => ({
+        ...(s.id && uuidPattern.test(s.id) ? { id: s.id } : {}),
         title: s.title.trim(),
         estimatedMinutes: s.estimatedMinutes ?? 15,
         energyLevel: s.energyLevel ?? 'LOW',

@@ -58,7 +58,8 @@ export const useSettingsStore = create<SettingsState>()(
             await SoundscapeService.stop();
             set({ isSoundscapePlaying: false });
           } else {
-            await SoundscapeService.play(soundscape);
+            const started = await SoundscapeService.play(soundscape);
+            if (!started) set({ isSoundscapePlaying: false });
           }
         }
       },
@@ -72,8 +73,8 @@ export const useSettingsStore = create<SettingsState>()(
           set({ isSoundscapePlaying: false });
         } else {
           const soundToPlay = currentSoundscape === 'NONE' ? 'BROWN_NOISE' : currentSoundscape;
-          set({ soundscape: soundToPlay, isSoundscapePlaying: true });
-          await SoundscapeService.play(soundToPlay);
+          const started = await SoundscapeService.play(soundToPlay);
+          set({ soundscape: soundToPlay, isSoundscapePlaying: started });
         }
       },
 

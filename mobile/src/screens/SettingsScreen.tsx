@@ -172,14 +172,12 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
                 <Text style={styles.muted}>{t("Khiên tự động bảo vệ chuỗi ngày nếu bạn bỏ lỡ một ngày.", "Shields protect your streak when you miss a day.")}</Text>
               </View>
             )}
-            <SettingRow label={t("Trợ năng và thông báo", "Accessibility and notifications")} expanded={section === 'accessibility'}
+            <SettingRow label={t("Trợ năng", "Accessibility")} expanded={section === 'accessibility'}
               onPress={() => setSection(section === 'accessibility' ? null : 'accessibility')} />
             {section === 'accessibility' && (
               <View style={styles.detail}>
                 {[
                   { label: t("Rung phản hồi", "Haptic feedback"), value: settings.hapticFeedbackEnabled, change: settings.toggleHapticFeedback },
-                  { label: t("Nhắc nhở nhẹ", "Gentle reminders"), value: settings.gentleNotificationsEnabled, change: settings.toggleGentleNotifications },
-                  { label: t("Giảm nhấn việc quá hạn", "Reduce overdue emphasis"), value: settings.hideRedAlerts, change: settings.toggleHideRedAlerts },
                 ].map(({ label, value, change }) => (
                   <View key={label} style={styles.toggle}>
                     <Text style={styles.rowLabel}>{label}</Text>
@@ -209,7 +207,7 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
 
       {isEditingName && (
         <Modal visible transparent animationType="none" onRequestClose={closeNameEditor}>
-          <KeyboardAvoidingView style={styles.modal} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <KeyboardAvoidingView style={styles.modal} enabled={Platform.OS === 'ios'} behavior="padding">
             <View style={styles.editor}>
               <ScreenHeader title={t('Tên hiển thị')} onClose={closeNameEditor} />
               <TextInput accessibilityLabel={t('Tên hiển thị')} style={[styles.input, !!nameError && styles.inputInvalid]} autoFocus maxLength={50}
