@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * DTO nhận danh sách các bước con (Subtasks) đã được người dùng phê duyệt để lưu hàng loạt vào DB.
@@ -19,6 +20,8 @@ public record BulkSubtasksRequest(
         List<SubtaskItemRequest> subtasks
 ) {
     public record SubtaskItemRequest(
+            UUID id,
+
             @NotBlank(message = "Tiêu đề bước con không được để trống")
             @Size(max = 255, message = "Tiêu đề không được vượt quá 255 ký tự")
             String title,
@@ -43,6 +46,16 @@ public record BulkSubtasksRequest(
             if (isCompleted == null) {
                 isCompleted = false;
             }
+        }
+
+        public SubtaskItemRequest(
+                String title,
+                Integer estimatedMinutes,
+                Task.EnergyRequirement energyLevel,
+                Integer stepOrder,
+                Boolean isCompleted
+        ) {
+            this(null, title, estimatedMinutes, energyLevel, stepOrder, isCompleted);
         }
     }
 }

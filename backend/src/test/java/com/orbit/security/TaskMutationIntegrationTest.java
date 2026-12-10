@@ -317,4 +317,36 @@ class TaskMutationIntegrationTest {
         assertThat(replay.path("resumeNote").isNull()).isTrue();
         assertThat(data(call("GET","/tasks/"+id,owner,null),200).path("syncVersion").asLong()).isEqualTo(1);
     }
+    @Test void bulkSavePreservesExistingSubtaskTimestampsAndXpFlag() throws Exception {
+        var owner=account();
+        String id=task(owner).path("id").asText();
+        int initialXp=data(call("GET","/users/me/streak",owner,null),200).path("totalXp").asInt();
+        var created=data(call("POST","/tasks/"+id+"/subtasks/bulk",owner,Map.of("subtasks",List.of(
+            Map.of("title","Step 1","estimatedMinutes",4,"stepOrder",1),
+            Map.of("title","Step 2","estimatedMinutes",5,"stepOrder",2)))),201);
+        String step1Id=created.path("subtasks").get(0).path("id").asText();
+        String step2Id=created.path("subtasks").get(1).path("id").asText();
+        data(call("PATCH","/tasks/"+id+"/subtasks/"+step1Id+"/toggle",owner,null),200);
+        data(call("PATCH","/tasks/"+id+"/subtasks/"+step2Id+"/toggle",owner,null),200);
+        assertThat(data(call("GET","/users/me/streak",owner,null),200).path("totalXp").asInt()).isEqualTo(initialXp+10);
+
+        java.time.LocalDate monday=java.time.LocalDate.parse(weekly(owner).path("weekStart").asText());
+        java.time.Instant lastWeek=monday.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().minusSeconds(3*86400L);
+        setWeeklyFixture(step1Id, true, lastWeek);
+        data(call("PATCH","/tasks/"+id+"/subtasks/"+step2Id+"/toggle",owner,null),200);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+
+        var updated=data(call("POST","/tasks/"+id+"/subtasks/bulk",owner,Map.of("subtasks",List.of(
+            Map.of("id",step1Id,"title","Step 1 updated","estimatedMinutes",4,"stepOrder",1,"isCompleted",true),
+            Map.of("id",step2Id,"title","Step 2","estimatedMinutes",5,"stepOrder",2,"isCompleted",false),
+            Map.of("title","Step 3 new","estimatedMinutes",6,"stepOrder",3,"isCompleted",false)))),201);
+        assertThat(updated.path("subtasks").size()).isEqualTo(3);
+        assertThat(updated.path("subtasks").get(0).path("id").asText()).isEqualTo(step1Id);
+        assertThat(java.time.Instant.parse(updated.path("subtasks").get(0).path("completedAt").asText())).isEqualTo(lastWeek);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isZero();
+
+        data(call("PATCH","/tasks/"+id+"/subtasks/"+step2Id+"/toggle",owner,null),200);
+        assertThat(data(call("GET","/users/me/streak",owner,null),200).path("totalXp").asInt()).isEqualTo(initialXp+10);
+        assertThat(weekly(owner).path("completedSteps").asInt()).isEqualTo(1);
+    }
 }

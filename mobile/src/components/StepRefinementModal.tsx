@@ -35,6 +35,7 @@ export function StepRefinementModal({ task, step, onClose }: { task: Task; step:
     scope.taskId, scope.stepId, version, () => useAuthStore.getState().sessionRevision === scope.revision
       && useTaskStore.getState().workspaceOwner === scope.owner);
   const [session, setSession] = useState(() => createSession(task.syncVersion ?? 0));
+  const [stepTitle, setStepTitle] = useState(step.title);
   const [reason, setReason] = useState<StepDifficulty | null>(null);
   const [context, setContext] = useState('');
   const [steps, setSteps] = useState<RefinedStep[]>([]);
@@ -137,6 +138,7 @@ export function StepRefinementModal({ task, step, onClose }: { task: Task; step:
       setBusy(false);
       session.close();
       setSession(createSession(latest.syncVersion ?? 0));
+      setStepTitle(target.title);
       setConflict(false); setPending(false);
       setNotice(t(`Nội dung hiện tại: ${target.title}. Hãy xem lại gợi ý trước khi áp dụng.`, `Current step: ${target.title}. Review your draft before applying.`));
     } catch (error) { failure(error); }
@@ -152,7 +154,7 @@ export function StepRefinementModal({ task, step, onClose }: { task: Task; step:
       <KeyboardAvoidingView style={styles.screen} enabled={Platform.OS === 'ios'} behavior="padding">
         <View style={styles.header}><ScreenHeader title={t('Bước này vẫn khó', 'Make this step easier')} onClose={close} /></View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={styles.title}>{step.title}</Text>
+          <Text style={styles.title}>{stepTitle}</Text>
           <Text style={styles.muted}>{t('Điều gì đang khiến bạn khó bắt đầu?', 'What is making it hard to start?')}</Text>
           {reasons.map(({ id, label }) => <Pressable key={id} style={[styles.reason, reason === id && styles.selected]}
             disabled={busy || pending || unavailable} accessibilityRole="radio" accessibilityState={{ checked: reason === id, disabled: busy || pending || unavailable }}

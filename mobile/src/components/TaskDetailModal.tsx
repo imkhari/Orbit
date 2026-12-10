@@ -209,7 +209,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                       </Pressable>
                       <Pressable style={styles.remove} accessibilityRole="button" disabled={busy}
                         accessibilityLabel={t(`Xóa bước ${step.title}`, `Remove step ${step.title}`)}
-                        onPress={() => void run(async () => setFailure(!await onApplySubtasks(task.id, steps.filter((item) => item.id !== step.id))))}>
+                        onPress={() => void run(async () => setFailure(!await onApplySubtasks(task.id, steps.filter((item) => item.id !== step.id).map((item, idx) => ({ ...item, stepOrder: idx + 1 })))))}>
                         <Text style={styles.muted}>×</Text>
                       </Pressable>
                     </View>

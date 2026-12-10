@@ -62,7 +62,7 @@ export function WeeklyStepsCard({ tasks }: { tasks: Task[] }) {
     </View>
     {data ? <>
       <Text style={styles.total} accessibilityLiveRegion="polite">
-        {t(`${data.completedSteps} bước nhỏ đã xong`, `${data.completedSteps} small steps completed`)}
+        {t(`${data.completedSteps} bước nhỏ đã xong`, `${data.completedSteps} small ${data.completedSteps === 1 ? 'step' : 'steps'} completed`)}
       </Text>
       <Text style={styles.muted}>{date(data.weekStart)} – {date(data.weekEnd)}</Text>
       {data.completedSteps === 0 && <Text style={styles.muted}>{t('Chưa có bước hoàn thành nào được ghi nhận trong tuần này.', 'No completed steps recorded this week yet.')}</Text>}
