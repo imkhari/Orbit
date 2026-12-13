@@ -1,0 +1,14 @@
+# Only build inputs enter the context; local credentials and databases stay out.
+**
+!.mvn/
+!.mvn/**
+!mvnw
+!pom.xml
+!src/
+!src/**
+**/application-secret.*
+**/application-local.*
+**/*.secret.yml
+**/*.secret.properties
+**/*.sqlite*
+**/.env*

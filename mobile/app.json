@@ -2,6 +2,7 @@
   "expo": {
     "name": "Orbit",
     "slug": "orbit-adhd",
+    "owner": "imkharis-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,6 +20,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "72726268-c9e6-4c6d-983a-811e438d4987"
+      }
     },
     "plugins": [
       "expo-asset",

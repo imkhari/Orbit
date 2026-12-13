@@ -53,3 +53,57 @@ jobs:
       - run: npm run test:release
       - run: npm run typecheck
       - run: npm run lint
+
+  container:
+    name: Backend container (Java 17 / PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: orbit_ci
+          POSTGRES_USER: orbit_ci
+          POSTGRES_PASSWORD: ci-only-disposable-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U orbit_ci -d orbit_ci"
+          --health-interval=5s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build backend image
+        run: docker build --tag orbit-backend:ci backend
+      - name: Start production profile against disposable PostgreSQL
+        run: |
+          docker run --detach --name orbit-backend-ci --network host \
+            --env DB_URL=jdbc:postgresql://127.0.0.1:5432/orbit_ci \
+            --env DB_USERNAME=orbit_ci --env DB_PASSWORD=ci-only-disposable-password \
+            --env JWT_SECRET=ci-only-signing-key-at-least-32-bytes \
+            --env MAIL_API_KEY=ci-placeholder-not-a-real-provider-key \
+            --env MAIL_FROM=qa@example.test \
+            orbit-backend:ci
+      - name: Check production health
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request
+          for attempt in range(45):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=2) as response:
+                      if response.status == 200 and json.load(response).get('status') == 'UP':
+                          print('Production container health: UP')
+                          break
+              except (OSError, ValueError):
+                  pass
+              time.sleep(2)
+          else:
+              raise SystemExit('Production container did not become healthy')
+          PY
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs orbit-backend-ci || true
+      - name: Stop disposable backend
+        if: always()
+        run: docker rm --force orbit-backend-ci || true

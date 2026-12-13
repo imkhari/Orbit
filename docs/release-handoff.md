@@ -5,6 +5,8 @@ Trạng thái hiện tại nằm ở [báo cáo 13/12/2026](release-readiness-20
 
 ## Backend dùng độc lập
 
+Đang thiết lập trên Render: xem [Docker, env và các điều kiện còn thiếu](render-deployment.md).
+
 Chuẩn bị nơi chạy Java 17+, HTTPS và PostgreSQL mới riêng cho Orbit.
 Không dùng file SQLite cá nhân cho deployment hoặc thử migration.
 
@@ -31,7 +33,14 @@ Không đổi key của connection đang lưu. Xem [nghiệm thu Google local](g
 
 ## Expo và APK
 
-Tạo tài khoản tại https://expo.dev/signup. Từ mobile:
+Project đã tạo trong phiên làm việc 13/12/2026:
+[@imkharis-team/orbit-adhd](https://expo.dev/accounts/imkharis-team/projects/orbit-adhd),
+ID `72726268-c9e6-4c6d-983a-811e438d4987`. `mobile/app.json` đã liên kết owner/projectId;
+không cần tạo project thứ hai. Đăng nhập website không tự đăng nhập EAS CLI trên máy.
+Đã hoàn tất device login EAS CLI với username `imkhari` trong phiên này; không
+lưu token hoặc mã đăng nhập vào repo.
+
+Với bản clone chưa liên kết, tạo tài khoản tại https://expo.dev/signup. Từ mobile:
 
 ```bash
 npx eas-cli login

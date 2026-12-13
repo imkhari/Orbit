@@ -162,12 +162,14 @@ npm run start -- --go --localhost --android
 
 ### CI tự động
 
-[Orbit CI](.github/workflows/ci.yml) chạy khi push lên bất kỳ nhánh nào, mở/cập nhật pull request hoặc chạy thủ công trong GitHub → Actions → Orbit CI. Hai job kiểm tra độc lập:
+[Orbit CI](.github/workflows/ci.yml) chạy khi push lên bất kỳ nhánh nào, mở/cập nhật pull request hoặc chạy thủ công trong GitHub → Actions → Orbit CI. Ba job kiểm tra độc lập:
 
 - **Backend:** Java 17, Maven Wrapper, toàn bộ tests (SQLite tạm và provider AI giả lập, không cần database bên ngoài hay secret).
 - **Mobile:** Node theo `.nvmrc`, `npm ci`, tests, TypeScript và ESLint. Lỗi lint làm job thất bại; các cảnh báo hiện có vẫn được hiển thị.
 
-CI này kiểm tra mã nguồn; chưa build APK, deploy hoặc thay thế nghiệm thu trên điện thoại thật. Kết quả Actions chỉ xuất hiện sau khi workflow được đẩy lên GitHub.
+Job **Backend container** build Docker image Java 17 và kiểm tra health với profile production trên PostgreSQL tạm. Email dùng giá trị thử, không kiểm chứng gửi email thật.
+
+CI này chưa build APK, deploy công khai hoặc thay thế nghiệm thu trên điện thoại thật. Kết quả Actions chỉ xuất hiện sau khi workflow được đẩy lên GitHub.
 
 <a id="google"></a>
 
