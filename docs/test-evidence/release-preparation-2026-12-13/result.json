@@ -54,9 +54,19 @@
     "lintWarnings": 35,
     "androidExport": "pass"
   },
-  "backendHttps": "blocked: owner has no deployment account/URL",
-  "easApk": "blocked: owner has no Expo/EAS account and backend URL",
+  "backendHttps": "pending: Render account and Supabase orbit project confirmed; database password and production mail config still required",
+  "easApk": "pending: Expo/EAS authenticated, project linked; HTTPS backend and APK signing/build not completed",
   "physicalDevice": "not tested",
   "demoVideo": "not recorded",
-  "mainMergeAndTag": "not performed: release gates pending"
+  "mainMergeAndTag": "not performed: release gates pending",
+  "deploymentConfiguration": {
+    "localDatabase": "SQLite",
+    "deploymentDatabase": "Supabase PostgreSQL",
+    "deploymentSchema": "orbit",
+    "backendHost": "Render",
+    "legacyNeonDatasourceRemovedLocally": true,
+    "supabasePasswordStoredInGit": false,
+    "cloudMigrationExecuted": false,
+    "renderDeploymentVerified": false
+  }
 }

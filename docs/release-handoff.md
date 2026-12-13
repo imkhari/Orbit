@@ -7,7 +7,7 @@ Trạng thái hiện tại nằm ở [báo cáo 13/12/2026](release-readiness-20
 
 Đang thiết lập trên Render: xem [Docker, env và các điều kiện còn thiếu](render-deployment.md).
 
-Chuẩn bị nơi chạy Java 17+, HTTPS và PostgreSQL mới riêng cho Orbit.
+Đã chốt Render chạy Java 17+/HTTPS, Supabase PostgreSQL của project orbit cho bản deploy.
 Không dùng file SQLite cá nhân cho deployment hoặc thử migration.
 
 ```bash

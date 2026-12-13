@@ -44,14 +44,27 @@ deploy sau khi hoàn tất env; chưa chạy migration lên Supabase trong lư�
 [Hướng dẫn kết nối](https://supabase.com/docs/guides/database/connecting-to-postgres)
 và [custom schemas](https://supabase.com/docs/guides/api/using-custom-schemas).
 
-Project có URL PostgreSQL trong file cấu hình riêng nhưng kiểm tra kết nối chỉ đọc
-Neon cũ chưa thành công. Không suy ra credential còn dùng được, database rỗng hoặc schema
-đã sẵn sàng Flyway. Không tự đưa URL/credential này lên Render hoặc chạy migration.
-Chưa tìm thấy MAIL_API_KEY/MAIL_FROM trong cấu hình riêng đã kiểm tra.
+## Quyết định môi trường và trạng thái triển khai
 
-Tạo PostgreSQL riêng, rỗng cho deployment Orbit, cùng region Singapore nếu backend
-ở Singapore. Không dùng database của app khác hoặc database có Hibernate schema
-cũ chưa khảo sát. Với database có sẵn, xem [kế hoạch migration](beta-readiness.md).
+Chủ dự án chốt dùng Supabase cho bản deploy ngày 13/12/2026. Không tạo database
+Render và không dùng Neon. SQLite cá nhân vẫn giữ nguyên, không tự migrate dữ liệu
+sang Supabase. URL/username/password Neon cũ đã được gỡ khỏi file secret local để
+không vô tình override cấu hình sau này; JWT/Gemini/Google riêng được giữ nguyên.
+
+Mẫu cấu hình chính: `backend/.env.production.example`. File riêng
+`backend/.env.production.local` được Git bỏ qua, chỉ dùng để chuẩn bị giá trị
+nhập Render; Spring không tự đọc file đó. File có thể chứa JWT/Gemini/key nên
+không in, upload, chụp hoặc đưa vào Git. Phải nhập đầy đủ database password và
+email thật trước khi deploy; giá trị để trống không được coi là đã cấu hình.
+
+**Chưa deploy:** Docker image và schema riêng đã được CI xác minh với PostgreSQL
+tạm ([run 49119890246](https://github.com/imkhari/Orbit/actions/runs/49119890246));
+chưa chứng minh kết nối Supabase thật hoặc health URL Render. Không chạy V1 thủ
+công, không bật baseline-on-migrate; Flyway sẽ tạo schema riêng và V1–V3 khi
+backend khởi động với đầy đủ env. Không thêm orbit vào Data API Exposed schemas.
+
+Nếu database đã có bảng Orbit hoặc Flyway history ngoài dự kiến, dừng để khảo sát
+và backup; không xóa bảng để làm deploy chạy qua. Xem [migration](beta-readiness.md).
 
 Email production dùng Resend: cần API key hợp lệ và MAIL_FROM thuộc domain đã
 được xác minh; không dùng giá trị giả để vượt ProductionConfiguration. Không
@@ -68,7 +81,7 @@ không tự chọn gói trả phí. [Giới hạn chính thức](https://render.
 | Repository | https://github.com/imkhari/Orbit |
 | Branch | dev (đến khi chốt merge main) |
 | Name | orbit-api; nếu trùng, chọn tên còn trống và dùng URL Render thực tế |
-| Region | Singapore, cùng vùng với database |
+| Region | Singapore cho backend hiện tại; Supabase đã có ở Mumbai, kết nối qua TLS. Không tự di chuyển database |
 | Language | Docker |
 | Root Directory | backend |
 | Dockerfile Path | ./Dockerfile |
@@ -88,7 +101,7 @@ gửi vào chat. Tên biến và mẫu nằm ở backend/.env.production.example
 | Biến | Nội dung |
 | --- | --- |
 | SPRING_PROFILES_ACTIVE | production; Docker image đã mặc định giá trị này |
-| DB_URL | JDBC PostgreSQL trỏ đúng database mới, kèm cấu hình TLS theo provider |
+| DB_URL | Session pooler Supabase/JDBC ở trên, TLS và currentSchema=orbit |
 | DB_USERNAME / DB_PASSWORD | Credential riêng của database Orbit |
 | JWT_SECRET | Chuỗi ngẫu nhiên ≥32 byte, giữ ổn định qua restart |
 | MAIL_API_KEY / MAIL_FROM | Resend key và sender đã xác minh |

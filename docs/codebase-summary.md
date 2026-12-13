@@ -8,7 +8,7 @@ Cập nhật 05/12/2026 theo mã nguồn. [Quyết định công nghệ và gi�
 | **Product** | **Orbit** — Intelligent Task Orchestrator for ADHD Minds |
 | **Backend Package** | `com.orbit` (Java target 17, Spring Boot 3.3.3) |
 | **Mobile Package** | `orbit-mobile` (React Native 0.88.1, Expo ~58.0.25, TypeScript ~6.0.3) |
-| **Database** | PostgreSQL theo profile production; SQLite backend local/demo; AsyncStorage trên mobile |
+| **Database** | Chốt provider deploy 13/12/2026: Supabase PostgreSQL, schema `orbit`, backend Render; SQLite backend local/demo; AsyncStorage trên mobile. Cấu hình không đồng nghĩa đã deploy thành công |
 | **AI Engine** | Google Gemini qua Spring RestClient/JDK HttpClient ưu tiên HTTP/2, schema gọn và mapper DTO; GEMINI_MODEL cấu hình, mặc định gemini-3.5-flash-lite |
 
 ---
