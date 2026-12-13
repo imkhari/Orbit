@@ -117,6 +117,18 @@ class OrbitCoreBehaviorsIntegrationTest {
     }
 
     @Test
+    void apiRootHasNoPageAndReturns404WithoutInternalDetails() throws Exception {
+        mvc.perform(request(GET, "/"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("Đường dẫn này chưa có trong Orbit API."))
+            .andExpect(jsonPath("$.data").doesNotExist());
+        mvc.perform(request(GET, "/api/v1/health"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void deleteBoardAndTaskCleanlyPreserveFocusHistoryAndBlockCrossAccountDeletion() throws Exception {
         Account owner = register("del-owner");
         Account other = register("del-other");

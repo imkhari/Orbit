@@ -21,6 +21,12 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingEndpoint() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(ApiResponse.error("Đường dẫn này chưa có trong Orbit API."));
+    }
+
     @ExceptionHandler(EmailUnavailableException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleEmailUnavailable(EmailUnavailableException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new ApiResponse<>(false,
