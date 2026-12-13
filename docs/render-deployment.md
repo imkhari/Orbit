@@ -15,8 +15,37 @@ kết quả job CI thực tế; không ghi đã build container local.
 
 ## Database và email — cần hoàn thành trước deploy
 
+**Đã chốt lại provider:** chủ dự án xác nhận dùng Supabase, không tạo database
+Render hoặc dùng Neon cũ. Project `orbit`, tổ chức `Uni`, project ref
+`auabgjhquvzbmpjcnsvo`, region Mumbai (`ap-south-1`), trạng thái Healthy; giao diện
+Schema Visualizer xác nhận `public` chưa có bảng trong lượt kiểm tra 13/12.
+Chưa có mật khẩu database hoặc kiểm chứng kết nối JDBC/khởi động ứng dụng thật.
+
+Supabase Connect → Direct → **Session pooler**, Type **JDBC** cho endpoint IPv4.
+Thông số quan sát từ đúng project:
+
+```text
+DB_URL=jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require&currentSchema=orbit
+DB_USERNAME=postgres.auabgjhquvzbmpjcnsvo
+SPRING_FLYWAY_SCHEMAS=orbit
+SPRING_FLYWAY_DEFAULT_SCHEMA=orbit
+SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA=orbit
+```
+
+DB_PASSWORD là mật khẩu database Supabase, không phải anon/service-role key.
+Nhập trực tiếp trong Render. Không nhúng password vào DB_URL hoặc Git. URI dùng
+TLS; xác minh chứng chỉ/CA theo cấu hình Supabase nếu yêu cầu verify-full.
+
+Dùng schema riêng `orbit` để tách users/password hash/token khỏi schema public.
+**Không thêm orbit vào Exposed schemas và không cấp quyền anon/authenticated**.
+CI kiểm tra production container tạo bảng trong orbit và auth/task hoạt động;
+không thay thế kiểm tra Supabase thật. Flyway chỉ tạo schema/bảng khi chủ dự án
+deploy sau khi hoàn tất env; chưa chạy migration lên Supabase trong lượt kiểm tra.
+[Hướng dẫn kết nối](https://supabase.com/docs/guides/database/connecting-to-postgres)
+và [custom schemas](https://supabase.com/docs/guides/api/using-custom-schemas).
+
 Project có URL PostgreSQL trong file cấu hình riêng nhưng kiểm tra kết nối chỉ đọc
-chưa thành công. Không suy ra credential còn dùng được, database rỗng hoặc schema
+Neon cũ chưa thành công. Không suy ra credential còn dùng được, database rỗng hoặc schema
 đã sẵn sàng Flyway. Không tự đưa URL/credential này lên Render hoặc chạy migration.
 Chưa tìm thấy MAIL_API_KEY/MAIL_FROM trong cấu hình riêng đã kiểm tra.
 
