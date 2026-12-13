@@ -54,8 +54,8 @@
     "lintWarnings": 35,
     "androidExport": "pass"
   },
-  "backendHttps": "pending: Render form ready; secret egress approval required; Neon Flyway V3 and local production health verified; demo email explicitly disabled",
-  "easApk": "pending: Expo/EAS authenticated and linked; HTTPS endpoint and signed APK still required",
+  "backendHttps": "verified: Render Live; HTTPS health UP; protected APIs 401; email explicitly disabled; Google/Calendar and Gemini production not configured",
+  "easApk": "pending: HTTPS endpoint verified; EAS preview URL, signed APK and device acceptance still required",
   "physicalDevice": "not tested",
   "demoVideo": "not recorded",
   "mainMergeAndTag": "not performed: release gates pending",
@@ -67,8 +67,14 @@
     "neonDatasourceRestoredLocally": true,
     "databaseCredentialsStoredInGit": false,
     "cloudMigrationExecuted": true,
-    "renderDeploymentVerified": false,
-    "emailMode": "disabled (explicit owner-approved demo; not full email release)"
+    "renderDeploymentVerified": true,
+    "emailMode": "disabled (explicit owner-approved demo; not full email release)",
+    "renderServiceId": "srv-dcfbf66gekts73ahl3b0",
+    "renderDeployId": "dep-dcfbi9q9lscs738dfrig",
+    "apiBaseUrl": "https://orbit-api-qxaz.onrender.com/api/v1",
+    "deployedAppCommit": "fc7cadaeb3d5df29fc3563ea58300f93f8b46fdb",
+    "renderPlan": "Free",
+    "renderRegion": "Singapore"
   },
   "flywayAdoption": {
     "testBranch": "br-still-river-azmg7fgy",
@@ -97,5 +103,26 @@
     "lintWarnings": 35,
     "emailDisabledHttp503": true,
     "renderDeploymentVerified": false
+  },
+  "renderValidation": {
+    "verifiedAt": "2026-12-13T15:30:39.012007+00:00",
+    "url": "https://orbit-api-qxaz.onrender.com",
+    "checks": {
+      "GET /": 404,
+      "GET /api/v1/health": 200,
+      "GET /api/v1/tasks": 401,
+      "GET /api/v1/auth/me": 401,
+      "POST /api/v1/auth/forgot-password": 503
+    },
+    "createdAccountsOrTasks": false,
+    "ciRunId": 49127632590,
+    "ciConclusion": "success",
+    "backendTests": 116,
+    "backendFailures": 0,
+    "backendErrors": 0,
+    "all11NeonTablesPreservedAfterStartup": true,
+    "googleCalendarProduction": "not configured",
+    "geminiProduction": "not configured; heuristic fallback",
+    "emailProduction": "explicitly disabled for demo"
   }
 }

@@ -251,3 +251,5 @@ Xem [báo cáo chuẩn bị bản nộp 13/12/2026](docs/release-readiness-2026-
 Bản nộp chưa có APK/video công khai; không coi Android export là APK đã ký.
 
 Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). Chốt môi trường: SQLite local, Neon PostgreSQL cho bản deploy và Render chạy backend; không tự sao chép dữ liệu local lên cloud. Xem [hướng dẫn Render/Neon](docs/render-deployment.md).
+
+Backend demo đã Live: [health HTTPS](https://orbit-api-qxaz.onrender.com/api/v1/health), API base `https://orbit-api-qxaz.onrender.com/api/v1`. Đây là API, chưa có trang web tại `/`. Email đang tắt rõ ràng cho demo; Google/Calendar và Gemini production chưa cấu hình, AI dùng fallback. APK chưa phát hành. Xem [bằng chứng triển khai và giới hạn](docs/render-deployment-verification-2026-12-13.md).

@@ -5,7 +5,9 @@ Trạng thái hiện tại nằm ở [báo cáo 13/12/2026](release-readiness-20
 
 ## Backend dùng độc lập
 
-Đang thiết lập trên Render: xem [Docker, env và các điều kiện còn thiếu](render-deployment.md).
+Backend demo đã Live tại **https://orbit-api-qxaz.onrender.com/api/v1**; health
+HTTPS đã trả UP. Xem [bằng chứng và giới hạn](render-deployment-verification-2026-12-13.md)
+và [Docker/env](render-deployment.md). Mobile/EAS chưa đổi URL, chưa có APK.
 
 Đã chốt Render chạy Java 17+/HTTPS, giữ Neon PostgreSQL cho bản deploy.
 Không dùng file SQLite cá nhân cho deployment hoặc thử migration.
@@ -29,8 +31,9 @@ Gemini tùy chọn, thiếu key vẫn fallback. Giữ Google ở trạng thái t
 Healthcheck `/api/v1/health` phải trả HTTP 200; log không lộ SQL hoặc mã reset.
 Flyway V1–V3 áp dụng lên database rỗng. Neon gốc đã được baseline V3 sau backup,
 restore thử và nghiệm thu nhánh riêng; [quy trình](flyway-legacy-adoption.md).
-Đã chạy production local với Neon thật: Flyway up-to-date, Hibernate validate,
-health 200, email disabled trả 503. Điều này chưa chứng minh Render HTTPS đã UP.
+Đã kiểm tra production trên Render với Neon thật: Flyway up-to-date, Hibernate
+validate, health HTTPS 200, email disabled trả 503. Google/Gemini production chưa
+cấu hình; không suy ra các provider đã hoạt động từ kết quả local trước đây.
 
 Khi bật Google: callback là `https://<backend>/api/v1/google/callback`, khớp Google
 Cloud; bật GOOGLE_CALENDAR_ENABLED và khóa mã hóa 32 byte ổn định.
