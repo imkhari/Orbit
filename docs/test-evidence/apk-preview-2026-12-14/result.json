@@ -1,0 +1,40 @@
+{
+  "verifiedDate": "2026-12-14",
+  "buildId": "facd1319-0683-49bc-94a8-c4a8ba5b9e81",
+  "status": "FINISHED",
+  "sourceCommit": "1d96809ec371581afb0169b8664ec8607706ce7c",
+  "completedAt": "2026-12-13T15:58:34.831Z",
+  "expirationDate": "2026-12-27T15:39:20.905Z",
+  "profile": "preview",
+  "project": "@imkharis-team/orbit-adhd",
+  "package": "com.orbit.adhd",
+  "appVersion": "1.0.0",
+  "versionCode": "1",
+  "apiUrl": "https://orbit-api-qxaz.onrender.com/api/v1",
+  "apiUrlVerifiedInsideApk": true,
+  "apk": {
+    "localPath": "dist/release/Orbit-1.0.0-preview-1d96809.apk",
+    "artifactUrl": "https://expo.dev/artifacts/eas/IeUnqltQQM164tA7Vk7F3Lqi5OcpV2o3dpo1iK2b2us.apk",
+    "bytes": 92252629,
+    "sha256": "3e2a611b7013c93002d75d882de658e27d2493568f2da0d6fc78333d24d617d7",
+    "signatureVerified": true,
+    "signatureScheme": "v2",
+    "signerCertificateSha256": "412c2be7bc540e9315bb52c6722f3b130d8c78e0bf80133979d36414e730be00"
+  },
+  "archiveInspection": {
+    "files": 73,
+    "backendOrPrivateFilesIncluded": false
+  },
+  "validation": {
+    "mobileTests": 63,
+    "failures": 0,
+    "typecheck": "pass",
+    "ciRunId": 49128969488,
+    "ciConclusion": "success",
+    "renderHealth": "UP after cold-start timeouts"
+  },
+  "physicalDevice": "not tested",
+  "googleCalendarProduction": "not configured",
+  "geminiProduction": "fallback; no key configured",
+  "emailProduction": "explicitly disabled demo"
+}

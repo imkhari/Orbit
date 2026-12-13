@@ -76,8 +76,9 @@ Xem định nghĩa chính xác tại [AC hiện hành](prd/03_USER_STORIES_AC.md
    nguyên. Demo không email (`MAIL_MODE=disabled`), reset/delete trả 503 rõ ràng.
    Google/Calendar và Gemini production chưa cấu hình; chưa nghiệm thu provider
    thật trên Render. Xem [bằng chứng triển khai](render-deployment-verification-2026-12-13.md).
-2. Đã có tài khoản Expo/EAS, project @imkharis-team/orbit-adhd đã liên kết và CLI
-   đã xác thực. Chưa có APK/signing; không dùng URL giả để vượt build guard.
+2. Cập nhật 14/12: EAS preview đã trỏ Render; APK 1.0.0 build
+   `facd1319-0683-49bc-94a8-c4a8ba5b9e81` FINISHED, chữ ký và URL trong bundle đã
+   kiểm chứng. [Link/file/hash APK](apk-preview-verification-2026-12-14.md).
 3. Chưa có phiếu nghiệm thu APK/điện thoại thật và video demo mới.
 
 Kiểm tra sau deploy/sửa root 404: backend 116 tests, mobile 63 tests, TypeScript
@@ -86,5 +87,5 @@ pass; lint 0 errors/35 warnings. Regression adoption trên PostgreSQL 18 local
 Email thật vẫn chưa nghiệm thu; không gọi bản demo này là release đầy đủ.
 
 Do đó **chưa merge main, tạo tag hay publish release stable**. Không tạo link tải
-APK/video khi chưa có artifact. Hoàn thành các bước trong release-handoff rồi
+video khi chưa có artifact. APK preview đã có, vẫn cần hoàn thành release-handoff rồi
 kiểm tra CI/SHA/hash APK trước khi chốt bản nộp.

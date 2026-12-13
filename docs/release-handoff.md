@@ -7,7 +7,9 @@ Trạng thái hiện tại nằm ở [báo cáo 13/12/2026](release-readiness-20
 
 Backend demo đã Live tại **https://orbit-api-qxaz.onrender.com/api/v1**; health
 HTTPS đã trả UP. Xem [bằng chứng và giới hạn](render-deployment-verification-2026-12-13.md)
-và [Docker/env](render-deployment.md). Mobile/EAS chưa đổi URL, chưa có APK.
+và [Docker/env](render-deployment.md). EAS preview đã trỏ Render; APK 1.0.0 build
+`facd1319-0683-49bc-94a8-c4a8ba5b9e81` đã hoàn tất và kiểm tra chữ ký/URL.
+Xem [APK và hướng dẫn cài](apk-preview-verification-2026-12-14.md); chưa nghiệm thu máy thật.
 
 Đã chốt Render chạy Java 17+/HTTPS, giữ Neon PostgreSQL cho bản deploy.
 Không dùng file SQLite cá nhân cho deployment hoặc thử migration.
@@ -60,6 +62,8 @@ trong chat. Sau init kiểm tra phần extra.eas.projectId trong cấu hình và
 đúng thay đổi nhận diện project. Trong EAS environment `preview`, đặt
 `EXPO_PUBLIC_API_URL=https://<backend>/api/v1` bằng URL thật đã kiểm tra health.
 Đây là URL công khai; không đưa Gemini/client secret/JWT vào EXPO_PUBLIC_*.
+Project hiện đã đặt preview thành `https://orbit-api-qxaz.onrender.com/api/v1`;
+chưa đổi môi trường production AAB hoặc cấu hình local.
 
 ```bash
 npx eas-cli build --platform android --profile preview

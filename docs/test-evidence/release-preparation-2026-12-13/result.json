@@ -55,7 +55,7 @@
     "androidExport": "pass"
   },
   "backendHttps": "verified: Render Live; HTTPS health UP; protected APIs 401; email explicitly disabled; Google/Calendar and Gemini production not configured",
-  "easApk": "pending: HTTPS endpoint verified; EAS preview URL, signed APK and device acceptance still required",
+  "easApk": "FINISHED: preview APK 1.0.0 signed; Render URL verified inside bundle; physical-device acceptance still pending",
   "physicalDevice": "not tested",
   "demoVideo": "not recorded",
   "mainMergeAndTag": "not performed: release gates pending",
@@ -124,5 +124,6 @@
     "googleCalendarProduction": "not configured",
     "geminiProduction": "not configured; heuristic fallback",
     "emailProduction": "explicitly disabled for demo"
-  }
+  },
+  "apkEvidence": "docs/test-evidence/apk-preview-2026-12-14/result.json"
 }

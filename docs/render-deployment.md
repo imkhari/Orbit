@@ -16,7 +16,8 @@
   không upload toàn bộ config riêng, không commit secret. File env tạm đã xóa.
 - Google OAuth/Calendar và Gemini key **chưa cấu hình trên Render**; AI dùng
   fallback. Cấu hình Google/Gemini local không tự được mang lên deployment.
-- Chưa đổi URL mobile/EAS, chưa build APK hoặc nghiệm thu điện thoại thật.
+- EAS preview đã trỏ URL này; APK 1.0.0 đã build và kiểm tra chữ ký/URL. Xem
+  [bằng chứng APK](apk-preview-verification-2026-12-14.md). Chưa nghiệm thu điện thoại thật.
 
 Chi tiết và giới hạn tại [báo cáo triển khai](render-deployment-verification-2026-12-13.md).
 
