@@ -11,6 +11,7 @@ test('release configuration rejects missing and insecure API URLs', () => {
     process.env.EAS_BUILD_PROFILE = 'production';
     process.env.EXPO_PUBLIC_API_URL = 'https://api.example.com/api/v1';
     assert.equal(configuration().android.package, 'com.orbit.adhd');
+    assert.equal(configuration().scheme, 'orbitadhd');
   } finally {
     if (originalProfile === undefined) delete process.env.EAS_BUILD_PROFILE; else process.env.EAS_BUILD_PROFILE = originalProfile;
     if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = originalUrl;

@@ -362,7 +362,12 @@ class AccountIsolationTest {
     private void googleCallback(JsonNode flow) throws Exception {
         String state = flow.path("authorizationUrl").asText().split("state=")[1];
         mvc.perform(request(GET, "/api/v1/google/callback").param("state", state).param("code", "test-code"))
-            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(header().string("Referrer-Policy", "no-referrer"))
+            .andExpect(header().string("Content-Security-Policy", "default-src 'none'"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"orbitadhd://google-return\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("test-code"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(state))));
     }
 
     private record Account(String id, String access, String refresh) {
