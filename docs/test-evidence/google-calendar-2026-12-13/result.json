@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-13",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "baselineCommit": "4e0cfe1",
+  "provider": "Google OAuth and Google Calendar live",
+  "method": "Orbit HTTP API + Google Calendar browser UI; Android OAuth/link/connect reported successful by owner",
+  "taskTitle": "Orbit Calendar QA 2026-12-13",
+  "initialDeadlineUtc": "2026-12-14T08:00:00Z",
+  "googleEditedEndUtc": "2026-12-14T09:00:00Z",
+  "reverseSyncDeadlineUtc": "2026-12-14T09:00:00Z",
+  "finalDeadlineUtc": "2026-12-14T09:30:00Z",
+  "repeatSyncs": 3,
+  "matchingVisibleEventsAfterRepeatSync": 1,
+  "calendarConnected": true,
+  "requiresReconnect": false,
+  "nativeReopen": {
+    "sessionRetained": "owner confirmed with screenshot",
+    "qaTaskVisibleInToday": true,
+    "forceStopMethodVerified": false,
+    "calendarStatusAndSyncAfterReopen": "not yet confirmed"
+  },
+  "physicalDeviceApk": "not tested",
+  "testTaskRetainedForInspection": true,
+  "screenshotsOrVideoWithPersonalDataSaved": false
+}

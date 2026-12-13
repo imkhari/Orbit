@@ -203,6 +203,11 @@ về từ nền hoặc sau khi nhấn đồng bộ. Orbit chỉ quản lý sự 
 lịch riêng. Sự kiện tạo trực tiếp trong Google Calendar không tự thành việc trong Orbit.
 Khi ngắt kết nối, Orbit dừng đồng bộ và giữ các sự kiện hiện có trên lịch Google.
 
+Đã kiểm chứng OAuth và đồng bộ Calendar hai chiều với Google thật ngày 13/12/2026
+qua API Orbit và giao diện Google Calendar; chủ dự án xác nhận luồng kết nối Android.
+Xem [báo cáo và giới hạn nghiệm thu](docs/google-calendar-verification-2026-12-13.md).
+Chưa nghiệm thu APK độc lập/điện thoại thật.
+
 - [Cấu hình OAuth cho máy chủ](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [Quyền truy cập Google Calendar](https://developers.google.com/workspace/calendar/api/auth)
 

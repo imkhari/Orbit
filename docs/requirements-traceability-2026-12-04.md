@@ -2,6 +2,11 @@
 
 ## Phạm vi và cách đọc
 
+Bằng chứng bổ sung ngày 13/12: [Google OAuth/Calendar thật](google-calendar-verification-2026-12-13.md),
+đã kiểm tra hai chiều và đồng bộ lặp qua API Orbit + giao diện Calendar; luồng
+kết nối Android do chủ dự án xác nhận. Các nhận xét provider mock ở bảng lịch sử
+bên dưới không phủ nhận đợt kiểm chứng này; vẫn chưa chứng nhận APK/máy thật.
+
 Điều chỉnh theo chủ dự án: PRD/AC3.0.1 dùng deadline Gemini5 giây, mobile transport6 giây; [bằng chứng mới](gemini-5s-verification-2026-12-05.md). Những mốc3 giây trong cột AC cũ là lịch sử, không phải SLA hiện tại.
 
 Bằng chứng bổ sung ngày 05/12: [ba ưu tiên Android/offline/Gemini](priorities-verification-2026-12-05.md), có 83 backend/31 mobile tests và replay native. Không thay các giới hạn lịch sử bên dưới thành đã pass toàn bộ.
