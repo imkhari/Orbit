@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-13",
+  "sourceCommit": "b5e6f27a1d6ff8444f84764191d21e9e3827245f",
+  "cleanCloneFrom": "https://github.com/imkhari/Orbit.git",
+  "privateConfigCopied": false,
+  "ci": {
+    "id": 49113421549,
+    "conclusion": "success",
+    "url": "https://github.com/imkhari/Orbit/actions/runs/49113421549"
+  },
+  "baselineBackend": {
+    "tests": 113,
+    "failures": 0,
+    "errors": 0,
+    "packagedJar": true
+  },
+  "baselineMobile": {
+    "tests": 63,
+    "failures": 0,
+    "typecheck": "pass",
+    "lintErrors": 0,
+    "lintWarnings": 35,
+    "androidExport": "pass"
+  },
+  "cleanRuntime": {
+    "health": "UP",
+    "registerAndLogin": true,
+    "vietnameseTaskPreserved": true,
+    "fallbackWithoutGeminiKey": true,
+    "stepCount": 3,
+    "firstStepUnderFive": true,
+    "allStepsAtMostTwenty": true,
+    "googleUnavailableWithoutConfiguration": true,
+    "noPersonalDatabaseUsed": true
+  },
+  "dependencyAuditBefore": {
+    "critical": 1,
+    "high": 6,
+    "moderate": 4,
+    "low": 1
+  },
+  "dependencyAuditAfter": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 3,
+    "low": 0
+  },
+  "patchedDependencyValidation": {
+    "npmCi": "pass",
+    "tests": 63,
+    "failures": 0,
+    "typecheck": "pass",
+    "lintErrors": 0,
+    "lintWarnings": 35,
+    "androidExport": "pass"
+  },
+  "backendHttps": "blocked: owner has no deployment account/URL",
+  "easApk": "blocked: owner has no Expo/EAS account and backend URL",
+  "physicalDevice": "not tested",
+  "demoVideo": "not recorded",
+  "mainMergeAndTag": "not performed: release gates pending"
+}

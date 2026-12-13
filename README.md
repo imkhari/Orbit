@@ -33,6 +33,9 @@
 | --- | --- | --- |
 | ⚡ | **Ghi nhanh** | Nhập tên việc trên **Hôm nay** hoặc **Bảng**. Việc ghi ngoại tuyến được lưu trên thiết bị và đồng bộ khi có mạng. |
 | 🧩 | **Chia bước với Gemini** | Xem trước, chỉnh sửa và bỏ chọn từng bước trước khi lưu. Orbit đưa ra gợi ý dự phòng nếu Gemini không khả dụng. |
+| 🪜 | **Bước này vẫn khó** | Chọn lý do khó bắt đầu, xem và sửa các bước dễ hơn trước khi thay đúng bước đang chọn. |
+| 📍 | **Ghi điểm dừng** | Lưu tùy chọn “lần tới bắt đầu từ…” trên việc để tiếp tục sau gián đoạn; hỗ trợ hàng đợi offline. |
+| 🌱 | **Tiến bộ tuần** | Xem số bước hiện đang hoàn thành trong tuần; bỏ tick hoặc xóa bước sẽ điều chỉnh số liệu. |
 | 🧭 | **Gợi ý theo năng lượng** | Chọn mức năng lượng và thời gian hiện có để tìm một việc vừa sức. |
 | 🎯 | **Tập trung vào một việc** | Một việc **Đang làm** tại một thời điểm. Checklist và đồng hồ giúp quay lại đúng bước sau khi mở app. |
 | 📅 | **Ngày hẹn và Google Calendar** | Chọn ngày giờ trong app. Sau khi thiết lập OAuth, Orbit đồng bộ ngày hẹn hai chiều với lịch riêng **Orbit Tasks**. |
@@ -239,5 +242,10 @@ Orbit/
 Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
 
 ### Chuẩn bị beta
+
+Xem [báo cáo chuẩn bị bản nộp 13/12/2026](docs/release-readiness-2026-12-13.md),
+[prompt triển khai](docs/release-preparation-prompt.md) và
+[hướng dẫn backend HTTPS, APK, nghiệm thu và video](docs/release-handoff.md).
+Bản nộp chưa có APK/video công khai; không coi Android export là APK đã ký.
 
 Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). SQLite local và PostgreSQL được giữ riêng theo profile, chưa chuyển sang nhà cung cấp database mới.

@@ -1,6 +1,8 @@
-# Đối chiếu Orbit với đề xuất ban đầu — cập nhật 05/12/2026
+# Đối chiếu Orbit với đề xuất ban đầu — cập nhật bằng chứng 13/12/2026
 
 ## Phạm vi và cách đọc
+
+Tổng hợp mới nhất: [chuẩn bị bản nộp và clone sạch](release-readiness-2026-12-13.md).
 
 Bằng chứng bổ sung ngày 13/12: [Google OAuth/Calendar thật](google-calendar-verification-2026-12-13.md),
 đã kiểm tra hai chiều và đồng bộ lặp qua API Orbit + giao diện Calendar; luồng
@@ -37,7 +39,7 @@ Bằng chứng gồm mã test đã đọc, [báo cáo ngày 02/12](beta-verifica
 | GAP-06 | Có gợi ý một việc, Bảng chưa xếp mọi task theo toàn bộ P(T). | Khác auto-sort Todo cũ. | Giữ gợi ý và energy filter; auto-sort toàn danh sách để cân nhắc sau. Chất lượng gợi ý vẫn cần kiểm chứng. |
 | GAP-07 | Có timer/pause/recovery/kết quả; chưa nghỉ tự động/lịch sử pause server. | Khác US-06.3/06.4 cũ. | Timer/recovery là cốt lõi; nghỉ và lịch sử phút dừng sớm là ứng viên tương lai, chưa cam kết triển khai. |
 | GAP-08 | Task +10 XP, chưa milestone badges/hiệu ứng thưởng đầy đủ. | Khác +20 XP/first-win/badges cũ. | Đã chốt +10 task, +5 step, +15 focus đủ điều kiện, chống thưởng lặp; badges/hiệu ứng chưa thuộc bản này. Không sửa XP cũ. |
-| GAP-09 | Calendar polling/manual, chưa push. | Chưa thử dịch vụ thật. | Giữ Google là bổ trợ cấu hình; không còn cam kết tức thời ở baseline hiện tại. Polling 60 giây không phải SLA end-to-end. |
+| GAP-09 | Calendar polling/manual, chưa push. | Đã thử Google thật ngày 13/12 qua API + Calendar UI; xem [báo cáo](google-calendar-verification-2026-12-13.md). | Giữ Google là bổ trợ cấu hình; không còn cam kết tức thời ở baseline hiện tại. Polling 60 giây không phải SLA end-to-end. |
 
 Ba sửa đổi ưu tiên đã có triển khai và kiểm thử [HARDENING]. GAP-01 đã xử lý giới hạn thời lượng; GAP-02 và GAP-03 chỉ được đóng trong phạm vi cụ thể nêu trên, **không phải toàn bộ cam kết PRD**. Các nhãn MoSCoW trong tiêu đề dưới đây là nhãn lịch sử 2.0; phạm vi 3.0 ở cột mới được chủ dự án chốt, không tự ghi lại thành đã pass.
 
@@ -48,7 +50,7 @@ Ba sửa đổi ưu tiên đã có triển khai và kiểm thử [HARDENING]. GA
 | ID | Yêu cầu ban đầu | Hiện trạng mã | Mã/test đối chiếu | Khác biệt với AC 2.0 | Phạm vi 3.0 |
 | --- | --- | --- | --- | --- | --- |
 | US-01.1 | Email/password, BCrypt, JWT và thông báo đăng nhập chung | Một phần; có thay đổi luồng theo yêu cầu người dùng | [AUTH], [SECURITY], [AUTH-UI], [AUTH-STORE], [T-AUTH], [T-ISOLATION] | BCrypt mặc định của encoder hiện không truyền cost 12. DTO yêu cầu 8–72 ký tự, chưa bắt buộc đủ chữ hoa/thường/số/ký tự đặc biệt như PRD. Register trả User, chuyển về login thay vì phát token và tự vào onboarding. Đây là lựa chọn người dùng đã yêu cầu trong quá trình làm, cần đồng bộ với AC được duyệt, không tự đảo lại luồng. Login sai dùng thông báo chung. | Cốt lõi; register về login |
-| US-01.2 | Google sign-in, tạo account/board, hủy luồng, SLA 1.5 giây | Một phần + chưa xác minh dịch vụ thật | [GOOGLE-ID], [GOOGLE-OAUTH], [GOOGLE-UI], [AUTH-UI], [T-ISOLATION] | Có authorization-code/PKCE, ticket một lần, lấy profile và phát session; không phải flow nhận ID token như mô tả. Chưa gán avatar từ Google, không tạo đúng một board tên trong AC, không bảo đảm SLA toàn luồng consent/browser. Mobile đánh dấu onboarding đã xong khi login. Test provider là mock. | Google bổ trợ có điều kiện |
+| US-01.2 | Google sign-in, tạo account/board, hủy luồng, SLA 1.5 giây | Có luồng; đã thử dịch vụ thật trong phạm vi báo cáo 13/12 | [GOOGLE-ID], [GOOGLE-OAUTH], [GOOGLE-UI], [AUTH-UI], [T-ISOLATION] | Có authorization-code/PKCE, ticket một lần, lấy profile và phát session; không phải flow nhận ID token như mô tả. Chưa gán avatar từ Google, không tạo đúng một board tên trong AC, không bảo đảm SLA toàn luồng consent/browser. Mobile đánh dấu onboarding đã xong khi login. Test tự động mock provider; Google thật đã có [nghiệm thu riêng](google-calendar-verification-2026-12-13.md). | Google bổ trợ có điều kiện |
 | US-01.3 | Khảo sát chronotype, lưu NIGHT_OWL/BALANCED, tự đổi baseline theo giờ | Một phần | [ONBOARDING], [USER], [AUTH-STORE], [SETTINGS] | Onboarding giới thiệu tính năng và chọn energy thủ công; chưa có chronotype trong entity, khảo sát hai câu hoặc rule theo giờ. Pomodoro preference nằm trong settings local, chưa phải profile server như AC. | Thủ công cốt lõi; tự động để sau |
 
 ### EP-02 — Board Management — Must Have
@@ -56,7 +58,7 @@ Ba sửa đổi ưu tiên đã có triển khai và kiểm thử [HARDENING]. GA
 | ID | Yêu cầu ban đầu | Hiện trạng mã | Mã/test đối chiếu | Khác biệt với AC 2.0 | Phạm vi 3.0 |
 | --- | --- | --- | --- | --- | --- |
 | US-02.1 | Tạo board có icon/theme và đúng 4 column | Một phần | [BOARD-SERVICE], [BOARD-UI], [BOARD-STORE], [BOARD-SCREEN], [SCHEMA] | Có tạo board thuộc owner và chọn icon; UI chưa có chọn theme. Không có entity/table Column; dùng Task.status, Bảng có ba tab. Mốc chuyển board <200ms chưa được đo. | Cốt lõi; không theme/Column |
-| US-02.2 | Tối đa 5 active boards, chặn board thứ sáu | Có luồng; phần UX/SLA chưa xác minh đầy đủ | [BOARD-SERVICE], [BOARD-UI], [BOARD-STORE] | Server kiểm tra active count, UI disable nút khi đủ 5 và có chỉ dẫn archive. Chưa khẳng định đúng modal/CTA từng câu AC hoặc an toàn khi hai request tạo board chạy đồng thời; chưa có test concurrency riêng cho cap board. | Cốt lõi; cap5 |
+| US-02.2 | Tối đa 5 active boards, chặn board thứ sáu | Có luồng; phần UX/SLA chưa xác minh đầy đủ | [BOARD-SERVICE], [BOARD-UI], [BOARD-STORE] | Server kiểm tra active count, UI disable nút khi đủ 5 và có chỉ dẫn archive. Đã khóa user row trước count/create và có test concurrentBoardCreationRespectsFiveActiveBoardLimit trên SQLite/PostgreSQL; không suy ra mọi câu UX/SLA đã nghiệm thu. | Cốt lõi; cap5 |
 | US-02.3 | Đổi tên/theme, archive và tìm lại/khôi phục board | Một phần | [BOARD-SERVICE], [BOARD-STORE], [BOARD-UI], [T-ISOLATION] | API/store có update; UI hiện có tạo/archive/delete và hiển thị board archived trong quản lý, nhưng chưa có luồng rename/theme/restore đầy đủ trên UI. Không có tab archived riêng như AC. | Archive cốt lõi; rename/theme/restore để sau |
 | US-02.4 | Xác nhận gõ XÓA rồi xóa board cùng task/subtask | Có luồng xóa an toàn; khác mô hình dữ liệu | [BOARD-UI], [BOARD-SERVICE], [T-CORE] | Có từ khóa xác nhận theo ngôn ngữ và transaction cleanup. Không có Column để cascade; focus history được giữ với task reference null thay vì xóa theo cascade mù. UI chưa liệt kê số task sắp xóa như edge 11. | Cốt lõi; xóa an toàn |
 
@@ -72,10 +74,10 @@ Ba sửa đổi ưu tiên đã có triển khai và kiểm thử [HARDENING]. GA
 
 | ID | Yêu cầu ban đầu | Hiện trạng mã | Mã/test đối chiếu | Khác biệt với AC 2.0 | Phạm vi 3.0 |
 | --- | --- | --- | --- | --- | --- |
-| US-04.1 | Gemini sinh 3–5 bước, bước đầu <5 phút, mọi bước ≤20 | Một phần + chưa xác minh provider thật | [AI], [AI-UI], [T-AI] | Parser kiểm tra số bước, thời lượng, schema và fallback; gọi REST trực tiếp, model mặc định cấu hình `gemini-3.5-flash-lite` khác thiết kế ban đầu 1.5 Flash/Spring AI; công nghệ cố định đã được xác nhận không bắt buộc ngày 05/12. Động từ đầu câu được nhắc trong prompt, chưa có validator ngữ nghĩa hoặc benchmark chất lượng. Provider mock không chứng minh model/key/quota thật. | Cốt lõi; cần chất lượng provider thật |
+| US-04.1 | Gemini sinh 3–5 bước, bước đầu <5 phút, mọi bước ≤20 | Có provider thật trong mẫu thử; chưa benchmark chất lượng | [AI], [AI-UI], [T-AI] | Parser kiểm tra số bước, thời lượng, schema và fallback; gọi REST trực tiếp, model mặc định cấu hình `gemini-3.5-flash-lite` khác thiết kế ban đầu 1.5 Flash/Spring AI; công nghệ cố định đã được xác nhận không bắt buộc ngày 05/12. Động từ đầu câu được nhắc trong prompt, chưa có validator ngữ nghĩa hoặc benchmark chất lượng. Test mock không chứng minh model/key/quota thật; đã có [mẫu Gemini thật 5 giây](gemini-5s-verification-2026-12-05.md), chưa bảo đảm quota/chất lượng dài hạn. | Cốt lõi; cần chất lượng provider thật |
 | US-04.2 | Preview, sửa/bỏ chọn và chỉ lưu bước đã duyệt | Có luồng chính; validation thời lượng đã sửa, còn khác biệt khác | [AI-UI], [SUBTASK], [BULK-DTO], [T-SUBTASK], [T-ISOLATION] | Có human-in-the-loop và bulk save (thay toàn bộ checklist vẫn cần mạng). Chưa có UI automation chứng minh mọi nhánh bỏ chọn/hủy. API đã giới hạn 1–20 phút với test biên [T-MUTATION]; title tới 255 và chưa ràng buộc count/order như PRD. Checklist xem ở chi tiết/focus, không phải checklist tương tác đầy đủ trên card. | Cốt lõi; bulk online |
 | US-04.3 | Hủy preview không ghi subtask | Có luồng theo mã; cần test UI riêng | [AI-UI], [AI] | Generate trả proposal; chỉ handler chấp thuận mới gọi lưu, close không gọi bulk save. Với task local, mở preview có thể đồng bộ **task cha**; không đồng nghĩa tạo subtask. Chưa kiểm thử UI tự động assert không có bulk request khi đóng sheet. | Cốt lõi; cần UI test |
-| US-04.4 | AI timeout/failure có fallback và circuit breaker | Một phần | [AI], [AI-UI], [T-AI] | Có deadline chờ tối đa 3000ms và heuristic fallback; mobile còn có fallback khi không gọi được backend. Chưa có Resilience4j sliding window/open circuit 50%/10 calls/30s. Không đồng nhất “timeout” với “circuit breaker đã triển khai”. | Cốt lõi; timeout/fallback |
+| US-04.4 | AI timeout/failure có fallback và circuit breaker | Một phần | [AI], [AI-UI], [T-AI] | Có tổng deadline tối đa 5000ms kể cả retry và heuristic fallback; mobile còn có fallback khi không gọi được backend. Chưa có Resilience4j sliding window/open circuit 50%/10 calls/30s. Không đồng nhất “timeout” với “circuit breaker đã triển khai”. | Cốt lõi; timeout/fallback |
 
 ### EP-05 — Energy-Adaptive Prioritization — Should Have
 
@@ -107,9 +109,9 @@ Ba sửa đổi ưu tiên đã có triển khai và kiểm thử [HARDENING]. GA
 
 | ID | Yêu cầu ban đầu | Hiện trạng mã | Mã/test đối chiếu | Khác biệt với AC 2.0 | Phạm vi 3.0 |
 | --- | --- | --- | --- | --- | --- |
-| US-08.1 | OAuth và tạo lịch riêng Orbit Tasks | Có luồng; khác scope và chưa xác minh Google thật | [GOOGLE-CLIENT], [CALENDAR], [GOOGLE-SETTINGS], [T-ISOLATION] | Có secondary calendar và lưu connection; dùng scope calendar.app.created hẹp hơn calendar.events. Cần xác nhận đây là thay đổi được chấp thuận; không mở rộng quyền chỉ để khớp chuỗi trong AC. | Google bổ trợ có điều kiện |
+| US-08.1 | OAuth và tạo lịch riêng Orbit Tasks | Có luồng; Google thật đã kiểm chứng phạm vi 13/12 | [GOOGLE-CLIENT], [CALENDAR], [GOOGLE-SETTINGS], [T-ISOLATION] | Có secondary calendar và lưu connection; dùng scope calendar.app.created hẹp hơn calendar.events. Scope hẹp này là baseline AC hiện tại; Google thật đã cấp quyền và tạo lịch trong [báo cáo 13/12](google-calendar-verification-2026-12-13.md). | Google bổ trợ có điều kiện |
 | US-08.2 | Tạo/cập nhật event khi đổi deadline, lưu event ID | Một phần | [CALENDAR], [GOOGLE-CLIENT], [T-ISOLATION] | Có tạo/update qua sync, deadline là giờ kết thúc event. Mapping dùng deterministic ID và extendedProperties thay vì field google_calendar_event_id trên Task. Polling/manual sync, chưa chứng minh hoàn tất <1 giây sau sửa task. | Google bổ trợ; không SLA tức thời |
-| US-08.3 | Google webhook cập nhật Orbit và WebSocket tới mobile | Một phần về kết quả nghiệp vụ; chưa có cơ chế yêu cầu | [CALENDAR], [GOOGLE-UI], [T-ISOLATION] | Có nhận thay đổi thời gian qua polling, xử lý timestamp và refresh app; chưa có endpoint webhook/channel, xác thực webhook token hoặc WebSocket. Test hiện dùng Google mock. | Google bổ trợ; polling/manual |
+| US-08.3 | Google webhook cập nhật Orbit và WebSocket tới mobile | Một phần về kết quả nghiệp vụ; chưa có cơ chế yêu cầu | [CALENDAR], [GOOGLE-UI], [T-ISOLATION] | Có nhận thay đổi thời gian qua polling, xử lý timestamp và refresh app; chưa có endpoint webhook/channel, xác thực webhook token hoặc WebSocket. Test tự động dùng Google mock; đã sửa thời gian qua Google UI và kiểm tra API nhận đúng trong [báo cáo 13/12](google-calendar-verification-2026-12-13.md). | Google bổ trợ; polling/manual |
 | US-08.4 | Ngắt kết nối, bỏ token, giữ deadline/event | Có luồng theo cơ chế hiện tại | [CALENDAR], [GOOGLE-SETTINGS], [GOOGLE-UI] | Có xóa token lưu local server, dừng sync và giữ deadline/event. Không có webhook channel để hủy; chưa có lựa chọn keep/delete events, hiện luôn giữ. Không đồng nhất disconnect nội bộ với thu hồi toàn bộ quyền tại Google. | Google bổ trợ; giữ event |
 
 ## 3. Ma trận 12 Edge Cases trong PRD §5.2
@@ -122,7 +124,7 @@ Ba sửa đổi ưu tiên đã có triển khai và kiểm thử [HARDENING]. GA
 | EC-04 — Nghỉ dài, hết shield | Một phần | [STREAK], [T-STREAK]. Giữ XP/kỷ lục, có reset; mốc 0/1 và welcome modal chưa khớp hoàn toàn. |
 | EC-05 — Tiêu đề quá dài | Có xử lý; khác ngưỡng | [TASK-STORE] tách phần sau 100 ký tự sang notes; bảng edge ghi trường hợp >255 rồi lấy 100 ký tự. API title tối đa 255. Cần thống nhất ngưỡng, không coi mọi input dài đều đi qua quick capture. |
 | EC-06 — Deadline đã qua | Một phần | [ENGINE], [T-ENERGY] tính urgency=90; chưa có đầy đủ deadline badge/prompt chia nhỏ/dời ngày ở card như AC. |
-| EC-07 — Board thứ sáu | Có luồng; chưa chứng minh concurrency | [BOARD-SERVICE], [BOARD-UI]. Count-check và disable nút, khác bottom sheet/CTA cụ thể. |
+| EC-07 — Board thứ sáu | Đã kiểm tra concurrency API | [BOARD-SERVICE], [BOARD-UI], [T-ISOLATION]. Khóa user, hai request tranh slot cuối trả 201/409; vẫn cần thử toàn bộ UI. |
 | EC-08 — App bị ngắt khi timer đang chạy | Có recovery; khác semantics PAUSED | [FOCUS-STORE], [FOCUS-OUTBOX], [T-RECOVERY]. Dùng endsAt/remainingSeconds và AsyncStorage, không tick SQLite mỗi 5 giây. Timer hết lúc app đóng được phục hồi vào outbox; không tự biến mọi lần restart thành PAUSED như PRD. |
 | EC-09 — Task đã xóa, event Google bị sửa | Có xử lý orphan; khác webhook | [CALENDAR], [T-CORE]. Sync xóa event orphan đúng owner, chưa phải webhook trả 200. Chưa bao phủ mọi race với API Google thật. |
 | EC-10 — Mở lại task Done | Có nghiệp vụ chống phạt/thưởng lặp | [TASK-SERVICE], [T-CORE], [T-TASK]. Có chuyển lại TODO/BACKLOG, không giảm XP, có cờ thưởng một lần. Khác tương tác drag/drop. |
