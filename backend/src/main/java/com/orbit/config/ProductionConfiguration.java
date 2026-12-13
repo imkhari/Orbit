@@ -21,9 +21,13 @@ public class ProductionConfiguration {
         require("validate".equals(env.getProperty("spring.jpa.hibernate.ddl-auto")), "Production requires schema validation.");
         require(!env.getProperty("orbit.demo.anonymous", Boolean.class, false)
             && !env.getProperty("orbit.demo.seed", Boolean.class, false), "Demo modes must be disabled in production.");
-        require("resend".equals(env.getProperty("orbit.mail.mode", "resend")), "Production requires email delivery.");
-        require(!env.getProperty("orbit.mail.api-key", "").isBlank() && !env.getProperty("orbit.mail.from", "").isBlank(),
-            "MAIL_API_KEY and MAIL_FROM are required.");
+        String mailMode = env.getProperty("orbit.mail.mode", "resend");
+        require("resend".equals(mailMode) || "disabled".equals(mailMode),
+            "Production email mode must be resend, or explicitly disabled for a demo.");
+        if ("resend".equals(mailMode)) {
+            require(!env.getProperty("orbit.mail.api-key", "").isBlank() && !env.getProperty("orbit.mail.from", "").isBlank(),
+                "MAIL_API_KEY and MAIL_FROM are required.");
+        }
         require(!env.getProperty("orbit.cors.allowed-origins", "").contains("*"), "Production CORS requires explicit origins.");
         String google = env.getProperty("orbit.google.client-id", "");
         if (!google.isBlank()) {

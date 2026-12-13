@@ -87,6 +87,25 @@ class AuthLifecycleIntegrationTest {
         assertThat(call("GET", "/me", account.access(), null).getResponse().getStatus()).isEqualTo(401);
         assertThat(call("POST", "/refresh", null, Map.of("refreshToken", data(next).path("refreshToken").asText())).getResponse().getStatus()).isEqualTo(401);
     }
+    @Test void disabledEmailRejectsResetAndDeletionWithoutReservingCodesOrChangingAccount() throws Exception {
+        var account = account();
+        doThrow(new com.orbit.exception.EmailUnavailableException()).when(mail).requireAvailable();
+        for (String email : List.of(account.email(), "unknown@example.test")) {
+            var result = call("POST", "/forgot-password", null, Map.of("email", email));
+            assertThat(result.getResponse().getStatus()).isEqualTo(503);
+            assertThat(data(result).path("code").asText()).isEqualTo("EMAIL_DELIVERY_UNAVAILABLE");
+        }
+        assertThat(call("POST", "/me/delete-code", account.access(), null).getResponse().getStatus()).isEqualTo(503);
+        String code = "a".repeat(43);
+        assertThat(call("POST", "/reset-password", null, Map.of("email", account.email(), "code", code,
+            "password", "newpassword123")).getResponse().getStatus()).isEqualTo(503);
+        assertThat(call("DELETE", "/me", account.access(), Map.of("code", code)).getResponse().getStatus()).isEqualTo(503);
+        assertThat(resets.findById(UUID.fromString(account.id()))).isEmpty();
+        verify(mail, never()).send(anyString(), anyString(), anyString());
+        assertThat(call("GET", "/me", account.access(), null).getResponse().getStatus()).isEqualTo(200);
+        assertThat(call("POST", "/login", null, Map.of("email", account.email(), "password", "password123"))
+            .getResponse().getStatus()).isEqualTo(200);
+    }
     @Test void concurrentRefreshHasOneWinner() throws Exception {
         var account = account();
         var pool = Executors.newFixedThreadPool(2);

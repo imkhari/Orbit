@@ -21,6 +21,12 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(EmailUnavailableException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleEmailUnavailable(EmailUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new ApiResponse<>(false,
+            Map.of("code", "EMAIL_DELIVERY_UNAVAILABLE"), ex.getMessage(), java.time.Instant.now()));
+    }
+
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<ApiResponse<Void>> handleRateLimit(TooManyRequestsException ex) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

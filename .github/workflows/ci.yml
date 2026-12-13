@@ -74,6 +74,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Test legacy Flyway adoption on disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: orbit_ci
+          PGPASSWORD: ci-only-disposable-password
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql-client
+          fi
+          python3 scripts/test-legacy-adoption.py
       - name: Build backend image
         run: docker build --tag orbit-backend:ci backend
       - name: Start production profile against disposable PostgreSQL
@@ -82,8 +100,7 @@ jobs:
             --env DB_URL=jdbc:postgresql://127.0.0.1:5432/orbit_ci \
             --env DB_USERNAME=orbit_ci --env DB_PASSWORD=ci-only-disposable-password \
             --env JWT_SECRET=ci-only-signing-key-at-least-32-bytes \
-            --env MAIL_API_KEY=ci-placeholder-not-a-real-provider-key \
-            --env MAIL_FROM=qa@example.test \
+            --env MAIL_MODE=disabled \
             orbit-backend:ci
       - name: Check production health
         run: |
@@ -114,6 +131,20 @@ jobs:
           task = api('POST', '/tasks', {'title': 'Container QA'}, token)
           assert task['title'] == 'Container QA'
           print('Production register/login/task smoke: pass')
+          import urllib.error
+          for method, path, body in [
+              ('POST', '/auth/forgot-password', {'email': account['email']}),
+              ('POST', '/auth/me/delete-code', {}),
+              ('DELETE', '/auth/me', {'code': 'a' * 43}),
+          ]:
+              try:
+                  api(method, path, body, token)
+              except urllib.error.HTTPError as error:
+                  assert error.code == 503
+                  assert json.load(error)['data']['code'] == 'EMAIL_DELIVERY_UNAVAILABLE'
+              else:
+                  raise AssertionError('Disabled email operation unexpectedly succeeded')
+          print('Explicit demo without email: reset/deletion safely unavailable')
           PY
       - name: Container logs on failure
         if: failure()

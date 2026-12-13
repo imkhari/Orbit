@@ -28,6 +28,10 @@ export function AccountSecurity({ mode, onClose }: { mode: Mode; onClose: () => 
   const [resendAt, setResendAt] = useState(0);
   const title = mode === 'reset' ? t('Đặt lại mật khẩu', 'Reset password')
     : mode === 'change' ? t('Đổi mật khẩu', 'Change password') : t('Xóa tài khoản', 'Delete account');
+  const emailUnavailable = (error: unknown) => isAxiosError<{ data?: { code?: string } }>(error)
+    && error.response?.data?.data?.code === 'EMAIL_DELIVERY_UNAVAILABLE';
+  const unavailableMessage = () => t('Chức năng này chưa khả dụng trong bản demo vì chưa bật gửi email.',
+    'This feature is unavailable in this demo because email delivery is not enabled.');
 
   const sendCode = async () => {
     if (busy || (mode !== 'reset' && useAuthStore.getState().sessionRevision !== revision)) return;
@@ -45,7 +49,10 @@ export function AccountSecurity({ mode, onClose }: { mode: Mode; onClose: () => 
       setSent(true); setResendAt(Date.now() + 60000);
       setMessage(t('Nếu yêu cầu phù hợp, mã sẽ được gửi qua email. Mã có hiệu lực 10 phút. Có thể gửi lại sau 60 giây.',
         'If eligible, a code will arrive by email. It is valid for 10 minutes. You can resend after 60 seconds.'));
-    } catch { setMessage(t('Chưa gửi được yêu cầu. Bạn có thể thử lại sau.', 'Could not send the request. Try again shortly.')); }
+    } catch (error) {
+      setMessage(emailUnavailable(error) ? unavailableMessage()
+        : t('Chưa gửi được yêu cầu. Bạn có thể thử lại sau.', 'Could not send the request. Try again shortly.'));
+    }
     finally { setBusy(false); }
   };
 
@@ -78,7 +85,7 @@ export function AccountSecurity({ mode, onClose }: { mode: Mode; onClose: () => 
       setMessage(mode === 'delete' ? t('Đã xóa tài khoản và dữ liệu Orbit.', 'Your account and Orbit data have been deleted.')
         : t('Đã lưu mật khẩu mới. Bạn có thể đăng nhập lại.', 'Password updated. You can sign in again.'));
     } catch (error) {
-      setMessage(isAxiosError(error) && error.response?.status === 429
+      setMessage(emailUnavailable(error) ? unavailableMessage() : isAxiosError(error) && error.response?.status === 429
         ? t('Bạn đã thử nhiều lần. Hãy nghỉ một chút rồi thử lại.', 'Please wait a little before trying again.')
         : t('Chưa hoàn tất. Kiểm tra thông tin và mã còn hiệu lực rồi thử lại.', 'Could not complete this. Check your details and an unexpired code, then try again.'));
     } finally { setBusy(false); }

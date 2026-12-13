@@ -148,7 +148,7 @@ npm run start -- --go --localhost --android
 
   Nếu file `application-secret.yml` đang gán trực tiếp cùng một thuộc tính, hãy bỏ giá trị trùng hoặc dùng placeholder `${GEMINI_API_KEY:demo_key}` / `${JWT_SECRET:}` trong file đó để nhận biến môi trường. Không commit khóa thật.
 - `mobile/.env` được Expo tự đọc; mẫu `mobile/.env.example` không ghi đè địa chỉ mặc định của máy ảo. Sau khi đổi URL, khởi động lại Expo bằng `npm run start -- --clear`. Không lưu key Gemini hoặc JWT vào biến `EXPO_PUBLIC_*`.
-- Script local dùng chế độ email `development`: mã đặt lại mật khẩu được ghi trong log backend để thử trên máy cá nhân, không gửi email thật. Khi triển khai, dùng cấu hình production và dịch vụ email riêng.
+- Script local dùng chế độ email `development`: mã đặt lại mật khẩu được ghi trong log backend để thử trên máy cá nhân, không gửi email thật. Bản demo production chọn `MAIL_MODE=disabled`: quên mật khẩu/xóa tài khoản bằng email báo chưa khả dụng. Release đầy đủ dùng `MAIL_MODE=resend` và dịch vụ email thật; không dùng development ở public host.
 
 ### Kiểm tra
 
@@ -167,7 +167,7 @@ npm run start -- --go --localhost --android
 - **Backend:** Java 17, Maven Wrapper, toàn bộ tests (SQLite tạm và provider AI giả lập, không cần database bên ngoài hay secret).
 - **Mobile:** Node theo `.nvmrc`, `npm ci`, tests, TypeScript và ESLint. Lỗi lint làm job thất bại; các cảnh báo hiện có vẫn được hiển thị.
 
-Job **Backend container** build Docker image Java 17 và kiểm tra health với profile production trên PostgreSQL tạm. Email dùng giá trị thử, không kiểm chứng gửi email thật.
+Job **Backend container** kiểm thử tiếp nhận schema cũ vào Flyway, build Docker image Java 17 và kiểm tra health/auth/task với profile production trên PostgreSQL tạm. Chế độ demo tắt email được kiểm tra trả 503 cho reset/delete; CI không kiểm chứng gửi email thật.
 
 CI này chưa build APK, deploy công khai hoặc thay thế nghiệm thu trên điện thoại thật. Kết quả Actions chỉ xuất hiện sau khi workflow được đẩy lên GitHub.
 

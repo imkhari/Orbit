@@ -52,19 +52,30 @@ bỏ qua; phần database đã đổi về Neon. Giữ JWT/email và các giá t
 không upload hoặc in toàn bộ file. Mẫu public là `backend/.env.production.example`.
 Spring không tự load dotenv hoặc secret local trong profile production.
 
-**Chưa xác nhận deploy:** lần kiểm tra Neon chỉ đọc trước đó bị timeout; không
-khẳng định password sai, database rỗng hoặc Flyway đã chạy. Trước khi deploy cần
-xác minh kết nối, backup nếu có dữ liệu và đối chiếu Flyway history/schema. Nếu
-Neon chứa schema Hibernate cũ, không tự baseline hoặc chạy V1 lên dữ liệu cũ;
-xem [kế hoạch migration](beta-readiness.md). Không xóa/reset database để vượt lỗi.
+**Cập nhật kiểm tra Neon:** MCP đã đọc được đúng database `orbit_db`; direct
+connection cùng endpoint/credential đã trả SELECT 1 qua TLS verify-full, trong
+khi pooled từ máy local vẫn timeout. File env production riêng đã dùng direct.
+Database đã được tiếp nhận vào Flyway V3 sau khi thử trên nhánh Neon riêng,
+backup và phục hồi kiểm chứng. Theo lựa chọn của chủ dự án, nhánh gốc đã bổ sung
+5 index/3 FK; dữ liệu cả 11 bảng khớp trước/sau. Xem
+[quy trình và bằng chứng](flyway-legacy-adoption.md) và
+[preflight ban đầu](neon-deployment-preflight-2026-12-13.md). Không chạy lại V1,
+reset dữ liệu hoặc bật baseline-on-migrate trong cấu hình Render.
 
 CI kiểm tra Docker production trên PostgreSQL tạm, schema mặc định, health và
 register/login/task. Kết quả CI không chứng minh kết nối Neon thật. Các báo cáo
 CI cũ dùng schema riêng là bằng chứng lịch sử, không là cấu hình deploy hiện tại.
 
-Email production dùng Resend: cần API key hợp lệ và MAIL_FROM thuộc domain đã
-được xác minh; không dùng giá trị giả để vượt ProductionConfiguration. Không
-chuyển production sang in mã reset trong log để bỏ qua yêu cầu email.
+**Bản deploy hiện tại là demo không email, theo lựa chọn chủ dự án.** Đặt
+`MAIL_MODE=disabled`; không cần MAIL_API_KEY/MAIL_FROM. Backend trả HTTP 503 với
+code `EMAIL_DELIVERY_UNAVAILABLE` cho gửi mã/reset mật khẩu và xác nhận/xóa tài
+khoản, trước khi tạo mã hoặc sửa dữ liệu. Mobile hiển thị rõ bằng Việt/Anh.
+Đăng ký, đăng nhập, đổi mật khẩu khi biết mật khẩu cũ và luồng task vẫn hoạt động.
+Không log mã xác nhận, không báo đã gửi email, không bỏ qua xác minh xóa tài khoản.
+
+Bản release đầy đủ đặt `MAIL_MODE=resend`, API key thật và MAIL_FROM thuộc domain
+đã xác minh; mặc định production vẫn yêu cầu Resend. Không dùng giá trị giả hoặc
+`MAIL_MODE=development` trên public backend. [Domain Resend](https://resend.com/docs/dashboard/domains/introduction).
 
 Render Free chỉ phục vụ thử nghiệm/demo, có giới hạn thời gian hoạt động,
 lưu trữ và vòng đời database. Kiểm tra điều khoản/gói hiện tại trước khi tạo;
@@ -100,7 +111,8 @@ gửi vào chat. Tên biến và mẫu nằm ở backend/.env.production.example
 | DB_URL | JDBC Neon hiện có, đúng host/database và TLS; không dùng URL placeholder khi deploy |
 | DB_USERNAME / DB_PASSWORD | Credential riêng của database Orbit |
 | JWT_SECRET | Chuỗi ngẫu nhiên ≥32 byte, giữ ổn định qua restart |
-| MAIL_API_KEY / MAIL_FROM | Resend key và sender đã xác minh |
+| MAIL_MODE | disabled cho bản demo hiện tại; resend khi đủ email cho release đầy đủ |
+| MAIL_API_KEY / MAIL_FROM | Chỉ bắt buộc với MAIL_MODE=resend; dùng key và sender thật |
 | GEMINI_API_KEY | Tùy chọn, thiếu key dùng fallback |
 | GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET | OAuth client của Orbit khi bật Google |
 | GOOGLE_REDIRECT_URI | https://<URL-Render-thực-tế>/api/v1/google/callback |
@@ -115,7 +127,9 @@ Google là tùy chọn, có thể bật sau khi health/auth cơ bản đã qua.
 ## Sau deploy
 
 1. Kiểm tra build, Flyway và Hibernate validate thành công, health HTTP 200.
-2. Thử email auth, gửi/nhận reset email thật, task và AI fallback/Gemini thật.
+2. Thử register/login, task và AI fallback/Gemini thật. Với demo disabled, kiểm
+   tra reset/delete trả thông báo chưa khả dụng và giữ tài khoản nguyên vẹn.
+   Chỉ nghiệm thu gửi/nhận reset email khi đã bật resend và cấu hình thật.
 3. Bật Google, nghiệm thu lại OAuth và Calendar trên URL HTTPS mới.
 4. Đặt EXPO_PUBLIC_API_URL=https://<backend>/api/v1 trong EAS preview environment.
 5. Build APK, ghi build ID/SHA/checksum, thử điện thoại thật theo release-handoff.

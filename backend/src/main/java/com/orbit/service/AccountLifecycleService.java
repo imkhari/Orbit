@@ -31,13 +31,14 @@ public class AccountLifecycleService {
 
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public void forgot(String email) {
+        mail.requireAvailable();
         UUID owner = transactions.execute(status -> users.findByEmail(email.strip().toLowerCase(Locale.ROOT))
             .filter(User::isPasswordEnabled).map(User::getId).orElse(null));
         if (owner != null) sendCode(owner, "RESET_PASSWORD");
     }
 
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
-    public void requestDeletion(UUID owner) { sendCode(owner, "DELETE_ACCOUNT"); }
+    public void requestDeletion(UUID owner) { mail.requireAvailable(); sendCode(owner, "DELETE_ACCOUNT"); }
 
     // Commit a single reservation before sending email, so provider errors cannot bypass cooldown.
     private void sendCode(UUID owner, String purpose) {
@@ -60,6 +61,7 @@ public class AccountLifecycleService {
 
     @Transactional(noRollbackFor = InvalidInputException.class)
     public void reset(ResetPasswordRequest request) {
+        mail.requireAvailable();
         var id = users.findByEmail(request.email().strip().toLowerCase(Locale.ROOT))
             .map(User::getId).orElseThrow(AccountLifecycleService::invalid);
         var user = users.lockById(id).orElseThrow(AccountLifecycleService::invalid);
@@ -87,6 +89,7 @@ public class AccountLifecycleService {
     // Email verification also allows Google-only owners to reauthenticate without creating a password.
     @Transactional(noRollbackFor = InvalidInputException.class)
     public void delete(UUID owner, String code) {
+        mail.requireAvailable();
         users.lockById(owner).orElseThrow(AccountLifecycleService::invalid);
         verify(owner, code, "DELETE_ACCOUNT");
         sessions.revokeAll(owner);

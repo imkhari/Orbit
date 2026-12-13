@@ -69,12 +69,20 @@ Xem định nghĩa chính xác tại [AC hiện hành](prd/03_USER_STORIES_AC.md
 
 ## Blocker đã xác nhận với chủ dự án
 
-1. Đã có tài khoản Render, nhưng backend HTTPS chưa deploy. Giữ Neon PostgreSQL
-   và credential riêng đã khôi phục; chưa xác nhận kết nối/schema đủ điều kiện
-   Flyway. Cần kiểm tra database và cấu hình email production trước deploy.
+1. Đã có tài khoản Render và form Docker/dev/Singapore/Free sẵn sàng, nhưng chưa
+   deploy HTTPS. [Flyway Neon](flyway-legacy-adoption.md) đã qua nhánh riêng,
+   backup/restore và baseline V3 nhánh gốc; dữ liệu 11 bảng giữ nguyên. Production
+   local với Neon đã UP, Hibernate validate qua. Chủ dự án chọn demo không email
+   (`MAIL_MODE=disabled`); reset/delete trả 503 rõ ràng. Còn chuyển đúng các secret
+   DB/JWT sang Environment Render với ủy quyền cụ thể, deploy và kiểm tra URL thật.
 2. Đã có tài khoản Expo/EAS, project @imkharis-team/orbit-adhd đã liên kết và CLI
    đã xác thực. Chưa có APK/signing; không dùng URL giả để vượt build guard.
 3. Chưa có phiếu nghiệm thu APK/điện thoại thật và video demo mới.
+
+Kiểm tra sau Flyway/demo email: backend 115 tests, mobile 63 tests, TypeScript
+pass; lint 0 errors/35 warnings. Regression adoption trên PostgreSQL 18 local
+đã qua rollback, nhầm đích, thiếu backup, schema drift, orphan và apply lặp lại.
+Email thật vẫn chưa nghiệm thu; không gọi bản demo này là release đầy đủ.
 
 Do đó **chưa merge main, tạo tag hay publish release stable**. Không tạo link tải
 APK/video khi chưa có artifact. Hoàn thành các bước trong release-handoff rồi

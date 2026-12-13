@@ -54,7 +54,7 @@
     "lintWarnings": 35,
     "androidExport": "pass"
   },
-  "backendHttps": "pending: Render account ready; Neon datasource restored locally; Neon connectivity/schema and production mail not verified",
+  "backendHttps": "pending: Render form ready; secret egress approval required; Neon Flyway V3 and local production health verified; demo email explicitly disabled",
   "easApk": "pending: Expo/EAS authenticated and linked; HTTPS endpoint and signed APK still required",
   "physicalDevice": "not tested",
   "demoVideo": "not recorded",
@@ -62,11 +62,40 @@
   "deploymentConfiguration": {
     "localDatabase": "SQLite",
     "deploymentDatabase": "Neon PostgreSQL",
-    "deploymentSchema": "existing/default schema; verify before Flyway",
+    "deploymentSchema": "public; verified legacy V1-V3; baseline version 3",
     "backendHost": "Render",
     "neonDatasourceRestoredLocally": true,
     "databaseCredentialsStoredInGit": false,
-    "cloudMigrationExecuted": false,
+    "cloudMigrationExecuted": true,
+    "renderDeploymentVerified": false,
+    "emailMode": "disabled (explicit owner-approved demo; not full email release)"
+  },
+  "flywayAdoption": {
+    "testBranch": "br-still-river-azmg7fgy",
+    "originalBranch": "br-polished-sky-azbdmrkw",
+    "isolatedTestPassed": true,
+    "originalAppliedAfterOwnerChoice": true,
+    "backupRestoredAndVerified": true,
+    "all11TablesPreserved": true,
+    "addedIndexes": 5,
+    "addedForeignKeys": 3,
+    "baselineVersion": 3,
+    "repeatApplyPassed": true,
+    "localProductionHealth": "UP",
+    "localProductionHibernateValidate": true,
+    "regression": "pass: dry-run rollback, target, backup, schema drift, orphan, semantic index, repeat apply",
+    "compatibilityNote": "Flyway emits PostgreSQL 18 newer-than-tested warning; current Neon 18.7 baseline/validate and PostgreSQL 18 regressions pass"
+  },
+  "postAdoptionValidation": {
+    "backendTests": 115,
+    "backendFailures": 0,
+    "backendErrors": 0,
+    "mobileTests": 63,
+    "mobileFailures": 0,
+    "typecheck": "pass",
+    "lintErrors": 0,
+    "lintWarnings": 35,
+    "emailDisabledHttp503": true,
     "renderDeploymentVerified": false
   }
 }

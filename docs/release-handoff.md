@@ -21,11 +21,16 @@ Lệnh Java chỉ chạy production khi môi trường đã có `SPRING_PROFILES
 [mẫu production](../backend/.env.production.example) và [hướng dẫn beta](beta-readiness.md).
 Host cấp port khác thì truyền port đó vào `--server.port` và cấu hình reverse proxy.
 
-Kiểm tra DB_URL/JDBC PostgreSQL, DB_USERNAME/DB_PASSWORD, JWT_SECRET ổn định,
-MAIL_API_KEY/MAIL_FROM cho email thật. Không bật MAIL_MODE=development ở public host.
+Kiểm tra DB_URL/JDBC PostgreSQL, DB_USERNAME/DB_PASSWORD, JWT_SECRET ổn định.
+Bản demo hiện được chủ dự án chọn `MAIL_MODE=disabled`; reset/xóa tài khoản bằng
+email báo chưa khả dụng. Release đầy đủ cần `MAIL_MODE=resend` cùng
+MAIL_API_KEY/MAIL_FROM thật. Không bật MAIL_MODE=development ở public host.
 Gemini tùy chọn, thiếu key vẫn fallback. Giữ Google ở trạng thái tắt nếu chưa cấu hình.
 Healthcheck `/api/v1/health` phải trả HTTP 200; log không lộ SQL hoặc mã reset.
-Flyway V1–V3 áp dụng lên database rỗng, Hibernate validate thành công.
+Flyway V1–V3 áp dụng lên database rỗng. Neon gốc đã được baseline V3 sau backup,
+restore thử và nghiệm thu nhánh riêng; [quy trình](flyway-legacy-adoption.md).
+Đã chạy production local với Neon thật: Flyway up-to-date, Hibernate validate,
+health 200, email disabled trả 503. Điều này chưa chứng minh Render HTTPS đã UP.
 
 Khi bật Google: callback là `https://<backend>/api/v1/google/callback`, khớp Google
 Cloud; bật GOOGLE_CALENDAR_ENABLED và khóa mã hóa 32 byte ổn định.

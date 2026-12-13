@@ -32,6 +32,25 @@ class ProductionConfigurationTest {
         env.withProperty("orbit.google.encryption-key", java.util.Base64.getEncoder().encodeToString(new byte[32]));
         assertThatCode(() -> ProductionConfiguration.validate(env)).doesNotThrowAnyException();
     }
+    @Test void demoCanExplicitlyDisableEmailButResendStillNeedsRealConfiguration() {
+        var missingMail = valid().withProperty("orbit.mail.api-key", "").withProperty("orbit.mail.from", "");
+        assertThatThrownBy(() -> ProductionConfiguration.validate(missingMail)).hasMessageContaining("MAIL_API_KEY");
+        missingMail.withProperty("orbit.mail.mode", "disabled");
+        assertThatCode(() -> ProductionConfiguration.validate(missingMail)).doesNotThrowAnyException();
+        try (var context = new AnnotationConfigApplicationContext()) {
+            missingMail.setActiveProfiles("production");
+            context.setEnvironment(missingMail);
+            context.register(com.orbit.service.impl.DisabledPasswordResetCodeSender.class,
+                com.orbit.service.impl.LoggingPasswordResetCodeSender.class,
+                com.orbit.service.impl.EmailPasswordResetCodeSender.class);
+            context.refresh();
+            assertThat(context.getBeansOfType(com.orbit.service.PasswordResetCodeSender.class)).hasSize(1);
+            var sender = context.getBean(com.orbit.service.PasswordResetCodeSender.class);
+            assertThatThrownBy(sender::requireAvailable).isInstanceOf(com.orbit.exception.EmailUnavailableException.class);
+            assertThatThrownBy(() -> sender.send("fixture@example.test", "not-a-real-code", "RESET_PASSWORD"))
+                .isInstanceOf(com.orbit.exception.EmailUnavailableException.class);
+        }
+    }
     @Test void localCodeLoggerIsNeverRegisteredWithProductionProfile() {
         try (var context = new AnnotationConfigApplicationContext()) {
             var env = new MockEnvironment().withProperty("orbit.mail.mode", "development");

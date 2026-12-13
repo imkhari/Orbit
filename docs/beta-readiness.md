@@ -65,6 +65,11 @@ Với PostgreSQL mới, đặt biến môi trường rồi chạy profile produc
 
 Với PostgreSQL đã có dữ liệu, dừng ở bước khảo sát schema và backup. Không bật baseline tự động, không chạy SQL xóa bảng. So sánh schema, lịch sử Flyway, UUID, timestamp, enum, index và dữ liệu vi phạm trước khi lập migration nâng cấp riêng. V1 hiện không phải script nâng cấp một database Hibernate cũ. Không gán baseline V1 cho schema chưa tương ứng, vì như vậy sẽ bỏ qua các bảng auth mới.
 
+Ngày 13/12/2026 đã bổ sung [công cụ tiếp nhận legacy V1–V3](flyway-legacy-adoption.md),
+thử trên nhánh Neon cô lập rồi backup/restore và áp dụng lên nhánh gốc theo lựa
+chọn chủ dự án. Bản demo Render chọn `MAIL_MODE=disabled`: quên mật khẩu và xóa
+tài khoản bằng email trả 503 rõ ràng; email thật vẫn là gate của release đầy đủ.
+
 SQLite không chạy migration PostgreSQL. Giữ các file database hiện tại nguyên vẹn.
 
 ## Backup và restore
