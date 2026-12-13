@@ -54,18 +54,18 @@
     "lintWarnings": 35,
     "androidExport": "pass"
   },
-  "backendHttps": "pending: Render account and Supabase orbit project confirmed; database password and production mail config still required",
-  "easApk": "pending: Expo/EAS authenticated, project linked; HTTPS backend and APK signing/build not completed",
+  "backendHttps": "pending: Render account ready; Neon datasource restored locally; Neon connectivity/schema and production mail not verified",
+  "easApk": "pending: Expo/EAS authenticated and linked; HTTPS endpoint and signed APK still required",
   "physicalDevice": "not tested",
   "demoVideo": "not recorded",
   "mainMergeAndTag": "not performed: release gates pending",
   "deploymentConfiguration": {
     "localDatabase": "SQLite",
-    "deploymentDatabase": "Supabase PostgreSQL",
-    "deploymentSchema": "orbit",
+    "deploymentDatabase": "Neon PostgreSQL",
+    "deploymentSchema": "existing/default schema; verify before Flyway",
     "backendHost": "Render",
-    "legacyNeonDatasourceRemovedLocally": true,
-    "supabasePasswordStoredInGit": false,
+    "neonDatasourceRestoredLocally": true,
+    "databaseCredentialsStoredInGit": false,
     "cloudMigrationExecuted": false,
     "renderDeploymentVerified": false
   }

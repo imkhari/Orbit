@@ -79,10 +79,8 @@ jobs:
       - name: Start production profile against disposable PostgreSQL
         run: |
           docker run --detach --name orbit-backend-ci --network host \
-            --env 'DB_URL=jdbc:postgresql://127.0.0.1:5432/orbit_ci?currentSchema=orbit' \
+            --env DB_URL=jdbc:postgresql://127.0.0.1:5432/orbit_ci \
             --env DB_USERNAME=orbit_ci --env DB_PASSWORD=ci-only-disposable-password \
-            --env SPRING_FLYWAY_SCHEMAS=orbit --env SPRING_FLYWAY_DEFAULT_SCHEMA=orbit \
-            --env SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA=orbit \
             --env JWT_SECRET=ci-only-signing-key-at-least-32-bytes \
             --env MAIL_API_KEY=ci-placeholder-not-a-real-provider-key \
             --env MAIL_FROM=qa@example.test \
@@ -113,21 +111,9 @@ jobs:
           account = {'email': 'container-qa@example.test', 'password': 'ContainerQa123!', 'displayName': 'CI QA'}
           api('POST', '/auth/register', account)
           token = api('POST', '/auth/login', account)['accessToken']
-          task = api('POST', '/tasks', {'title': 'Private schema QA'}, token)
-          assert task['title'] == 'Private schema QA'
-          print('Private-schema register/login/task smoke: pass')
-          PY
-      - name: Verify app tables stay out of public schema
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-        run: |
-          python3 - <<'PY'
-          import os, subprocess
-          sql = "SELECT to_regclass('orbit.users') IS NOT NULL AND to_regclass('public.users') IS NULL"
-          result = subprocess.check_output(['docker', 'exec', os.environ['POSTGRES_CONTAINER'],
-              'psql', '-U', 'orbit_ci', '-d', 'orbit_ci', '-Atc', sql], text=True).strip()
-          assert result == 't', 'App tables must live in orbit, not public'
-          print('Private schema placement: pass')
+          task = api('POST', '/tasks', {'title': 'Container QA'}, token)
+          assert task['title'] == 'Container QA'
+          print('Production register/login/task smoke: pass')
           PY
       - name: Container logs on failure
         if: failure()

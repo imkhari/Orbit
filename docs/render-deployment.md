@@ -13,58 +13,54 @@
 Docker daemon trên máy phát triển chưa chạy, nên kiểm chứng image phải dựa vào
 kết quả job CI thực tế; không ghi đã build container local.
 
-## Database và email — cần hoàn thành trước deploy
+## Database đã chốt: giữ Neon PostgreSQL
 
-**Đã chốt lại provider:** chủ dự án xác nhận dùng Supabase, không tạo database
-Render hoặc dùng Neon cũ. Project `orbit`, tổ chức `Uni`, project ref
-`auabgjhquvzbmpjcnsvo`, region Mumbai (`ap-south-1`), trạng thái Healthy; giao diện
-Schema Visualizer xác nhận `public` chưa có bảng trong lượt kiểm tra 13/12.
-Chưa có mật khẩu database hoặc kiểm chứng kết nối JDBC/khởi động ứng dụng thật.
+Theo yêu cầu mới nhất của chủ dự án, bản deploy dùng **Neon PostgreSQL**, backend
+chạy trên **Render**. SQLite vẫn dùng cho local; không tạo database Render mới
+và không tự chuyển dữ liệu, tài khoản hoặc cấu trúc database cloud.
 
-Supabase Connect → Direct → **Session pooler**, Type **JDBC** cho endpoint IPv4.
-Thông số quan sát từ đúng project:
+Cấu hình Neon gốc đã được khôi phục trong
+`backend/src/main/resources/application-secret.yml` từ bản build local.
+Chỉ phần `spring.datasource` được khôi phục; Google, Gemini và JWT giữ nguyên.
+File này được Git/Docker bỏ qua và **không tự được Render đọc**.
 
-```text
-DB_URL=jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require&currentSchema=orbit
-DB_USERNAME=postgres.auabgjhquvzbmpjcnsvo
-SPRING_FLYWAY_SCHEMAS=orbit
-SPRING_FLYWAY_DEFAULT_SCHEMA=orbit
-SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA=orbit
+Production lấy `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` từ Environment của Render.
+Dùng đúng Neon project/branch/database đã có; không dùng hostname hoặc username
+của nhà cung cấp khác. Mẫu không chứa credential:
+
+```dotenv
+SPRING_PROFILES_ACTIVE=production
+DB_URL='jdbc:postgresql://your-neon-host.neon.tech:5432/your_database?sslmode=verify-full'
+DB_USERNAME=
+DB_PASSWORD=
+DB_POOL_SIZE=5
 ```
 
-DB_PASSWORD là mật khẩu database Supabase, không phải anon/service-role key.
-Nhập trực tiếp trong Render. Không nhúng password vào DB_URL hoặc Git. URI dùng
-TLS; xác minh chứng chỉ/CA theo cấu hình Supabase nếu yêu cầu verify-full.
+Copy hostname/database/role từ kết nối Neon hiện tại, giữ password ở trường
+DB_PASSWORD riêng. Nếu dùng URL từ Neon Console, đổi tiền tố `postgresql://`
+thành `jdbc:postgresql://` và tách user/password thành biến riêng; không làm mất
+tham số TLS của kết nối. Không đưa connection URL chứa credential vào Git/chat.
 
-Dùng schema riêng `orbit` để tách users/password hash/token khỏi schema public.
-**Không thêm orbit vào Exposed schemas và không cấp quyền anon/authenticated**.
-CI kiểm tra production container tạo bảng trong orbit và auth/task hoạt động;
-không thay thế kiểm tra Supabase thật. Flyway chỉ tạo schema/bảng khi chủ dự án
-deploy sau khi hoàn tất env; chưa chạy migration lên Supabase trong lượt kiểm tra.
-[Hướng dẫn kết nối](https://supabase.com/docs/guides/database/connecting-to-postgres)
-và [custom schemas](https://supabase.com/docs/guides/api/using-custom-schemas).
+Gỡ các override schema đã điền trong form trước đó:
+`SPRING_FLYWAY_SCHEMAS`, `SPRING_FLYWAY_DEFAULT_SCHEMA`,
+`SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA`; bỏ `currentSchema=orbit` khỏi
+DB_URL nếu chỉ được thêm trong lần thử chuyển provider. Giữ schema mặc định/cũ
+của Neon; không di chuyển bảng đã tồn tại hoặc tạo schema mới tự động để né lỗi.
 
-## Quyết định môi trường và trạng thái triển khai
+File `backend/.env.production.local` là bản chuẩn bị riêng cho Render, được Git
+bỏ qua; phần database đã đổi về Neon. Giữ JWT/email và các giá trị riêng khác,
+không upload hoặc in toàn bộ file. Mẫu public là `backend/.env.production.example`.
+Spring không tự load dotenv hoặc secret local trong profile production.
 
-Chủ dự án chốt dùng Supabase cho bản deploy ngày 13/12/2026. Không tạo database
-Render và không dùng Neon. SQLite cá nhân vẫn giữ nguyên, không tự migrate dữ liệu
-sang Supabase. URL/username/password Neon cũ đã được gỡ khỏi file secret local để
-không vô tình override cấu hình sau này; JWT/Gemini/Google riêng được giữ nguyên.
+**Chưa xác nhận deploy:** lần kiểm tra Neon chỉ đọc trước đó bị timeout; không
+khẳng định password sai, database rỗng hoặc Flyway đã chạy. Trước khi deploy cần
+xác minh kết nối, backup nếu có dữ liệu và đối chiếu Flyway history/schema. Nếu
+Neon chứa schema Hibernate cũ, không tự baseline hoặc chạy V1 lên dữ liệu cũ;
+xem [kế hoạch migration](beta-readiness.md). Không xóa/reset database để vượt lỗi.
 
-Mẫu cấu hình chính: `backend/.env.production.example`. File riêng
-`backend/.env.production.local` được Git bỏ qua, chỉ dùng để chuẩn bị giá trị
-nhập Render; Spring không tự đọc file đó. File có thể chứa JWT/Gemini/key nên
-không in, upload, chụp hoặc đưa vào Git. Phải nhập đầy đủ database password và
-email thật trước khi deploy; giá trị để trống không được coi là đã cấu hình.
-
-**Chưa deploy:** Docker image và schema riêng đã được CI xác minh với PostgreSQL
-tạm ([run 49119890246](https://github.com/imkhari/Orbit/actions/runs/49119890246));
-chưa chứng minh kết nối Supabase thật hoặc health URL Render. Không chạy V1 thủ
-công, không bật baseline-on-migrate; Flyway sẽ tạo schema riêng và V1–V3 khi
-backend khởi động với đầy đủ env. Không thêm orbit vào Data API Exposed schemas.
-
-Nếu database đã có bảng Orbit hoặc Flyway history ngoài dự kiến, dừng để khảo sát
-và backup; không xóa bảng để làm deploy chạy qua. Xem [migration](beta-readiness.md).
+CI kiểm tra Docker production trên PostgreSQL tạm, schema mặc định, health và
+register/login/task. Kết quả CI không chứng minh kết nối Neon thật. Các báo cáo
+CI cũ dùng schema riêng là bằng chứng lịch sử, không là cấu hình deploy hiện tại.
 
 Email production dùng Resend: cần API key hợp lệ và MAIL_FROM thuộc domain đã
 được xác minh; không dùng giá trị giả để vượt ProductionConfiguration. Không
@@ -81,7 +77,7 @@ không tự chọn gói trả phí. [Giới hạn chính thức](https://render.
 | Repository | https://github.com/imkhari/Orbit |
 | Branch | dev (đến khi chốt merge main) |
 | Name | orbit-api; nếu trùng, chọn tên còn trống và dùng URL Render thực tế |
-| Region | Singapore cho backend hiện tại; Supabase đã có ở Mumbai, kết nối qua TLS. Không tự di chuyển database |
+| Region | Singapore cho backend đã chuẩn bị; xác minh vùng Neon khi triển khai, không tự di chuyển database |
 | Language | Docker |
 | Root Directory | backend |
 | Dockerfile Path | ./Dockerfile |
@@ -101,7 +97,7 @@ gửi vào chat. Tên biến và mẫu nằm ở backend/.env.production.example
 | Biến | Nội dung |
 | --- | --- |
 | SPRING_PROFILES_ACTIVE | production; Docker image đã mặc định giá trị này |
-| DB_URL | Session pooler Supabase/JDBC ở trên, TLS và currentSchema=orbit |
+| DB_URL | JDBC Neon hiện có, đúng host/database và TLS; không dùng URL placeholder khi deploy |
 | DB_USERNAME / DB_PASSWORD | Credential riêng của database Orbit |
 | JWT_SECRET | Chuỗi ngẫu nhiên ≥32 byte, giữ ổn định qua restart |
 | MAIL_API_KEY / MAIL_FROM | Resend key và sender đã xác minh |

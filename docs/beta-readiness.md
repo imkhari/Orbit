@@ -1,12 +1,6 @@
 # Orbit — chuẩn bị beta
 
-Đợt này hoàn thiện tài khoản, cấu hình môi trường, migration PostgreSQL và hàng đợi phiên tập trung. Không chuyển sang Neon, không chuyển dữ liệu giữa database, không deploy.
-
-**Cập nhật quyết định 13/12/2026:** đoạn mở đầu mô tả đợt beta cũ. Bản deploy
-được chốt dùng **Supabase PostgreSQL**, backend trên **Render**; SQLite giữ cho
-local. Dùng [mẫu env production](../backend/.env.production.example) và
-[hướng dẫn Render/Supabase](render-deployment.md). Không dùng credential Neon cũ;
-không tự sao chép dữ liệu local hoặc đổi sang Supabase Auth.
+Báo cáo beta ban đầu mô tả tài khoản, cấu hình môi trường, migration PostgreSQL và hàng đợi phiên tập trung. Quyết định hiện tại: **giữ Neon PostgreSQL cho bản deploy trên Render**, SQLite local giữ nguyên. Cấu hình Neon riêng đã được khôi phục; không tự chuyển dữ liệu hoặc chạy migration trên database cloud. Xem [hướng dẫn Render/Neon](render-deployment.md).
 
 ## Chạy local
 

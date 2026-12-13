@@ -69,13 +69,11 @@ Xem định nghĩa chính xác tại [AC hiện hành](prd/03_USER_STORIES_AC.md
 
 ## Blocker đã xác nhận với chủ dự án
 
-1. Đã có tài khoản Render và project Supabase `orbit`, nhưng backend HTTPS chưa
-   deploy. Chốt Supabase PostgreSQL cho deploy, SQLite local giữ nguyên; cấu hình
-   Neon đã được bỏ. Còn cần DB_PASSWORD và cấu hình gửi email production thật.
-   [Hướng dẫn cấu hình hiện hành](render-deployment.md).
-2. Đã có tài khoản Expo/EAS và project @imkharis-team/orbit-adhd; app.json có
-   owner/projectId và CLI đã xác thực. Signing credentials và APK chưa có;
-   không dựng URL giả để vượt build guard.
+1. Đã có tài khoản Render, nhưng backend HTTPS chưa deploy. Giữ Neon PostgreSQL
+   và credential riêng đã khôi phục; chưa xác nhận kết nối/schema đủ điều kiện
+   Flyway. Cần kiểm tra database và cấu hình email production trước deploy.
+2. Đã có tài khoản Expo/EAS, project @imkharis-team/orbit-adhd đã liên kết và CLI
+   đã xác thực. Chưa có APK/signing; không dùng URL giả để vượt build guard.
 3. Chưa có phiếu nghiệm thu APK/điện thoại thật và video demo mới.
 
 Do đó **chưa merge main, tạo tag hay publish release stable**. Không tạo link tải

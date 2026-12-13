@@ -88,7 +88,7 @@ flowchart LR
 | Mobile | React Native, Expo, TypeScript, Zustand |
 | Backend | Java 17+, Spring Boot 3, Spring Data JPA |
 | Xác thực | Spring Security, JWT và Google OAuth |
-| Dữ liệu | SQLite cho local; Supabase PostgreSQL cho bản deploy, schema riêng `orbit`. |
+| Dữ liệu | SQLite cho local; Neon PostgreSQL cho bản deploy, backend chạy trên Render. |
 | Tích hợp | Gemini GenerateContent API và Google Calendar API |
 
 <a id="chay-du-an"></a>
@@ -250,8 +250,4 @@ Xem [báo cáo chuẩn bị bản nộp 13/12/2026](docs/release-readiness-2026-
 [hướng dẫn backend HTTPS, APK, nghiệm thu và video](docs/release-handoff.md).
 Bản nộp chưa có APK/video công khai; không coi Android export là APK đã ký.
 
-Chốt môi trường ngày 13/12/2026: **SQLite local → Render chạy backend → Supabase PostgreSQL lưu dữ liệu deploy → EAS build APK**.
-Xem [cấu hình Render/Supabase và trạng thái triển khai](docs/render-deployment.md).
-Đổi database không tự chuyển tài khoản hoặc việc local lên cloud; không dùng Supabase Auth thay hệ thống đăng nhập Orbit.
-
-Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). Các báo cáo cũ được giữ làm lịch sử; lựa chọn provider hiện tại là Supabase, không dùng cấu hình Neon cũ.
+Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). Chốt môi trường: SQLite local, Neon PostgreSQL cho bản deploy và Render chạy backend; không tự sao chép dữ liệu local lên cloud. Xem [hướng dẫn Render/Neon](docs/render-deployment.md).
