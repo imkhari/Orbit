@@ -21,14 +21,52 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final AuthService authService;
+    private final com.orbit.service.AuthSessionService sessions;
+    private final com.orbit.service.AccountLifecycleService accounts;
+
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(@RequestHeader("Authorization") String authorization) {
+        sessions.logout(authorization.substring(7), CurrentAccount.require().getId());
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã đăng xuất."));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgot(@Valid @RequestBody com.orbit.dto.request.ForgotPasswordRequest request) {
+        accounts.forgot(request.email());
+        return ResponseEntity.ok(ApiResponse.ok(null, "Nếu tài khoản hỗ trợ mật khẩu, hướng dẫn sẽ được gửi qua email."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> reset(@Valid @RequestBody com.orbit.dto.request.ResetPasswordRequest request) {
+        accounts.reset(request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã đặt lại mật khẩu. Bạn có thể đăng nhập lại."));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<ApiResponse<Void>> change(@Valid @RequestBody com.orbit.dto.request.ChangePasswordRequest request) {
+        accounts.change(CurrentAccount.require().getId(), request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã đổi mật khẩu. Bạn có thể đăng nhập lại."));
+    }
+
+    @PostMapping("/me/delete-code")
+    public ResponseEntity<ApiResponse<Void>> deletionCode() {
+        accounts.requestDeletion(CurrentAccount.require().getId());
+        return ResponseEntity.ok(ApiResponse.ok(null, "Hướng dẫn xác nhận sẽ được gửi qua email."));
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> delete(@Valid @RequestBody com.orbit.dto.request.DeleteAccountRequest request) {
+        accounts.delete(CurrentAccount.require().getId(), request.code());
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã xóa tài khoản và dữ liệu Orbit."));
+    }
+
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        log.info("REST request to register user with email '{}'", request.email());
+        log.info("REST request to register account");
         UserResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.ok(response, "Đăng ký thành công. Bạn có thể đăng nhập bằng tài khoản vừa tạo."));
@@ -36,7 +74,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        log.info("REST request to login user '{}'", request.email());
+        log.info("REST request to sign in");
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(ApiResponse.ok(response, "Đăng nhập thành công! Chào mừng bạn trở lại Orbit 🌌"));
     }

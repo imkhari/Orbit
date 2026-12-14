@@ -1,6 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Platform } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
 import { EnergyLevel } from '../types';
 
 export type EnergyFilterType = 'ALL' | EnergyLevel;
@@ -28,9 +28,7 @@ export const EnergyFilterWidget: React.FC<EnergyFilterWidgetProps> = ({
   ];
 
   const handleSelect = (energy: EnergyFilterType) => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+    triggerImpact(ImpactFeedbackStyle.Light);
     onSelectEnergy(energy);
   };
 

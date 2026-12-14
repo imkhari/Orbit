@@ -46,7 +46,21 @@ class AccountIsolationTest {
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DATABASE);
+        String postgres = System.getProperty("orbit.test.postgres-url");
+        if (postgres != null) {
+            registry.add("spring.datasource.url", () -> postgres);
+            registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+            registry.add("spring.datasource.username", () -> "orbit_test");
+            registry.add("spring.datasource.password", () -> "");
+            registry.add("spring.datasource.hikari.maximum-pool-size", () -> 5);
+            registry.add("spring.jpa.properties.hibernate.dialect", () -> "org.hibernate.dialect.PostgreSQLDialect");
+            registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+            registry.add("spring.flyway.enabled", () -> true);
+            registry.add("orbit.database.initialize-local-indexes", () -> false);
+        } else {
+        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DATABASE + "?foreign_keys=on&busy_timeout=5000");
+        }
+        registry.add("orbit.auth.rate-limit-enabled", () -> false);
         registry.add("orbit.demo.seed", () -> false);
         registry.add("orbit.demo.anonymous", () -> false);
         registry.add("orbit.ai.gemini.api-key", () -> "demo_key");
@@ -298,6 +312,72 @@ class AccountIsolationTest {
             .andExpect(jsonPath("$.data.connected").value(false));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {400, 401, 403, 404})
+    void calendarProviderAccessFailureRequiresNewConsentBeforeRetry(int providerStatus) throws Exception {
+        stubGoogle(true);
+        Account owner = register("calendar-reconnect");
+        var flow = startGoogle("/google/calendar/start", owner.access());
+        googleCallback(flow);
+        call(POST, "/google/account/finish", owner.access(), Map.of("ticket", flow.path("ticket").asText()))
+            .andExpect(status().isOk());
+
+        var failure = org.springframework.web.client.HttpClientErrorException.create(
+            org.springframework.http.HttpStatus.valueOf(providerStatus), "Provider access unavailable",
+            org.springframework.http.HttpHeaders.EMPTY,
+            "{\"error\":\"invalid_grant\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            java.nio.charset.StandardCharsets.UTF_8);
+        when(google.refresh("renew")).thenThrow(failure);
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.requiresReconnect").value(true));
+        call(GET, "/google/calendar", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.requiresReconnect").value(true));
+        clearInvocations(google);
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.requiresReconnect").value(true));
+        verify(google, never()).refresh(anyString());
+
+        doReturn(json.valueToTree(Map.of("access_token", "refreshed"))).when(google).refresh("renew");
+        when(google.events("refreshed", "orbit-calendar", null)).thenReturn(json.readTree("{\"items\":[]}"));
+        var reconnect = startGoogle("/google/calendar/start", owner.access());
+        googleCallback(reconnect);
+        call(POST, "/google/account/finish", owner.access(), Map.of("ticket", reconnect.path("ticket").asText()))
+            .andExpect(status().isOk());
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.connected").value(true))
+            .andExpect(jsonPath("$.data.requiresReconnect").value(false))
+            .andExpect(jsonPath("$.data.lastSyncedAt").exists());
+    }
+
+    @Test
+    void concurrentBoardCreationRespectsFiveActiveBoardLimit() throws Exception {
+        Account owner = register("board-limit");
+        assertThat(data(call(GET, "/boards", owner.access(), null), 200).size()).isEqualTo(3);
+        call(POST, "/boards", owner.access(), Map.of("title", "Board 4")).andExpect(status().isCreated());
+
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var start = new CountDownLatch(1);
+            var first = pool.submit(() -> {
+                start.await();
+                return call(POST, "/boards", owner.access(), Map.of("title", "Board 5A"))
+                    .andReturn().getResponse().getStatus();
+            });
+            var second = pool.submit(() -> {
+                start.await();
+                return call(POST, "/boards", owner.access(), Map.of("title", "Board 5B"))
+                    .andReturn().getResponse().getStatus();
+            });
+            start.countDown();
+            assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(201, 409);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(data(call(GET, "/boards", owner.access(), null), 200).size()).isEqualTo(5);
+    }
+
     private void stubGoogle(boolean calendar) throws Exception {
         when(google.ready(calendar)).thenReturn(true);
         when(google.authorizationUrl(anyString(), anyString(), eq(calendar))).thenAnswer(call ->
@@ -319,7 +399,12 @@ class AccountIsolationTest {
     private void googleCallback(JsonNode flow) throws Exception {
         String state = flow.path("authorizationUrl").asText().split("state=")[1];
         mvc.perform(request(GET, "/api/v1/google/callback").param("state", state).param("code", "test-code"))
-            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(header().string("Referrer-Policy", "no-referrer"))
+            .andExpect(header().string("Content-Security-Policy", "default-src 'none'"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"orbitadhd://google-return\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("test-code"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(state))));
     }
 
     private record Account(String id, String access, String refresh) {

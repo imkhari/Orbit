@@ -19,7 +19,6 @@ import java.util.UUID;
 @RequestMapping("/api/v1/focus/sessions")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 public class FocusSessionController {
 
     private final FocusSessionService focusSessionService;
@@ -29,11 +28,17 @@ public class FocusSessionController {
      */
     @PostMapping
     public ResponseEntity<ApiResponse<FocusSessionResponse>> logFocusSession(
-            @Valid @RequestBody LogFocusSessionRequest request
+            @Valid @RequestBody LogFocusSessionRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey
     ) {
         UUID userId = CurrentAccount.require().getId();
+        String resolvedKey = (idempotencyKey != null && !idempotencyKey.isBlank())
+                ? idempotencyKey.trim()
+                : (request.clientSessionKey() != null && !request.clientSessionKey().isBlank()
+                        ? request.clientSessionKey().trim()
+                        : null);
         log.info("REST request to log focus session: {} mins for user ID: {}", request.durationMinutes(), userId);
-        FocusSessionResponse response = focusSessionService.logSession(userId, request);
+        FocusSessionResponse response = focusSessionService.logSession(userId, request, resolvedKey);
         String message = response.earnedXp() > 0
                 ? "Tuyệt vời! Bạn vừa hoàn thành phiên Pomodoro và nhận +" + response.earnedXp() + " XP!"
                 : "Phiên tập trung đã được ghi nhận an toàn.";

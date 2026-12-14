@@ -7,11 +7,15 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Platform,
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import {
+  ImpactFeedbackStyle,
+  NotificationFeedbackType,
+  triggerImpact,
+  triggerNotification,
+} from '../services/haptics';
 import { EnergyLevel } from '../types';
 
 export interface OnboardingScreenProps {
@@ -46,16 +50,12 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   ];
 
   const handleSelectEnergy = (energy: EnergyLevel) => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+    triggerImpact(ImpactFeedbackStyle.Light);
     setSelectedEnergy(energy);
   };
 
   const handleStart = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
+    triggerNotification(NotificationFeedbackType.Success);
     onComplete(selectedEnergy);
   };
 

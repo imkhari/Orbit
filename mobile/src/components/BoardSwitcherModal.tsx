@@ -59,7 +59,7 @@ export function BoardSwitcherModal({ visible, onClose }: { visible: boolean; onC
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={back}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={styles.overlay} enabled={Platform.OS === 'ios'} behavior="padding">
         <SafeAreaView style={styles.sheet} edges={['bottom', 'left', 'right']}>
           <ScreenHeader onClose={back} title={confirm ? (confirm.action === 'archive' ? t('Lưu trữ bảng', 'Archive board') : t('Xóa bảng', 'Delete board'))
             : mode === 'create' ? t('Tạo bảng', 'New board') : mode === 'manage' ? t('Quản lý bảng', 'Manage boards') : t('Chọn bảng')} />

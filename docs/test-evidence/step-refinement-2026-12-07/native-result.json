@@ -1,0 +1,25 @@
+{
+  "account": "isolated QA",
+  "previewSource": "Gemini",
+  "cancelAndPreviewPreservedChecklist": true,
+  "editedTitlePersisted": true,
+  "replacedExactlyOneStep": true,
+  "unrelatedStepsPreserved": true,
+  "completedStepPreserved": true,
+  "versionBefore": 2,
+  "versionAfter": 3,
+  "stepCountBefore": 3,
+  "stepCountAfter": 5,
+  "newStepMinutes": [
+    4,
+    5,
+    10
+  ],
+  "taskStatus": "DOING",
+  "totalXpAfter": 0,
+  "focusShowsFirstReplacement": true,
+  "timerRemainsPaused": true,
+  "detailsEntryAndVietnameseVerified": true,
+  "stepTimerResetWarningVisible": true,
+  "stepTimerRemainsPausedOnCancel": true
+}

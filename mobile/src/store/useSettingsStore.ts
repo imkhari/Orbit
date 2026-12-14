@@ -6,6 +6,14 @@ import { SoundscapeService } from '../services/soundscape';
 
 export type Language = 'vi' | 'en';
 
+// Audio owns a single player. Finish each command before starting the next one.
+let soundscapeQueue: Promise<void> = Promise.resolve();
+function queueSoundscape(action: () => Promise<void>): Promise<void> {
+  const operation = soundscapeQueue.then(action);
+  soundscapeQueue = operation.catch(() => {});
+  return operation;
+}
+
 export interface SettingsState {
   language: Language;
   setLanguage: (language: Language) => void;
@@ -49,7 +57,7 @@ export const useSettingsStore = create<SettingsState>()(
         set({ pomodoroMinutes: minutes });
       },
 
-      setSoundscape: async (soundscape: SoundscapeType) => {
+      setSoundscape: (soundscape: SoundscapeType) => queueSoundscape(async () => {
         const currentlyPlaying = get().isSoundscapePlaying;
         set({ soundscape });
 
@@ -58,12 +66,13 @@ export const useSettingsStore = create<SettingsState>()(
             await SoundscapeService.stop();
             set({ isSoundscapePlaying: false });
           } else {
-            await SoundscapeService.play(soundscape);
+            const started = await SoundscapeService.play(soundscape);
+            if (!started) set({ isSoundscapePlaying: false });
           }
         }
-      },
+      }),
 
-      toggleSoundscapePlaying: async () => {
+      toggleSoundscapePlaying: () => queueSoundscape(async () => {
         const currentlyPlaying = get().isSoundscapePlaying;
         const currentSoundscape = get().soundscape;
 
@@ -72,15 +81,15 @@ export const useSettingsStore = create<SettingsState>()(
           set({ isSoundscapePlaying: false });
         } else {
           const soundToPlay = currentSoundscape === 'NONE' ? 'BROWN_NOISE' : currentSoundscape;
-          set({ soundscape: soundToPlay, isSoundscapePlaying: true });
-          await SoundscapeService.play(soundToPlay);
+          const started = await SoundscapeService.play(soundToPlay);
+          set({ soundscape: soundToPlay, isSoundscapePlaying: started });
         }
-      },
+      }),
 
-      stopSoundscape: async () => {
+      stopSoundscape: () => queueSoundscape(async () => {
         await SoundscapeService.stop();
         set({ isSoundscapePlaying: false });
-      },
+      }),
 
       toggleHapticFeedback: () => {
         set((state) => ({ hapticFeedbackEnabled: !state.hapticFeedbackEnabled }));

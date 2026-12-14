@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
  */
 public record RefreshTokenRequest(
     @NotBlank(message = "Refresh token không được để trống")
+    @jakarta.validation.constraints.Size(max = 512)
     String refreshToken
 ) {
 }

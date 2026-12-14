@@ -15,11 +15,14 @@ public interface AIService {
      * sử dụng Google Gemini (chế độ JSON structured output).
      *
      * Cơ chế Heuristic Fallback:
-     * Nếu thời gian gọi vượt quá 3000ms hoặc lỗi mạng/quota, tự động kích hoạt Heuristic Fallback Engine
+     * Nếu thời gian gọi vượt quá 5000ms hoặc lỗi mạng/quota, tự động kích hoạt Heuristic Fallback Engine
      * sinh ra 3 bước mồi phù hợp với isFallback: true.
      *
      * @param taskId ID nhiệm vụ cần phân rã
      * @return AIDecomposeResponse chứa danh sách gợi ý vi bước
      */
+    AIDecomposeResponse refineStep(com.orbit.entity.Task task, com.orbit.entity.Subtask step,
+        com.orbit.dto.request.StepRefinementRequest request);
+
     AIDecomposeResponse decomposeTask(UUID taskId, boolean english);
 }

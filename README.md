@@ -33,12 +33,15 @@
 | --- | --- | --- |
 | ⚡ | **Ghi nhanh** | Nhập tên việc trên **Hôm nay** hoặc **Bảng**. Việc ghi ngoại tuyến được lưu trên thiết bị và đồng bộ khi có mạng. |
 | 🧩 | **Chia bước với Gemini** | Xem trước, chỉnh sửa và bỏ chọn từng bước trước khi lưu. Orbit đưa ra gợi ý dự phòng nếu Gemini không khả dụng. |
+| 🪜 | **Bước này vẫn khó** | Chọn lý do khó bắt đầu, xem và sửa các bước dễ hơn trước khi thay đúng bước đang chọn. |
+| 📍 | **Ghi điểm dừng** | Lưu tùy chọn “lần tới bắt đầu từ…” trên việc để tiếp tục sau gián đoạn; hỗ trợ hàng đợi offline. |
+| 🌱 | **Tiến bộ tuần** | Xem số bước hiện đang hoàn thành trong tuần; bỏ tick hoặc xóa bước sẽ điều chỉnh số liệu. |
 | 🧭 | **Gợi ý theo năng lượng** | Chọn mức năng lượng và thời gian hiện có để tìm một việc vừa sức. |
 | 🎯 | **Tập trung vào một việc** | Một việc **Đang làm** tại một thời điểm. Checklist và đồng hồ giúp quay lại đúng bước sau khi mở app. |
 | 📅 | **Ngày hẹn và Google Calendar** | Chọn ngày giờ trong app. Sau khi thiết lập OAuth, Orbit đồng bộ ngày hẹn hai chiều với lịch riêng **Orbit Tasks**. |
 | 🌌 | **Giao diện Việt và Anh** | Đổi ngôn ngữ trong app. Nền xanh đen và họa tiết quỹ đạo được dùng xuyên suốt các màn. |
 
-> Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Lưu checklist và bắt đầu phiên tập trung mới cần kết nối backend.
+> Orbit hỗ trợ đăng ký và đăng nhập bằng email. Đăng nhập Google và Calendar cần cấu hình OAuth riêng. Thay toàn bộ checklist và quản lý bảng cần kết nối backend; các thao tác task chính có hàng đợi offline theo phạm vi trong PRD.
 
 ---
 
@@ -85,23 +88,32 @@ flowchart LR
 | Mobile | React Native, Expo, TypeScript, Zustand |
 | Backend | Java 17+, Spring Boot 3, Spring Data JPA |
 | Xác thực | Spring Security, JWT và Google OAuth |
-| Dữ liệu | SQLite cho profile cục bộ. PostgreSQL qua cấu hình riêng. |
+| Dữ liệu | SQLite cho local; Neon PostgreSQL cho bản deploy, backend chạy trên Render. |
 | Tích hợp | Gemini GenerateContent API và Google Calendar API |
 
 <a id="chay-du-an"></a>
 
 ## 🚀 Chạy trên máy ảo Android
 
-Chuẩn bị JDK 17 trở lên, Node.js, npm, Android SDK và một máy ảo Android có Expo Go. Chạy các lệnh dưới đây từ thư mục gốc của repo, mỗi nhóm trong một cửa sổ Terminal riêng.
+Chuẩn bị JDK 17 trở lên, Node.js **22.23.3** (được ghi trong `.nvmrc`), npm, Android SDK và một máy ảo Android có Expo Go tương thích SDK 58. Không cần Docker, PostgreSQL hay key Gemini để chạy local. Chạy các lệnh dưới đây từ thư mục gốc của repo, mỗi nhóm trong một cửa sổ Terminal riêng. Lần đầu cần Internet để tải dependencies Maven/npm.
+
+Nếu dùng nvm, chạy `nvm install` rồi `nvm use` tại thư mục gốc.
 
 **Backend**
 
 ```bash
-cd backend
-./mvnw spring-boot:run -Dspring-boot.run.profiles=sqlite
+bash scripts/run-backend-local.sh
 ```
 
-Backend lắng nghe tại `127.0.0.1:8080`. Profile này lưu dữ liệu vào `backend/orbit-local.sqlite`. Có thể đặt `ORBIT_SQLITE_PATH` để dùng một file SQLite khác. Kiểm tra backend đang chạy qua endpoint `GET /api/v1/health`.
+Backend lắng nghe tại `127.0.0.1:8080`, lưu dữ liệu vào `backend/orbit-local.sqlite`. Script ưu tiên URL, driver và dialect SQLite bằng tham số dòng lệnh, tránh file cấu hình riêng chuyển nhầm sang PostgreSQL. Script dành cho local và không xóa dữ liệu cũ. Google/Gemini và JWT vẫn dùng cấu hình riêng hiện có nếu đã thiết lập.
+
+Kiểm tra trong Terminal khác:
+
+```bash
+curl --fail http://127.0.0.1:8080/api/v1/health
+```
+
+Response cần có `"status":"UP"`. Nếu cổng đã được dùng, dừng backend cũ hoặc chạy `ORBIT_LOCAL_PORT=8090 bash scripts/run-backend-local.sh`; khi đó mobile cần URL API dùng đúng cổng. Có thể đặt `ORBIT_SQLITE_PATH` để dùng file khác; đường dẫn tương đối tính từ `backend/`.
 
 **Ứng dụng**
 
@@ -115,18 +127,49 @@ npm run start -- --go --localhost --android
 
 ### Cấu hình thử nghiệm
 
+[Kiểm chứng Gemini với deadline5 giây](docs/gemini-5s-verification-2026-12-05.md).
+
 - Đặt `JWT_SECRET` thành khóa riêng dài ít nhất 32 byte để giữ phiên đăng nhập sau khi khởi động lại backend. Khi bỏ trống, backend tạo khóa cho lần chạy hiện tại.
-- Đặt `GEMINI_API_KEY` trong môi trường backend để bật chia bước bằng Gemini. Biến `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Khi thiếu khóa hoặc Gemini chưa trả các bước hợp lệ trong 3 giây, Orbit dùng gợi ý dự phòng.
+- Đặt `GEMINI_API_KEY` trong môi trường backend để bật chia bước bằng Gemini. Biến `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`; `GEMINI_TIMEOUT_MS` mặc định `5000` và bị chặn tối đa 5 giây, kể cả retry. Mobile dành 6 giây cho transport để không hủy trước response backend. Khi thiếu khóa hoặc Gemini chưa trả các bước hợp lệ trong 5 giây, Orbit dùng gợi ý dự phòng.
 - Có thể chạy backend với `ORBIT_DEMO_ANONYMOUS=true` để thử dưới chế độ khách qua kết nối loopback trực tiếp. Giữ chế độ này tắt khi đưa backend lên mạng hoặc đặt sau proxy.
 - Cấu hình riêng có thể lưu trong `backend/application-secret.yml`. Git bỏ qua file này.
+- Backend **không tự đọc `.env`**. Nếu muốn cấu hình bằng biến môi trường, từ thư mục gốc chạy:
+
+  ```bash
+  cp backend/.env.example backend/.env # chỉ thực hiện nếu chưa có .env
+  # Mở backend/.env để điền các giá trị tùy chọn, sau đó:
+  cd backend
+  set -a
+  source .env
+  set +a
+  cd ..
+  bash scripts/run-backend-local.sh
+  ```
+
+  Nếu file `application-secret.yml` đang gán trực tiếp cùng một thuộc tính, hãy bỏ giá trị trùng hoặc dùng placeholder `${GEMINI_API_KEY:demo_key}` / `${JWT_SECRET:}` trong file đó để nhận biến môi trường. Không commit khóa thật.
+- `mobile/.env` được Expo tự đọc; mẫu `mobile/.env.example` không ghi đè địa chỉ mặc định của máy ảo. Sau khi đổi URL, khởi động lại Expo bằng `npm run start -- --clear`. Không lưu key Gemini hoặc JWT vào biến `EXPO_PUBLIC_*`.
+- Script local dùng chế độ email `development`: mã đặt lại mật khẩu được ghi trong log backend để thử trên máy cá nhân, không gửi email thật. Bản demo production chọn `MAIL_MODE=disabled`: quên mật khẩu/xóa tài khoản bằng email báo chưa khả dụng. Release đầy đủ dùng `MAIL_MODE=resend` và dịch vụ email thật; không dùng development ở public host.
 
 ### Kiểm tra
 
 ```bash
 (cd backend && ./mvnw test)
-(cd mobile && node ./node_modules/typescript/bin/tsc --noEmit)
+(cd mobile && npm run test:release)
+(cd mobile && npm run typecheck)
+(cd mobile && npm run lint)
 (cd mobile && npx expo export --platform android)
 ```
+
+### CI tự động
+
+[Orbit CI](.github/workflows/ci.yml) chạy khi push lên bất kỳ nhánh nào, mở/cập nhật pull request hoặc chạy thủ công trong GitHub → Actions → Orbit CI. Ba job kiểm tra độc lập:
+
+- **Backend:** Java 17, Maven Wrapper, toàn bộ tests (SQLite tạm và provider AI giả lập, không cần database bên ngoài hay secret).
+- **Mobile:** Node theo `.nvmrc`, `npm ci`, tests, TypeScript và ESLint. Lỗi lint làm job thất bại; các cảnh báo hiện có vẫn được hiển thị.
+
+Job **Backend container** kiểm thử tiếp nhận schema cũ vào Flyway, build Docker image Java 17 và kiểm tra health/auth/task với profile production trên PostgreSQL tạm. Chế độ demo tắt email được kiểm tra trả 503 cho reset/delete; CI không kiểm chứng gửi email thật.
+
+CI này chưa build APK, deploy công khai hoặc thay thế nghiệm thu trên điện thoại thật. Kết quả Actions chỉ xuất hiện sau khi workflow được đẩy lên GitHub.
 
 <a id="google"></a>
 
@@ -165,6 +208,11 @@ về từ nền hoặc sau khi nhấn đồng bộ. Orbit chỉ quản lý sự 
 lịch riêng. Sự kiện tạo trực tiếp trong Google Calendar không tự thành việc trong Orbit.
 Khi ngắt kết nối, Orbit dừng đồng bộ và giữ các sự kiện hiện có trên lịch Google.
 
+Đã kiểm chứng OAuth và đồng bộ Calendar hai chiều với Google thật ngày 13/12/2026
+qua API Orbit và giao diện Google Calendar; chủ dự án xác nhận luồng kết nối Android.
+Xem [báo cáo và giới hạn nghiệm thu](docs/google-calendar-verification-2026-12-13.md).
+Cập nhật 14/12: [Render OAuth/Calendar thật và APK 1.0.1](docs/provider-release-verification-2026-12-14.md) đã có bằng chứng riêng; chưa nghiệm thu toàn vòng OAuth trong APK và điện thoại thật.
+
 - [Cấu hình OAuth cho máy chủ](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [Quyền truy cập Google Calendar](https://developers.google.com/workspace/calendar/api/auth)
 
@@ -187,8 +235,23 @@ Orbit/
 | Nhóm | Tài liệu |
 | --- | --- |
 | Sản phẩm | [Đề tài ban đầu](docs/prd/01_PROJECT_BRIEF.md) · [PRD](docs/prd/02_PRD.md) · [Tiêu chí nghiệm thu](docs/prd/03_USER_STORIES_AC.md) |
-| Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
+| Kỹ thuật | [Kiến trúc](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Quyết định công nghệ 05/12](docs/architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md) · [Tổng quan mã nguồn](docs/codebase-summary.md) · [Quy chuẩn mã](docs/code-standards.md) |
 | Thiết kế | [Luồng thao tác](docs/design/01_USER_FLOWS.md) · [Wireframe](docs/design/02_WIREFRAMES_AND_PROTOTYPE.md) · [Đánh giá trợ năng](docs/design/03_AI_DESIGN_REVIEW.md) |
+| Phạm vi hiện tại | [PRD 3.0.1](docs/prd/02_PRD.md) · [AC 3.0.1 và checklist Android](docs/prd/03_USER_STORIES_AC.md) · [Chốt phạm vi](docs/verification-current-scope-2026-12-05.md) · [Kiểm thử Android/offline/Gemini](docs/priorities-verification-2026-12-05.md) |
+| Đối chiếu yêu cầu | [Ma trận PRD, chức năng và bằng chứng ngày 04/12/2026](docs/requirements-traceability-2026-12-04.md) |
 | Đóng góp | [Quy tắc làm việc](AGENTS.md) · [Nhật ký phát triển](docs/) |
 
 Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
+
+### Chuẩn bị beta
+
+Xem [báo cáo chuẩn bị bản nộp 13/12/2026](docs/release-readiness-2026-12-13.md),
+[prompt triển khai](docs/release-preparation-prompt.md) và
+[hướng dẫn backend HTTPS, APK, nghiệm thu và video](docs/release-handoff.md).
+Đã có APK preview ký thành công; **chưa có video và chưa nghiệm thu điện thoại thật**. Xem [kết quả provider/APK 14/12](docs/provider-release-verification-2026-12-14.md) và [kịch bản quay demo](docs/orbit-demo-recording-2026-12-14.md).
+
+Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). Chốt môi trường: SQLite local, Neon PostgreSQL cho bản deploy và Render chạy backend; không tự sao chép dữ liệu local lên cloud. Xem [hướng dẫn Render/Neon](docs/render-deployment.md).
+
+Backend demo đã Live: [health HTTPS](https://orbit-api-qxaz.onrender.com/api/v1/health), API base `https://orbit-api-qxaz.onrender.com/api/v1`. Đây là API, chưa có trang web tại `/`. Gemini thật đã đạt 3/3 lượt cuối (1544/871/1295 ms, `isFallback=false`); Google sign-in và Calendar hai chiều đã kiểm chứng qua browser/API thật. Email vẫn tắt cho demo, Google ở Testing; kiểm thử OAuth toàn vòng trên APK còn chờ. Xem [bằng chứng và giới hạn](docs/provider-release-verification-2026-12-14.md).
+
+📱 **[Cài thử APK Orbit 1.0.1](https://expo.dev/accounts/imkharis-team/projects/orbit-adhd/builds/2eb484a0-33df-4454-8796-cd4ce8656fea)** — bản preview đã ký và trỏ Render, chưa phải stable release. [Hash APK, hướng dẫn cài và giới hạn](docs/apk-preview-verification-2026-12-14.md). Render Free có thể cần chờ thức lại khi mở app sau thời gian không dùng.

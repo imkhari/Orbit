@@ -1,13 +1,15 @@
 # 🗺️ CODEBASE SUMMARY & SYSTEM ARCHITECTURE — ORBIT
 ## High-Level System Map & Architectural Identity
 
+Cập nhật 05/12/2026 theo mã nguồn. [Quyết định công nghệ và giới hạn](architecture/02_IMPLEMENTATION_DECISIONS_2026-12-05.md); đây là mô tả triển khai, không chứng nhận toàn bộ PRD.
+
 | Metadata | Details |
 | :--- | :--- |
 | **Product** | **Orbit** — Intelligent Task Orchestrator for ADHD Minds |
-| **Backend Package** | `com.orbit` (Java 17/21, Spring Boot 3.3.x) |
-| **Mobile Package** | `orbit-mobile` (React Native 0.74, Expo SDK 51, TypeScript 5.3) |
-| **Database** | PostgreSQL 15 (ACID RDBMS) + Local AsyncStorage / SQLite Cache |
-| **AI Engine** | Google Gemini 1.5 Flash via Spring AI (JSON Mode) |
+| **Backend Package** | `com.orbit` (Java target 17, Spring Boot 3.3.3) |
+| **Mobile Package** | `orbit-mobile` (React Native 0.88.1, Expo ~58.0.25, TypeScript ~6.0.3) |
+| **Database** | Neon PostgreSQL cho bản deploy trên Render; SQLite backend local/demo; AsyncStorage trên mobile. Chưa xác nhận backend HTTPS đã deploy |
+| **AI Engine** | Google Gemini qua Spring RestClient/JDK HttpClient ưu tiên HTTP/2, schema gọn và mapper DTO; GEMINI_MODEL cấu hình, mặc định gemini-3.5-flash-lite |
 
 ---
 
@@ -47,11 +49,11 @@ orbit_project/
 
 | State Owner | Managed Domain | Persistence Layer | Invariant Enforced |
 | :--- | :--- | :--- | :--- |
-| **`useTaskStore` (Zustand)** | Active Kanban columns (`BACKLOG`, `TODO`, `DOING`, `DONE`) | In-memory + AsyncStorage | **Doing WIP $\le 1$**; optimistic prepend for instant capture <5s. |
-| **`TanStack Query`** | Remote task synchronizer & background cache | In-memory query cache | Automatic cache invalidation & offline request queueing. |
-| **`FocusTimer`** | Active Pomodoro countdown (25:00) & elapsed seconds | Local component state | Distraction-free single task isolation; tick haptic pulse. |
-| **`TaskService` (Spring Boot)** | Task entity persistence, state transitions, subtasks | PostgreSQL 15 | `@Transactional` consistency; validates UUID & ownership. |
-| **`AIService` (Spring AI)** | Gemini 1.5 Flash subtask decomposition & fallback | Ephemeral AI response | Subtask $\le 20\text{m}$, step 1 $< 5\text{m}$, 3000ms timeout fallback. |
+| **`useTaskStore` (Zustand)** | Active Kanban columns (`BACKLOG`, `TODO`, `DOING`, `DONE`) | In-memory + AsyncStorage | **Doing WIP $\le 1$**; capture/delete + queue sửa/status/checklist; cache tách account, version/conflict. SLA chưa benchmark. |
+| **`TanStack Query`** | Dependency có trong package; chưa làm owner server-state | Chưa có QueryClient/useQuery/useMutation trong luồng hiện tại | Không coi dependency là bằng chứng queue hoặc đồng bộ đã chạy. |
+| **`useFocusStore` + `focusOutbox`** | Timer, recovery và kết quả phiên | AsyncStorage theo account/API | Persist trước gửi, retry và idempotency; không phải timer chỉ nằm trong component. |
+| **`TaskService` (Spring Boot)** | Task entity persistence, state transitions, subtasks | PostgreSQL / SQLite backend | `@Transactional` consistency; validates UUID & ownership. |
+| **`AIServiceImpl` (REST)** | Gemini cấu hình, lọc PII theo mẫu, decomposition & fallback | Ephemeral AI response | Subtask $\le 20\text{m}$, step 1 $< 5\text{m}$, 5000ms timeout fallback. |
 
 ---
 
@@ -61,10 +63,10 @@ orbit_project/
 | :---: | :--- | :--- | :---: |
 | `GET` | `/api/v1/health` | Healthcheck & system status probe | Public |
 | `POST` | `/api/v1/auth/login` | User authentication & JWT issuance | Public |
-| `GET` | `/api/v1/boards/{id}/tasks` | Retrieve tasks for Kanban board columns | Authenticated (JWT) |
+| `GET` | `/api/v1/tasks?boardId={id}` | Retrieve tasks for Kanban board columns | Authenticated (JWT) |
 | `POST` | `/api/v1/tasks` | Create new task (Instant Capture <5s) | Authenticated (JWT) |
 | `PATCH` | `/api/v1/tasks/{id}/status` | Transition task column (`BACKLOG` $\to$ `TODO` $\to$ `DOING` $\to$ `DONE`) | Authenticated (WIP $\le 1$) |
-| `POST` | `/api/v1/tasks/{id}/ai-decompose` | Request Gemini 1.5 Flash task breakdown | Authenticated (Timeout 3s) |
+| `POST` | `/api/v1/tasks/{id}/ai-decompose` | Request Gemini task breakdown (model cấu hình) | Authenticated (Timeout 5s) |
 | `POST` | `/api/v1/tasks/{id}/subtasks/bulk` | Commit approved micro-steps to task | Authenticated (Bulk ACID) |
 
 ---
@@ -73,8 +75,42 @@ orbit_project/
 
 | Vulnerability Targeted | Orbit Architectural Solution | Technical Enforcement |
 | :--- | :--- | :--- |
-| **Analysis Paralysis** | Dynamic Cognitive Energy Filtering (☕/⚡/🔥) | Low-energy tasks promoted to top; high-effort tasks dimmed to 35% opacity. |
+| **Analysis Paralysis** | Dynamic Cognitive Energy Filtering (☕/⚡/🔥) | Có bộ lọc và gợi ý theo năng lượng; chưa nối toàn bộ P(T) vào thứ tự Bảng, không khẳng định dim 35% đã có. |
 | **Chronic Multitasking** | Single-Task WIP Limit = 1 | Client-side rollback physics + backend `409 Conflict` (`WipLimitExceededException`). |
 | **Rejection Sensitive Dysphoria (RSD)** | Prohibition of Neon Red `#FF0000` & Guilt Language | UI tokens enforce Soft Coral `#F87171` & Sand Amber `#FBBF24`; non-punitive copy. |
 | **Time Blindness & Drift** | Distraction-Free Focus Mode (25:00 Pomodoro) | Viewport strips 100% of non-essential UI chrome; locks attention to single active task. |
-| **Motivation Collapse** | Gentle Streak Protection (`🛡️ 2 Freeze`) | Automatically consumes freeze credits when days are missed; preserves momentum. |
+| **Motivation Collapse** | Gentle Streak Protection (`🛡️ 2 Freeze`) | Khởi tạo 1, tối đa 2; thêm 1 ở mốc streak chia hết cho 3 khi ghi nhận ngày mới. Đánh giá ngày nghỉ khi đọc/ghi, không cronjob; hết khiên reset 0, hoạt động mới lên 1; giữ XP/kỷ lục. |
+
+### API bổ sung đang sử dụng
+
+| Method | Endpoint | Vai trò |
+| --- | --- | --- |
+| POST | `/api/v1/tasks/{id}/mutations` | UPDATE/STATUS/SUBTASK với key, expectedVersion; conflict 409 |
+| GET | `/api/v1/tasks/prioritized` | Danh sách ưu tiên; không tự chứng minh Bảng đã dùng toàn bộ P(T) |
+| POST | `/api/v1/google/sign-in/start`, `/api/v1/google/sign-in/finish` | OAuth authorization code/PKCE và ticket một lần |
+| POST | `/api/v1/google/calendar/sync` | Đồng bộ Calendar thủ công; backend còn polling mặc định 60 giây |
+
+Không có webhook/WebSocket Calendar, `/sync/batch-reconcile` hoặc Column entity trong implementation. Schema chuẩn triển khai: migration V1/V2; task dùng status thay Column.
+
+## Bổ sung 07/12/2026 — hỗ trợ một bước đang bị kẹt
+
+- `POST /api/v1/tasks/{taskId}/subtasks/{stepId}/refinement/preview`: reason, context, expectedVersion và language; không ghi checklist.
+- `POST /api/v1/tasks/{taskId}/subtasks/{stepId}/refinement/apply`: key, expectedVersion, 2–3 steps; chỉ thay một bước chưa xong, receipt dùng lại bảng task_mutations.
+- `POST /api/v1/tasks/{taskId}/subtasks/{stepId}/refinement/check`: chỉ đọc receipt cho cùng key/payload, không áp dụng command; dùng đối soát sau mất ACK.
+- `StepRefinementModal` được dùng tại Focus/Chi tiết việc; `StepRefinementSession` giữ command đã duyệt trên AsyncStorage trước gửi, tách theo account/API. Đây là retry theo thao tác người dùng, không phải mở rộng offline outbox.
+- Khi replay, đọc lại task hiện tại trước cập nhật cache; không áp bản task cũ trong receipt lên các chỉnh sửa mới. Xóa account cũng xóa command refinement của account đó.
+- [AC và phạm vi](prd/04_STEP_REFINEMENT.md).
+
+## Bổ sung 07/12/2026 — bước nhỏ hoàn thành trong tuần
+
+- `GET /api/v1/users/me/progress/weekly-steps`: snapshot đếm subtask hiện completed với completedAt trong [thứ Hai, thứ Hai kế tiếp), theo `X-Timezone-Offset` IANA; chỉ account hiện tại, không lọc board.
+- `WeeklyStepsCard` tại Hôm nay dùng server total, không suy từ task cache hay XP; snapshot offline qua `WeeklyStepsSession`, key tách account/API và chỉ hiện đúng tuần/timezone. Response cũ có sequence/owner guard.
+- Bỏ tick hoặc xóa bước làm giảm tổng; không triển khai event history vĩnh viễn. [AC WS-01–WS-07](prd/05_WEEKLY_STEPS.md).
+
+## Bổ sung 07/12/2026 — ghi điểm dừng theo công việc
+
+- Task có `resumeNote` (nullable, ≤1000 ký tự), tách `description`; không đưa note vào Gemini/Calendar.
+- `ResumeNoteEditor` từ Focus, preview trong Focus/Hôm nay/Chi tiết việc. Không tự thay timer, XP, status hoặc checklist.
+- Tái sử dụng UPDATE mutation và outbox hiện tại; null/thiếu không thay note, chuỗi rỗng xóa. Draft guard so note khi enqueue để không đè thay đổi mới trong cache.
+- `V3__task_resume_note.sql` thêm cột nullable cho PostgreSQL; SQLite local dùng Hibernate update không reset DB. Giữ hash receipt cũ bằng cách bỏ trường mới khi null trong serialization request.
+- [AC RN-01–RN-08](prd/06_RESUME_NOTE.md).

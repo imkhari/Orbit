@@ -1,3 +1,4 @@
+import { mutationBody, type TaskMutation } from './tasks/taskMutations';
 import axios, { CanceledError, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import {
@@ -16,6 +17,7 @@ import {
   AuthResponse,
   RegisterRequest,
   LoginRequest,
+  UpdateProfileRequest,
   UserProfile,
   BoardResponse,
   CreateBoardRequest,
@@ -32,8 +34,13 @@ import {
  */
 const getBaseUrl = (): string => {
   if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+    const url = process.env.EXPO_PUBLIC_API_URL.trim();
+    if (!__DEV__ && !/^https:\/\/[^/]+\/api\/v1\/?$/.test(url)) {
+      throw new Error('Production requires an HTTPS EXPO_PUBLIC_API_URL ending in /api/v1.');
+    }
+    return url.replace(/\/$/, '');
   }
+  if (!__DEV__) throw new Error('Set EXPO_PUBLIC_API_URL before building Orbit for release.');
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8080/api/v1';
   }
@@ -51,7 +58,7 @@ export const apiClient = axios.create({
 });
 
 type SessionRequest = InternalAxiosRequestConfig & { orbitRevision?: number; orbitRetried?: boolean };
-const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/google/sign-in/start', '/google/sign-in/finish']);
+const publicAuthPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/google/sign-in/start', '/google/sign-in/finish']);
 
 // Resolve at request time because the auth store also uses this API client.
 const authStore = () => (require('../store/useAuthStore') as typeof import('../store/useAuthStore')).useAuthStore;
@@ -62,7 +69,9 @@ apiClient.interceptors.request.use((config: SessionRequest) => {
     throw new CanceledError('Orbit account changed');
   }
   config.orbitRevision = session.sessionRevision;
-  config.headers.set('X-Timezone-Offset', Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh');
+  if (!config.headers.has('X-Timezone-Offset')) {
+    config.headers.set('X-Timezone-Offset', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+  }
   if (session.token && !publicAuthPaths.has(config.url ?? '')) {
     config.headers.set('Authorization', `Bearer ${session.token}`);
   } else {
@@ -119,10 +128,12 @@ export const mapTaskResponseToTask = (
 
   return {
     id: res.id,
+    syncVersion: res.syncVersion ?? 0,
     captureKey: res.captureKey ?? undefined,
     boardId: res.boardId || 'board-main',
     title: res.title,
     description: res.description,
+    resumeNote: res.resumeNote ?? null,
     status: res.status,
     urgency: res.urgency,
     energyRequired: res.energyRequired,
@@ -139,6 +150,14 @@ export const mapTaskResponseToTask = (
 };
 
 export const TaskService = {
+  getTask: async (taskId: string, signal?: AbortSignal): Promise<Task> => {
+    const response = await apiClient.get<ApiResponse<TaskResponse>>(`/tasks/${taskId}`, { signal });
+    return mapTaskResponseToTask(response.data.data);
+  },
+  mutate: async (taskId: string, operation: TaskMutation, signal?: AbortSignal): Promise<Task> => {
+    const response = await apiClient.post<ApiResponse<TaskResponse>>(`/tasks/${taskId}/mutations`, mutationBody(operation), { signal });
+    return mapTaskResponseToTask(response.data.data);
+  },
   /**
    * Lấy danh sách nhiệm vụ từ backend (GET /api/v1/tasks?boardId=...)
    */
@@ -274,7 +293,8 @@ export const TaskService = {
     const response = await apiClient.post<ApiResponse<AIDecomposeResponse> | AIDecomposeResponse>(
       `/tasks/${taskId}/ai-decompose`,
       undefined,
-      { timeout: 3500, params: { language } }
+      // Backend has one 5s provider deadline; allow 1s for transport and response handling.
+      { timeout: 6000, params: { language } }
     );
 
     return (response.data as ApiResponse<AIDecomposeResponse>)?.data ?? (response.data as AIDecomposeResponse);
@@ -294,8 +314,10 @@ export const TaskService = {
       isCompleted?: boolean;
     }>
   ): Promise<{ task: Task; subtasks: Subtask[] }> => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const payload = {
       subtasks: subtasks.map((s, idx) => ({
+        ...(s.id && uuidPattern.test(s.id) ? { id: s.id } : {}),
         title: s.title.trim(),
         estimatedMinutes: s.estimatedMinutes ?? 15,
         energyLevel: s.energyLevel ?? 'LOW',
@@ -344,10 +366,11 @@ export const FocusSessionService = {
   /**
    * Ghi nhận phiên tập trung Pomodoro (25m) và cộng XP (POST /api/v1/focus/sessions)
    */
-  logSession: async (request: LogFocusSessionRequest): Promise<FocusSessionResponse> => {
+  logSession: async (request: LogFocusSessionRequest, idempotencyKey?: string): Promise<FocusSessionResponse> => {
     const response = await apiClient.post<ApiResponse<FocusSessionResponse> | FocusSessionResponse>(
       '/focus/sessions',
-      request
+      request,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined
     );
 
     return (response.data as ApiResponse<FocusSessionResponse>)?.data ?? (response.data as FocusSessionResponse);
@@ -401,6 +424,17 @@ export const AuthService = {
     const response = await apiClient.patch<ApiResponse<UserProfile> | UserProfile>(
       '/auth/me/energy',
       { energyLevel }
+    );
+    return (response.data as ApiResponse<UserProfile>)?.data ?? (response.data as UserProfile);
+  },
+
+  /**
+   * Cập nhật hồ sơ người dùng (PUT /api/v1/auth/me/profile)
+   */
+  updateProfile: async (req: UpdateProfileRequest): Promise<UserProfile> => {
+    const response = await apiClient.put<ApiResponse<UserProfile> | UserProfile>(
+      '/auth/me/profile',
+      req
     );
     return (response.data as ApiResponse<UserProfile>)?.data ?? (response.data as UserProfile);
   },

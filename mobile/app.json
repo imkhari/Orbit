@@ -2,7 +2,9 @@
   "expo": {
     "name": "Orbit",
     "slug": "orbit-adhd",
-    "version": "1.0.0",
+    "scheme": "orbitadhd",
+    "owner": "imkharis-team",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -11,6 +13,7 @@
       "bundleIdentifier": "com.orbit.adhd"
     },
     "android": {
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F172A"
@@ -19,6 +22,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "72726268-c9e6-4c6d-983a-811e438d4987"
+      }
     },
     "plugins": [
       "expo-asset",

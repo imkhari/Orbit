@@ -49,6 +49,12 @@ public class StreakHistory {
      */
     private LocalDate lastActiveDate;
 
+    /**
+     * Ngày gần nhất được Khiên Đóng Băng bảo vệ (tách biệt với ngày hoạt động thật).
+     */
+    @Column(name = "last_protected_date")
+    private LocalDate lastProtectedDate;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

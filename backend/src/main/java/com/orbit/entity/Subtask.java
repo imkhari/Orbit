@@ -39,4 +39,7 @@ public class Subtask {
     private Boolean isCompleted = false;
 
     private Instant completedAt;
+
+    @Column(name = "completion_xp_awarded")
+    private Boolean completionXpAwarded;
 }

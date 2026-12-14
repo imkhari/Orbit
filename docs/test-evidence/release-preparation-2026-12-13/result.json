@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-13",
+  "sourceCommit": "b5e6f27a1d6ff8444f84764191d21e9e3827245f",
+  "cleanCloneFrom": "https://github.com/imkhari/Orbit.git",
+  "privateConfigCopied": false,
+  "ci": {
+    "id": 49113421549,
+    "conclusion": "success",
+    "url": "https://github.com/imkhari/Orbit/actions/runs/49113421549"
+  },
+  "baselineBackend": {
+    "tests": 113,
+    "failures": 0,
+    "errors": 0,
+    "packagedJar": true
+  },
+  "baselineMobile": {
+    "tests": 63,
+    "failures": 0,
+    "typecheck": "pass",
+    "lintErrors": 0,
+    "lintWarnings": 35,
+    "androidExport": "pass"
+  },
+  "cleanRuntime": {
+    "health": "UP",
+    "registerAndLogin": true,
+    "vietnameseTaskPreserved": true,
+    "fallbackWithoutGeminiKey": true,
+    "stepCount": 3,
+    "firstStepUnderFive": true,
+    "allStepsAtMostTwenty": true,
+    "googleUnavailableWithoutConfiguration": true,
+    "noPersonalDatabaseUsed": true
+  },
+  "dependencyAuditBefore": {
+    "critical": 1,
+    "high": 6,
+    "moderate": 4,
+    "low": 1
+  },
+  "dependencyAuditAfter": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 3,
+    "low": 0
+  },
+  "patchedDependencyValidation": {
+    "npmCi": "pass",
+    "tests": 63,
+    "failures": 0,
+    "typecheck": "pass",
+    "lintErrors": 0,
+    "lintWarnings": 35,
+    "androidExport": "pass"
+  },
+  "backendHttps": "verified: Render Live; HTTPS health UP; protected APIs 401; email explicitly disabled; Google/Calendar and Gemini production not configured",
+  "easApk": "FINISHED: preview APK 1.0.0 signed; Render URL verified inside bundle; physical-device acceptance still pending",
+  "physicalDevice": "not tested",
+  "demoVideo": "not recorded",
+  "mainMergeAndTag": "not performed: release gates pending",
+  "deploymentConfiguration": {
+    "localDatabase": "SQLite",
+    "deploymentDatabase": "Neon PostgreSQL",
+    "deploymentSchema": "public; verified legacy V1-V3; baseline version 3",
+    "backendHost": "Render",
+    "neonDatasourceRestoredLocally": true,
+    "databaseCredentialsStoredInGit": false,
+    "cloudMigrationExecuted": true,
+    "renderDeploymentVerified": true,
+    "emailMode": "disabled (explicit owner-approved demo; not full email release)",
+    "renderServiceId": "srv-dcfbf66gekts73ahl3b0",
+    "renderDeployId": "dep-dcfbi9q9lscs738dfrig",
+    "apiBaseUrl": "https://orbit-api-qxaz.onrender.com/api/v1",
+    "deployedAppCommit": "fc7cadaeb3d5df29fc3563ea58300f93f8b46fdb",
+    "renderPlan": "Free",
+    "renderRegion": "Singapore"
+  },
+  "flywayAdoption": {
+    "testBranch": "br-still-river-azmg7fgy",
+    "originalBranch": "br-polished-sky-azbdmrkw",
+    "isolatedTestPassed": true,
+    "originalAppliedAfterOwnerChoice": true,
+    "backupRestoredAndVerified": true,
+    "all11TablesPreserved": true,
+    "addedIndexes": 5,
+    "addedForeignKeys": 3,
+    "baselineVersion": 3,
+    "repeatApplyPassed": true,
+    "localProductionHealth": "UP",
+    "localProductionHibernateValidate": true,
+    "regression": "pass: dry-run rollback, target, backup, schema drift, orphan, semantic index, repeat apply",
+    "compatibilityNote": "Flyway emits PostgreSQL 18 newer-than-tested warning; current Neon 18.7 baseline/validate and PostgreSQL 18 regressions pass"
+  },
+  "postAdoptionValidation": {
+    "backendTests": 115,
+    "backendFailures": 0,
+    "backendErrors": 0,
+    "mobileTests": 63,
+    "mobileFailures": 0,
+    "typecheck": "pass",
+    "lintErrors": 0,
+    "lintWarnings": 35,
+    "emailDisabledHttp503": true,
+    "renderDeploymentVerified": false
+  },
+  "renderValidation": {
+    "verifiedAt": "2026-12-13T15:30:39.012007+00:00",
+    "url": "https://orbit-api-qxaz.onrender.com",
+    "checks": {
+      "GET /": 404,
+      "GET /api/v1/health": 200,
+      "GET /api/v1/tasks": 401,
+      "GET /api/v1/auth/me": 401,
+      "POST /api/v1/auth/forgot-password": 503
+    },
+    "createdAccountsOrTasks": false,
+    "ciRunId": 49127632590,
+    "ciConclusion": "success",
+    "backendTests": 116,
+    "backendFailures": 0,
+    "backendErrors": 0,
+    "all11NeonTablesPreservedAfterStartup": true,
+    "googleCalendarProduction": "not configured",
+    "geminiProduction": "not configured; heuristic fallback",
+    "emailProduction": "explicitly disabled for demo"
+  },
+  "apkEvidence": "docs/test-evidence/apk-preview-2026-12-14/result.json"
+}

@@ -12,7 +12,7 @@ import {
   TextInput,
   Platform,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
 import { Task, EnergyLevel, Subtask, AIDecomposeResponse } from '../types';
 import { TaskService } from '../services/api';
 import { useTaskStore } from '../store/useTaskStore';
@@ -85,7 +85,8 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
           ])
           : task;
         if (!isMounted) return;
-        const response: AIDecomposeResponse | null = ready
+        const hasPendingEdits = useTaskStore.getState().pendingMutations.some((op) => op.taskId === ready?.id && op.kind === 'UPDATE');
+        const response: AIDecomposeResponse | null = ready && !hasPendingEdits
           ? await TaskService.decomposeWithAI(ready.id, language).catch(() => null)
           : null;
         if (!isMounted) return;
@@ -121,9 +122,7 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
   }, [visible, task]);
 
   const toggleSelect = (id: string) => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+    triggerImpact(ImpactFeedbackStyle.Light);
     setSavedTask(null);
     setConfirmAction(null);
     setSaveError(null);
@@ -204,11 +203,12 @@ export const AIDecomposeModal: React.FC<AIDecomposeModalProps> = ({
   return (
     <Modal visible={visible} transparent animationType="none"
       onRequestClose={() => { if (!saving.current) onClose(); }}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={styles.overlay} enabled={Platform.OS === 'ios'} behavior="padding">
         <SafeAreaView style={styles.sheet} edges={['top', 'bottom', 'left', 'right']}>
           <View style={styles.header}>
             <ScreenHeader title={t('Chia việc thành các bước', 'Break down task')}
               onClose={() => { if (!saving.current) onClose(); }} />
+            <Text style={styles.muted}>{t('Orbit lọc các định dạng thông tin riêng tư phổ biến trước khi gửi Google. Tránh đưa dữ liệu nhạy cảm vào yêu cầu.', 'Orbit filters common private information formats before sending content to Google. Avoid including sensitive data.')}</Text>
             <Text style={styles.taskName} numberOfLines={3}>{task.title}</Text>
           </View>
 

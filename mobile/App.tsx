@@ -1,3 +1,6 @@
+import { TaskSyncNotice } from './src/components/TaskSyncNotice';
+import { syncFocusOutbox } from './src/services/focusOutbox';
+import { FocusSyncNotice } from './src/components/FocusSyncNotice';
 import { useLocale } from './src/ui/locale';
 import { OrbitBackdrop, OrbitMark } from './src/ui/OrbitArtwork';
 import React, { useState, useEffect, useRef } from 'react';
@@ -101,6 +104,7 @@ function OrbitApp() {
       useBoardStore.getState().bindWorkspace(owner);
       useFocusStore.getState().bindWorkspace(owner);
       void syncPending();
+      void syncFocusOutbox();
     };
     const start = () => {
       if (!mounted || initialized || !useTaskStore.persist.hasHydrated() || !useAuthStore.persist.hasHydrated()
@@ -130,15 +134,18 @@ function OrbitApp() {
       useSettingsStore.persist.onFinishHydration(start),
     ];
     start();
+    const focusRetry = setInterval(() => { void syncFocusOutbox(); }, 15000);
     const foreground = AppState.addEventListener('change', (state) => {
       if (state === 'active' && initialized) {
         void syncPending();
+        void syncFocusOutbox();
         if (useAuthStore.getState().isAuthenticated) void fetchTasks();
       }
     });
     return () => {
       mounted = false;
       foreground.remove();
+      clearInterval(focusRetry);
       stopAccountSubscription?.();
       unsubscribe.forEach((stop) => stop());
     };
@@ -158,12 +165,25 @@ function OrbitApp() {
     return () => subscription.remove();
   }, [currentScreen]);
 
+  useEffect(() => useTaskStore.subscribe((state, previous) => {
+    if (currentScreen === 'FOCUS' && state.rollbackTaskId && state.rollbackTaskId !== previous.rollbackTaskId
+        && useFocusStore.getState().session?.taskId === state.rollbackTaskId) {
+      useFocusStore.getState().pause();
+      setCurrentScreen('TODAY');
+    }
+  }), [currentScreen]);
+
   const startFocus = async (taskId: string, step?: Subtask): Promise<boolean> => {
     if (startingFocus.current) return false;
     startingFocus.current = true;
     const revision = useAuthStore.getState().sessionRevision;
     try {
       const taskStore = useTaskStore.getState();
+      const cached = taskStore.tasks.find((task) => task.id === taskId || task.clientId === taskId);
+      if (taskStore.pendingMutations.some((op) => op.taskId === (cached?.id ?? taskId) && op.kind === 'STATUS' && op.blocked)) {
+        taskStore.showToast(t("Hãy xem lại thay đổi đang chờ đồng bộ trước khi bắt đầu.", "Review the pending sync changes before starting."), 'warning');
+        return false;
+      }
       const active = taskStore.tasks.find((task) => task.status === 'DOING');
       if (active && active.id !== taskId && active.clientId !== taskId) {
         await moveTask(taskId, 'DOING');
@@ -204,8 +224,8 @@ function OrbitApp() {
 
   return (
     <KeyboardAvoidingView
-      enabled={!requiresSignIn && (currentScreen === 'BOARD' || currentScreen === 'TODAY')}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      enabled={Platform.OS === 'ios' && !requiresSignIn && (currentScreen === 'BOARD' || currentScreen === 'TODAY')}
+      behavior="padding"
       style={styles.appRoot}
     >
       <StatusBar style="light" />
@@ -277,6 +297,8 @@ function OrbitApp() {
         )}
       </View>
 
+      {ready && !requiresSignIn && <TaskSyncNotice />}
+      {ready && !requiresSignIn && <FocusSyncNotice />}
       {ready && !requiresSignIn && tabs.some((tab) => tab.id === currentScreen) && (
         <SafeAreaView style={styles.bottomNavSafeArea} edges={['bottom', 'left', 'right']}>
           {(waitingToSync || pendingDeletes.length > 0) && (

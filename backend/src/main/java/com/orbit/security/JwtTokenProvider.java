@@ -39,46 +39,22 @@ public class JwtTokenProvider {
         }
     }
 
-    public String generateAccessToken(User user) {
+    public record AccessSession(UUID userId, UUID sessionId) {}
+
+    public String generateAccessToken(User user, UUID sessionId) {
         Instant now = Instant.now();
-        Instant expiry = now.plusMillis(accessTokenExpirationMs);
-
-        return Jwts.builder()
-            .subject(user.getId().toString())
-            .claim("type", "ACCESS")
-            .issuedAt(Date.from(now))
-            .expiration(Date.from(expiry))
-            .signWith(key)
-            .compact();
+        return Jwts.builder().subject(user.getId().toString())
+            .claim("type", "ACCESS").claim("sid", sessionId.toString())
+            .issuedAt(Date.from(now)).expiration(Date.from(now.plusMillis(accessTokenExpirationMs)))
+            .signWith(key).compact();
     }
 
-    public String generateRefreshToken(User user) {
-        Instant now = Instant.now();
-        Instant expiry = now.plusMillis(refreshTokenExpirationMs);
-
-        return Jwts.builder()
-            .subject(user.getId().toString())
-            .claim("type", "REFRESH")
-            .issuedAt(Date.from(now))
-            .expiration(Date.from(expiry))
-            .signWith(key)
-            .compact();
-    }
-
-    public Optional<UUID> accessSubject(String token) {
-        return subject(token, "ACCESS");
-    }
-
-    public Optional<UUID> refreshSubject(String token) {
-        return subject(token, "REFRESH");
-    }
-
-    private Optional<UUID> subject(String token, String expectedType) {
+    public Optional<AccessSession> accessSession(String token) {
         try {
             Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-            String type = claims.get("type", String.class);
-            if (!expectedType.equals(type)) return Optional.empty();
-            return Optional.of(UUID.fromString(claims.getSubject()));
+            if (!"ACCESS".equals(claims.get("type", String.class))) return Optional.empty();
+            return Optional.of(new AccessSession(UUID.fromString(claims.getSubject()),
+                UUID.fromString(claims.get("sid", String.class))));
         } catch (JwtException | IllegalArgumentException | NullPointerException ex) {
             return Optional.empty();
         }

@@ -14,9 +14,17 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TaskOwnership {
     private final TaskRepository tasks;
+    private final com.orbit.repository.UserRepository users;
 
     public User account() {
         return CurrentAccount.require();
+    }
+
+    public Task requireForUpdate(UUID taskId) {
+        UUID owner = account().getId();
+        users.lockById(owner).orElseThrow(() -> new ResourceNotFoundException("Tài khoản", owner));
+        return tasks.lockOwned(taskId, owner)
+                .orElseThrow(() -> new ResourceNotFoundException("Việc", taskId));
     }
 
     public Task require(UUID taskId) {

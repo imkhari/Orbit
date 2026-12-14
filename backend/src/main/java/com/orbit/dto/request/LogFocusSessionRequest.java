@@ -17,8 +17,21 @@ public record LogFocusSessionRequest(
         @Max(value = 180, message = "Thời lượng tối đa 180 phút")
         Integer durationMinutes,
 
-        Boolean isCompleted
+        Boolean isCompleted,
+
+        String clientSessionKey,
+        java.time.Instant startedAt,
+        java.time.Instant completedAt,
+        @jakarta.validation.constraints.Size(max = 64) String timezone
 ) {
+    public LogFocusSessionRequest(UUID taskId, Integer durationMinutes, Boolean isCompleted) {
+        this(taskId, durationMinutes, isCompleted, null, null, null, null);
+    }
+
+    public LogFocusSessionRequest(UUID taskId, Integer durationMinutes, Boolean isCompleted, String key) {
+        this(taskId, durationMinutes, isCompleted, key, null, null, null);
+    }
+
     public LogFocusSessionRequest {
         if (isCompleted == null) {
             isCompleted = false;

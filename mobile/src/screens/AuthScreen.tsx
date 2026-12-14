@@ -8,6 +8,7 @@ import { authorizeGoogle, googleError } from '../services/google';
 import { useAuthStore } from '../store/useAuthStore';
 import { ActionButton, LanguageButton } from '../ui/Controls';
 import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
+import { AccountSecurity } from '../components/AccountSecurity';
 import { colors } from '../ui/theme';
 
 export interface AuthScreenProps {
@@ -19,11 +20,13 @@ type Field = 'displayName' | 'email' | 'password';
 type FieldErrors = Partial<Record<Field, string>>;
 
 const englishErrors: Record<string, string> = {
+  'Mật khẩu cần từ 8 đến 72 ký tự': 'Use 8–72 characters for your password.',
+  'Bạn đã thử nhiều lần. Hãy nghỉ một chút rồi thử lại.': 'Please wait a little before trying again.',
   'Nhập tên hiển thị từ 2 ký tự.': 'Enter at least 2 characters for your name.',
   'Nhập địa chỉ email của bạn.': 'Enter your email address.',
   'Kiểm tra email, ví dụ ban@email.com.': 'Check your email address, for example you@email.com.',
   'Nhập mật khẩu của bạn.': 'Enter your password.',
-  'Mật khẩu cần ít nhất 6 ký tự.': 'Use at least 6 characters.',
+  'Mật khẩu cần ít nhất 8 ký tự.': 'Use at least 8 characters.',
   'Email hoặc mật khẩu chưa chính xác.': 'The email or password is incorrect.',
   'Email này đã có tài khoản. Bạn có thể đăng nhập bằng email này.': 'This email already has an account. Sign in with this email.',
   'Địa chỉ này dành cho chế độ thử trên máy.': 'This email is reserved for the local demo.',
@@ -31,12 +34,14 @@ const englishErrors: Record<string, string> = {
   'Email không đúng định dạng': 'Enter a valid email address.',
   'Email không được để trống': 'Enter your email address.',
   'Mật khẩu không được để trống': 'Enter your password.',
-  'Mật khẩu phải từ 6 ký tự trở lên': 'Use at least 6 characters.',
+  'Mật khẩu phải từ 8 ký tự trở lên': 'Use at least 8 characters.',
   'Tên hiển thị phải từ 2 đến 50 ký tự': 'Enter 2 to 50 characters for your name.',
 };
 
 export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
   const t = useLocale();
+  const accountNotice = useAuthStore((state) => state.notice);
+  const [resetting, setResetting] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -106,7 +111,7 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
     if (!cleanEmail) errors.email = "Nhập địa chỉ email của bạn.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) errors.email = "Kiểm tra email, ví dụ ban@email.com.";
     if (!password.trim()) errors.password = "Nhập mật khẩu của bạn.";
-    else if (isRegisterMode && password.length < 6) errors.password = "Mật khẩu cần ít nhất 6 ký tự.";
+    else if (isRegisterMode && (password.length < 8 || password.length > 72)) errors.password = "Mật khẩu cần ít nhất 8 ký tự.";
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -145,12 +150,20 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
               </Text>
             </View>
 
+            {accountNotice && <View style={[styles.notice, styles.success]}>
+              <Text style={styles.successText} accessibilityLiveRegion="polite">{accountNotice === 'account-deleted-local-pending'
+                ? t('Tài khoản đã xóa trên server. Thiết bị chưa dọn hết cache. Hãy xóa dữ liệu Orbit trong cài đặt thiết bị trước khi chia sẻ máy.', 'Your server account was deleted. Local cleanup is incomplete. Clear Orbit app data in device settings before sharing this device.')
+                : accountNotice === 'account-deleted'
+                ? t('Đã xóa tài khoản và dữ liệu Orbit.', 'Your account and Orbit data have been deleted.')
+                : t('Đã đổi mật khẩu. Bạn có thể đăng nhập lại.', 'Password updated. You can sign in again.')}</Text>
+            </View>}
             {registered && (
               <View style={[styles.notice, styles.success]}>
                 <Text style={styles.successText} accessibilityLiveRegion="polite">{t("Đăng ký thành công. Nhập mật khẩu để đăng nhập.", "Account created. Enter your password to sign in.")}</Text>
               </View>
             )}
 
+            {resetting && <AccountSecurity mode="reset" onClose={() => setResetting(false)} />}
             <View style={styles.form}>
               {isRegisterMode && (
                 <View style={styles.field}>
@@ -175,7 +188,7 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
                 <View style={styles.passwordRow}>
                   <TextInput style={[styles.input, styles.password, fieldErrors.password && styles.invalid]}
                     accessibilityLabel={t("Mật khẩu", "Password")} value={password} onChangeText={changeField('password', setPassword)}
-                    placeholder={isRegisterMode ? t("Ít nhất 6 ký tự", "At least 6 characters") : undefined} placeholderTextColor={colors.muted}
+                    placeholder={isRegisterMode ? t("Từ 8–72 ký tự", "At least 8 characters") : undefined} placeholderTextColor={colors.muted}
                     autoComplete={isRegisterMode ? 'new-password' : 'current-password'}
                     editable={!isLoading} secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false}
                     returnKeyType="go" onSubmitEditing={handleSubmit} />
@@ -195,6 +208,8 @@ export function AuthScreen({ onBack, onSuccess }: AuthScreenProps) {
               )}
               <ActionButton label={isLoading ? (isRegisterMode ? t("Đang tạo tài khoản…", "Creating account…") : t("Đang đăng nhập…", "Signing in…")) : title}
                 onPress={handleSubmit} disabled={isLoading || googlePending} />
+              {!isRegisterMode && <ActionButton variant="quiet" label={t('Quên mật khẩu?', 'Forgot password?')}
+                disabled={isLoading || googlePending} onPress={() => setResetting(true)} />}
               <ActionButton variant="secondary" label={googlePending
                 ? t('Đang chờ Google…', 'Waiting for Google…') : t('Tiếp tục với Google', 'Continue with Google')}
                 disabled={isLoading || googlePending} onPress={() => void signInWithGoogle()} />

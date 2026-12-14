@@ -28,6 +28,8 @@ public interface SubtaskService {
      * @param subtaskId ID vi bước cần toggle
      * @return SubtaskResponse sau khi cập nhật trạng thái
      */
+    SubtaskResponse setSubtaskCompletion(UUID taskId, UUID subtaskId, boolean completed);
+
     SubtaskResponse toggleSubtask(UUID taskId, UUID subtaskId);
 
     /**

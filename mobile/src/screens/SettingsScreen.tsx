@@ -1,9 +1,10 @@
 import { useEnergyLabels, useLocale } from '../ui/locale';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { OrbitBackdrop } from '../ui/OrbitArtwork';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { ImpactFeedbackStyle, triggerImpact } from '../services/haptics';
+import { AccountSecurityActions } from '../components/AccountSecurity';
 import { GoogleAccountSettings } from '../components/GoogleAccountSettings';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTaskStore } from '../store/useTaskStore';
@@ -32,6 +33,13 @@ function SettingRow({ label, value, onPress, expanded }: {
   );
 }
 
+const englishProfileErrors: Record<string, string> = {
+  'Nhập tên hiển thị của bạn.': 'Enter your display name.',
+  'Tên hiển thị phải từ 2 đến 50 ký tự': 'Use 2 to 50 characters for your name.',
+  'Chưa kết nối được với Orbit. Bạn có thể thử lại.': 'Could not connect to Orbit. Try again.',
+  'Chưa lưu được tên hiển thị. Bạn có thể thử lại.': 'Could not save your display name. Try again.',
+};
+
 export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) {
   const t = useLocale();
   const energyLabels = useEnergyLabels();
@@ -42,18 +50,26 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
   ];
   const energyChoices = energyLevels.map((id) => ({ id, label: energyLabels[id] }));
   const durations = (['15', '25', '45'] as const).map((id) => ({ id, label: t(`${id} phút`, `${id} min`) }));
-  const { user, isAuthenticated, logout, setEnergyLevel } = useAuthStore();
+  const { user, isAuthenticated, logout, setEnergyLevel, updateDisplayName, sessionRevision } = useAuthStore();
   const streak = useTaskStore((state) => state.streak);
   const settings = useSettingsStore();
   const [picker, setPicker] = useState<'duration' | 'sound' | 'energy' | null>(null);
   const [section, setSection] = useState<'account' | 'streak' | 'accessibility' | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [displayName, setDisplayName] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const savingNameRef = useRef(false);
+
+  useEffect(() => {
+    savingNameRef.current = false;
+    setIsSavingName(false);
+    setNameError(null);
+    setIsEditingName(false);
+  }, [sessionRevision]);
 
   const feedback = () => {
-    if (settings.hapticFeedbackEnabled && Platform.OS !== 'web') {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+    triggerImpact(ImpactFeedbackStyle.Light);
   };
 
   const signOut = () => {
@@ -62,10 +78,43 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
       { text: t("Đăng xuất", "Sign out"), onPress: () => { logout(); (onNavigateAuth ?? onBack)(); } },
     ]);
   };
-  const saveName = () => {
-    if (user && displayName.trim()) {
-      useAuthStore.setState({ user: { ...user, displayName: displayName.trim() } });
-      setIsEditingName(false);
+
+  const closeNameEditor = () => {
+    if (savingNameRef.current) return;
+    setIsEditingName(false);
+    setNameError(null);
+  };
+
+  const renderProfileError = (message: string) =>
+    t(message, englishProfileErrors[message] ?? 'Could not save your display name. Try again.');
+
+  const saveName = async () => {
+    if (!user || savingNameRef.current) return;
+    const trimmed = displayName.trim();
+    if (!trimmed) {
+      setNameError('Nhập tên hiển thị của bạn.');
+      return;
+    }
+    if (trimmed.length < 2 || trimmed.length > 50) {
+      setNameError('Tên hiển thị phải từ 2 đến 50 ký tự');
+      return;
+    }
+    const revision = useAuthStore.getState().sessionRevision;
+    savingNameRef.current = true;
+    setIsSavingName(true);
+    setNameError(null);
+    try {
+      const result = await updateDisplayName(trimmed);
+      if (useAuthStore.getState().sessionRevision !== revision) return;
+      if (result.ok) {
+        setIsEditingName(false);
+        setNameError(null);
+      } else if (result.error) {
+        setNameError(result.error);
+      }
+    } finally {
+      savingNameRef.current = false;
+      setIsSavingName(false);
     }
   };
 
@@ -104,9 +153,11 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
                 {isAuthenticated && user?.email && <Text style={styles.muted}>{user.email}</Text>}
                 {user && <ActionButton variant="secondary" label={t("Đổi tên hiển thị", "Change display name")} onPress={() => {
                   setDisplayName(user.displayName);
+                  setNameError(null);
                   setIsEditingName(true);
                 }} />}
                 {isAuthenticated && <GoogleAccountSettings key={user?.id} />}
+                {isAuthenticated && <AccountSecurityActions key={`security-${user?.id}`} />}
                 {(isAuthenticated || onNavigateAuth) && <ActionButton variant="quiet"
                   label={isAuthenticated ? t("Đăng xuất", "Sign out") : t('Đăng nhập')}
                   onPress={isAuthenticated ? signOut : (onNavigateAuth ?? onBack)} />}
@@ -121,14 +172,12 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
                 <Text style={styles.muted}>{t("Khiên tự động bảo vệ chuỗi ngày nếu bạn bỏ lỡ một ngày.", "Shields protect your streak when you miss a day.")}</Text>
               </View>
             )}
-            <SettingRow label={t("Trợ năng và thông báo", "Accessibility and notifications")} expanded={section === 'accessibility'}
+            <SettingRow label={t("Trợ năng", "Accessibility")} expanded={section === 'accessibility'}
               onPress={() => setSection(section === 'accessibility' ? null : 'accessibility')} />
             {section === 'accessibility' && (
               <View style={styles.detail}>
                 {[
                   { label: t("Rung phản hồi", "Haptic feedback"), value: settings.hapticFeedbackEnabled, change: settings.toggleHapticFeedback },
-                  { label: t("Nhắc nhở nhẹ", "Gentle reminders"), value: settings.gentleNotificationsEnabled, change: settings.toggleGentleNotifications },
-                  { label: t("Giảm nhấn việc quá hạn", "Reduce overdue emphasis"), value: settings.hideRedAlerts, change: settings.toggleHideRedAlerts },
                 ].map(({ label, value, change }) => (
                   <View key={label} style={styles.toggle}>
                     <Text style={styles.rowLabel}>{label}</Text>
@@ -157,14 +206,18 @@ export function SettingsScreen({ onBack, onNavigateAuth }: SettingsScreenProps) 
         }} onClose={() => setPicker(null)} />}
 
       {isEditingName && (
-        <Modal visible transparent animationType="none" onRequestClose={() => setIsEditingName(false)}>
-          <KeyboardAvoidingView style={styles.modal} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <Modal visible transparent animationType="none" onRequestClose={closeNameEditor}>
+          <KeyboardAvoidingView style={styles.modal} enabled={Platform.OS === 'ios'} behavior="padding">
             <View style={styles.editor}>
-              <ScreenHeader title={t('Tên hiển thị')} onClose={() => setIsEditingName(false)} />
-              <TextInput accessibilityLabel={t('Tên hiển thị')} style={styles.input} autoFocus maxLength={50}
-                value={displayName} onChangeText={setDisplayName} onSubmitEditing={saveName} returnKeyType="done" />
-              <ActionButton label={t('Lưu')} disabled={!displayName.trim()} onPress={saveName} />
-              <ActionButton variant="quiet" label={t('Hủy')} onPress={() => setIsEditingName(false)} />
+              <ScreenHeader title={t('Tên hiển thị')} onClose={closeNameEditor} />
+              <TextInput accessibilityLabel={t('Tên hiển thị')} style={[styles.input, !!nameError && styles.inputInvalid]} autoFocus maxLength={50}
+                editable={!isSavingName} value={displayName} onChangeText={(value) => { setDisplayName(value); if (nameError) setNameError(null); }}
+                onSubmitEditing={() => void saveName()} returnKeyType="done" />
+              {!!nameError && (
+                <Text style={styles.warning} accessibilityLiveRegion="polite">{renderProfileError(nameError)}</Text>
+              )}
+              <ActionButton label={isSavingName ? t('Đang lưu…', 'Saving…') : t('Lưu')} disabled={isSavingName} onPress={() => void saveName()} />
+              <ActionButton variant="quiet" label={t('Hủy')} disabled={isSavingName} onPress={closeNameEditor} />
             </View>
           </KeyboardAvoidingView>
         </Modal>
@@ -192,4 +245,6 @@ const styles = StyleSheet.create({
   modal: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: colors.scrim },
   editor: { padding: 16, borderRadius: 16, backgroundColor: colors.surface, gap: 12 },
   input: { color: colors.text, minHeight: 48, borderColor: colors.outline, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16 },
+  inputInvalid: { borderColor: colors.warning },
+  warning: { color: colors.warning, fontSize: 14, lineHeight: 20 },
 });

@@ -1,0 +1,11 @@
+spring:
+  config:
+    import:
+      - optional:classpath:application-secret.yml
+      - optional:file:application-secret.yml
+  jpa:
+    hibernate:
+      ddl-auto: update
+orbit:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8081,http://localhost:19006}

@@ -1,10 +1,12 @@
+import { ResumeNoteEditor, ResumeNotePreview } from '../components/ResumeNote';
+import { queueFocusCompletion, authenticatedFocusOwner, syncFocusOutbox } from '../services/focusOutbox';
 import { useLocale } from '../ui/locale';
 import React, { useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { NotificationFeedbackType, triggerNotification } from '../services/haptics';
 import { FocusTimer } from '../components/FocusTimer';
-import { FocusSessionService } from '../services/api';
+import { StepRefinementModal } from '../components/StepRefinementModal';
 import { FocusTimerState, useFocusStore } from '../store/useFocusStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTaskStore } from '../store/useTaskStore';
@@ -29,8 +31,13 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const focus = useFocusStore();
   const pomodoroMinutes = useSettingsStore((state) => state.pomodoroMinutes);
   const busy = useRef(false);
+  const completionBusy = useRef(false);
+  const completionFeedback = useRef<string | null>(null);
+  const retryCompletionAt = useRef(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [editingResumeNote, setEditingResumeNote] = useState<Task | null>(null);
+  const [refining, setRefining] = useState<Subtask | null>(null);
 
   if (!doingTask) {
     return (
@@ -55,19 +62,32 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
   const timer = session?.timer;
   const timerInProgress = timer != null && (timer.endsAt !== null || timer.remainingSeconds > 0);
 
-  const finishSession = (finished: FocusTimerState) => {
+  const finishSession = async (finished: FocusTimerState) => {
     const current = useFocusStore.getState();
     if (current.session?.taskId !== doingTask.id || current.session.timer !== finished) return;
-    current.setTimer({ ...finished, remainingSeconds: 0, endsAt: null });
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    if (!shortSession) {
-      FocusSessionService.logSession({
-        taskId: doingTask.id,
-        durationMinutes: finished.minutes,
-        isCompleted: true,
-      }).then(() => useTaskStore.getState().fetchStreak())
-        .catch(() => useTaskStore.getState().showToast(t("Phiên đã kết thúc. Orbit chưa ghi nhận được phiên này.", "Your session ended. Orbit could not log it."), 'info'));
+    if (completionBusy.current || Date.now() < retryCompletionAt.current) return;
+    completionBusy.current = true;
+    const feedbackKey = finished.sessionKey ?? `${doingTask.id}-${finished.endsAt}`;
+    if (completionFeedback.current !== feedbackKey) {
+      completionFeedback.current = feedbackKey;
+      triggerNotification(NotificationFeedbackType.Success);
     }
+    try {
+      if (!shortSession) {
+        const owner = authenticatedFocusOwner();
+        if (!owner || owner !== current.workspaceOwner) throw new Error('Sign in to save focus sessions');
+        await queueFocusCompletion(owner, doingTask.id, finished);
+        void syncFocusOutbox().then(() => {
+          if (authenticatedFocusOwner() === owner) void useTaskStore.getState().fetchStreak();
+        });
+      }
+      if (useFocusStore.getState().session?.timer === finished) {
+        current.setTimer({ ...finished, remainingSeconds: 0, endsAt: null });
+      }
+    } catch {
+      retryCompletionAt.current = Date.now() + 5000;
+      useTaskStore.getState().showToast(t('Chưa lưu được phiên. Giữ app mở và thử lại.', 'Could not save the session. Keep the app open and try again.'), 'warning');
+    } finally { completionBusy.current = false; }
   };
 
   const saveAction = async (step?: Subtask) => {
@@ -112,11 +132,19 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
             {activeStep?.title ?? doingTask.title}
           </Text>
           {activeStep && <Text style={styles.label}>{doingTask.title}</Text>}
+          {activeStep && <ActionButton variant="quiet" label={t('Bước này vẫn khó', 'Make this step easier')}
+            disabled={isSubmitting} onPress={() => { focus.pause(); setRefining(activeStep); }} />}
           {steps.length > 0 && (
             <Text style={[styles.label, completed > 0 && styles.success]} accessibilityLiveRegion="polite">
               {t(`${completed}/${steps.length} bước đã xong`, `${completed}/${steps.length} steps done`)}
             </Text>
           )}
+        </View>
+
+        <View style={styles.resumeNote}>
+          <ResumeNotePreview note={doingTask.resumeNote} />
+          <ActionButton variant="quiet" label={doingTask.resumeNote ? t('Sửa điểm dừng', 'Edit stopping point') : t('Ghi điểm dừng', 'Leave a stopping point')}
+            disabled={isSubmitting} onPress={() => setEditingResumeNote(doingTask)} />
         </View>
 
         <View style={styles.timerSection}>
@@ -151,6 +179,8 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         <ActionButton label={activeStep ? t("Xong bước này", "Finish this step") : t('Hoàn thành việc')}
           onPress={() => void saveAction(activeStep)} disabled={isSubmitting} />
       </View>
+      {editingResumeNote && <ResumeNoteEditor task={editingResumeNote} onClose={() => setEditingResumeNote(null)} />}
+      {refining && <StepRefinementModal task={doingTask} step={refining} onClose={() => setRefining(null)} />}
     </SafeAreaView>
   );
 };
@@ -166,6 +196,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 3, borderLeftColor: colors.accent,
     backgroundColor: colors.surface, padding: 16, gap: 6 },
   stepLabel: { color: colors.accent, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  resumeNote: { gap: 8 },
   timerSection: { paddingVertical: 8, gap: 8 },
   footer: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border },
   checklist: { padding: 8, gap: 8 },

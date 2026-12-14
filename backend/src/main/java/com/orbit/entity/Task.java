@@ -22,6 +22,9 @@ public class Task {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long syncVersion;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -35,6 +38,9 @@ public class Task {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(name = "resume_note", length = 1000)
+    private String resumeNote;
 
     @Column(length = 96)
     private String captureKey;
@@ -71,6 +77,9 @@ public class Task {
     private Instant createdAt = Instant.now();
 
     private Instant completedAt;
+
+    @Column(name = "completion_xp_awarded")
+    private Boolean completionXpAwarded;
 
     public enum TaskStatus {
         BACKLOG,

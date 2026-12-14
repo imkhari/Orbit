@@ -1,3 +1,4 @@
+import { ResumeNotePreview } from './ResumeNote';
 import React, { useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { OrbitBackdrop, OrbitMark } from '../ui/OrbitArtwork';
@@ -7,6 +8,7 @@ import { ActionButton, ChoiceSheet, ScreenHeader } from '../ui/Controls';
 import { useEnergyLabels, useLocale } from '../ui/locale';
 import { colors, energyLevels } from '../ui/theme';
 import { DeadlineField } from './DeadlineField';
+import { StepRefinementModal } from './StepRefinementModal';
 
 export interface TaskDetailModalProps {
   visible: boolean;
@@ -40,6 +42,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
   const [stepMinutes, setStepMinutes] = useState('5');
   const [failure, setFailure] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refining, setRefining] = useState<Subtask | null>(null);
   const running = useRef(false);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const energyNames = useEnergyLabels();
@@ -125,7 +128,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
   return (
     <Modal visible={visible} animationType="none" onRequestClose={back}>
       <SafeAreaView style={styles.screen}>
-        <KeyboardAvoidingView style={styles.layout} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={styles.layout} enabled={Platform.OS === 'ios'} behavior="padding">
           {!confirmDelete && <OrbitBackdrop variant="subtle" />}
           <View style={styles.top}>
             <ScreenHeader title={confirmDelete ? t('Xóa việc?', 'Delete task?')
@@ -166,6 +169,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
               <>
                 <Text style={[styles.label, done && styles.success]}>{status}</Text>
                 <Text style={styles.heading} accessibilityRole="header">{task.title}</Text>
+                <ResumeNotePreview note={task.resumeNote} />
                 <View style={[styles.panel, !done && styles.nextPanel]}>
                   {done ? (
                     <ActionButton variant="secondary" label={t('Mở lại')} disabled={busy}
@@ -186,6 +190,8 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                           ? t('Bạn đã xong mọi bước.', 'You finished every step.')
                           : t('Thêm hoặc tạo một bước nhỏ để bắt đầu.', 'Add or generate a small step to get started.')}</Text>}
                       <ActionButton label={action.label} onPress={action.press} disabled={busy} />
+                      {next && <ActionButton variant="quiet" label={t('Bước này vẫn khó', 'Make this step easier')}
+                        disabled={busy} onPress={() => setRefining(next)} />}
                     </>
                   )}
                 </View>
@@ -203,7 +209,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
                       </Pressable>
                       <Pressable style={styles.remove} accessibilityRole="button" disabled={busy}
                         accessibilityLabel={t(`Xóa bước ${step.title}`, `Remove step ${step.title}`)}
-                        onPress={() => void run(async () => setFailure(!await onApplySubtasks(task.id, steps.filter((item) => item.id !== step.id))))}>
+                        onPress={() => void run(async () => setFailure(!await onApplySubtasks(task.id, steps.filter((item) => item.id !== step.id).map((item, idx) => ({ ...item, stepOrder: idx + 1 })))))}>
                         <Text style={styles.muted}>×</Text>
                       </Pressable>
                     </View>
@@ -252,6 +258,7 @@ export function TaskDetailModal({ visible, task, doingTask, onClose, onUpdateTas
           }} onClose={() => setMenu(false)} />}
         </KeyboardAvoidingView>
       </SafeAreaView>
+      {refining && <StepRefinementModal task={task} step={refining} onClose={() => setRefining(null)} />}
     </Modal>
   );
 }

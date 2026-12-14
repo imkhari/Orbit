@@ -3,6 +3,7 @@ export type TaskStatus = 'BACKLOG' | 'TODO' | 'DOING' | 'DONE';
 export type UrgencyLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface UserProfile {
+  passwordEnabled?: boolean;
   id: string;
   email: string;
   displayName: string;
@@ -22,6 +23,7 @@ export interface Subtask {
 }
 
 export interface Task {
+  syncVersion?: number;
   id: string;
   clientId?: string;
   captureKey?: string;
@@ -30,6 +32,7 @@ export interface Task {
   boardId: string;
   title: string;
   description?: string;
+  resumeNote?: string | null;
   status: TaskStatus;
   urgency: UrgencyLevel;
   energyRequired: EnergyLevel;
@@ -129,6 +132,7 @@ export interface LogFocusSessionRequest {
 export interface UpdateTaskRequest {
   title?: string;
   description?: string;
+  resumeNote?: string;
   energyRequired?: EnergyLevel;
   urgency?: UrgencyLevel;
   estimatedMinutes?: number;
@@ -137,12 +141,14 @@ export interface UpdateTaskRequest {
 }
 
 export interface TaskResponse {
+  syncVersion?: number;
   id: string;
   captureKey?: string;
   userId?: string;
   boardId?: string;
   title: string;
   description?: string;
+  resumeNote?: string | null;
   status: TaskStatus;
   urgency: UrgencyLevel;
   energyRequired: EnergyLevel;
@@ -229,6 +235,11 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface UpdateProfileRequest {
+  displayName?: string;
+  energyLevel?: EnergyLevel;
+}
+
 export type SoundscapeType = 'NONE' | 'BROWN_NOISE' | 'RAIN' | 'FOREST' | 'WAVES';
 
 export interface UserSettings {
@@ -238,4 +249,25 @@ export interface UserSettings {
   hapticFeedbackEnabled: boolean;
   gentleNotificationsEnabled: boolean;
   hideRedAlerts: boolean;
+}
+
+export type StepDifficulty = 'TOO_BIG' | 'UNCLEAR' | 'MISSING_RESOURCE';
+export interface RefinedStep {
+  title: string;
+  estimatedMinutes: number;
+  energyLevel: EnergyLevel;
+}
+export interface StepRefinementCommand {
+  key: string;
+  taskId: string;
+  stepId: string;
+  expectedVersion: number;
+  steps: RefinedStep[];
+}
+
+export interface WeeklyStepsResponse {
+  weekStart: string;
+  weekEnd: string;
+  timeZone: string;
+  completedSteps: number;
 }

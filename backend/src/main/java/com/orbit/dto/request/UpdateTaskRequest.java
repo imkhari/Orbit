@@ -30,8 +30,18 @@ public record UpdateTaskRequest(
 
     UUID boardId,
 
-    Boolean clearDeadline
+    Boolean clearDeadline,
+
+    @Size(max = 1000, message = "Điểm dừng tối đa 1000 ký tự")
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    String resumeNote
 ) {
+    public UpdateTaskRequest(String title, String description, Task.EnergyRequirement energyRequired,
+                             Task.UrgencyLevel urgency, Integer estimatedMinutes, Instant deadline, UUID boardId,
+                             Boolean clearDeadline) {
+        this(title, description, energyRequired, urgency, estimatedMinutes, deadline, boardId, clearDeadline, null);
+    }
+
     public UpdateTaskRequest(String title, String description, Task.EnergyRequirement energyRequired,
                              Task.UrgencyLevel urgency, Integer estimatedMinutes, Instant deadline, UUID boardId) {
         this(title, description, energyRequired, urgency, estimatedMinutes, deadline, boardId, null);

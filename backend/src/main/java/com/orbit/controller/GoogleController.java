@@ -54,7 +54,8 @@ public class GoogleController {
             .body("""
                 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
                 <title>Orbit</title><main><h1>Quay lại Orbit</h1><p>Mở lại ứng dụng để xem kết quả kết nối Google.</p>
-                <h2>Return to Orbit</h2><p>Open the app to see the result of your Google connection.</p></main></html>
+                <p><a href="orbitadhd://google-return">Mở Orbit / Open Orbit</a></p>
+                <h2>Return to Orbit</h2><p>If the app does not open, return to it manually to see the result.</p></main></html>
                 """);
     }
 
