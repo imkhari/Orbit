@@ -117,9 +117,10 @@ Mỗi dòng cần kết quả thực tế và ghi chú; APK đã có, các ca tr
 Dùng tài khoản QA; không quay màn nhập mật khẩu, Google consent có email hoặc
 Google Cloud secrets. Ghi rõ nếu đoạn nào dùng emulator, fallback hoặc cần mạng.
 
-## Release notes mẫu — chưa phát hành
+## Prerelease đã tạo — chưa nghiệm thu thiết bị thật
 
-- Phiên bản/tag dự kiến: `v1.0.1-beta.1` (chỉ tạo khi đủ gate).
+- [GitHub prerelease `v1.0.1-beta.1`](https://github.com/imkhari/Orbit/releases/tag/v1.0.1-beta.1) đã có APK và checksum.
+- PR #12 đã merge vào main; xem SHA và CI trong báo cáo provider 14/12.
 - Source APK đã kiểm chứng: `6ecfeb81e0829ef962b751521e02543d8e9a33a0`; CI source xanh.
   Tag phải trỏ đúng source APK; docs mới trên dev/main có thể là commit hậu duệ.
 - APK: gắn artifact thật, SHA-256 và API URL thực tế.

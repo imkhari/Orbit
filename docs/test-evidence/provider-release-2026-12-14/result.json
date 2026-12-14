@@ -195,5 +195,71 @@
     "MAIL_MODE=disabled",
     "No physical-phone acceptance",
     "No recorded video"
+  ],
+  "github": {
+    "id": 481120764,
+    "tag_name": "v1.0.1-beta.1",
+    "html_url": "https://github.com/imkhari/Orbit/releases/tag/v1.0.1-beta.1",
+    "published_at": "2026-12-14T04:48:42Z",
+    "draft": false,
+    "prerelease": true,
+    "assets": [
+      {
+        "name": "Orbit-1.0.1-preview-6ecfeb8.apk",
+        "size": 92252725,
+        "digest": "sha256:3959b88107b66671eeb32cf5fe04b0ce70cfee20b218336339f2066a74d0b77a",
+        "state": "uploaded",
+        "browser_download_url": "https://github.com/imkhari/Orbit/releases/download/v1.0.1-beta.1/Orbit-1.0.1-preview-6ecfeb8.apk"
+      },
+      {
+        "name": "Orbit-1.0.1-preview-6ecfeb8.apk.sha256",
+        "size": 98,
+        "digest": "sha256:ea244b870ed689a2de78afe5f51d17be3b451f1a7021bdc7849fcbcfa84ea71c",
+        "state": "uploaded",
+        "browser_download_url": "https://github.com/imkhari/Orbit/releases/download/v1.0.1-beta.1/Orbit-1.0.1-preview-6ecfeb8.apk.sha256"
+      }
+    ],
+    "tagSourceCommit": "6ecfeb81e0829ef962b751521e02543d8e9a33a0",
+    "verifiedDevCommit": "6a631d6f8b65fadda6076b4a6eee629f52d63de5",
+    "mainMergeCommit": "70f0c7c4e2b4fd1dbbf14ba8b3d1229ad95b4031",
+    "pr": "https://github.com/imkhari/Orbit/pull/12",
+    "devCI": "https://github.com/imkhari/Orbit/actions/runs/49213230791",
+    "prCI": "https://github.com/imkhari/Orbit/actions/runs/49213416568",
+    "mainCI": "https://github.com/imkhari/Orbit/actions/runs/49214141112",
+    "runtimeMatchesAPKSource": true
+  },
+  "finalHttpsSmoke": [
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "status": 200,
+      "internalTraceExposed": false,
+      "timestamp": "2026-12-14T04:50:42.164088377Z"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tasks",
+      "status": 401,
+      "internalTraceExposed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 401,
+      "internalTraceExposed": false
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 404,
+      "internalTraceExposed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/forgot-password",
+      "status": 503,
+      "internalTraceExposed": false,
+      "code": "EMAIL_DELIVERY_UNAVAILABLE"
+    }
   ]
 }

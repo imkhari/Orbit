@@ -5,7 +5,7 @@
 - API base: **https://orbit-api-qxaz.onrender.com/api/v1**.
 - [Health HTTPS](https://orbit-api-qxaz.onrender.com/api/v1/health) trả `200`, `status=UP`.
 - Render service `orbit-api`, Free, Singapore; Docker, root `backend`, branch `dev`.
-- Commit app đang chạy: `6ecfeb81e0829ef962b751521e02543d8e9a33a0`;
+- Runtime source đã kiểm chứng: `6ecfeb81e0829ef962b751521e02543d8e9a33a0`;
   [deploy Live](https://dashboard.render.com/web/srv-dcfbf66gekts73ahl3b0/deploys/dep-dcfe34ugekts73apl920),
   [CI xanh](https://github.com/imkhari/Orbit/actions/runs/49144294249).
 - Neon gốc `orbit_db`: Flyway V3 up-to-date, Hibernate validate thành công.

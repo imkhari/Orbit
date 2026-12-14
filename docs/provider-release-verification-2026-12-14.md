@@ -23,7 +23,7 @@ không phải chứng nhận production hoặc nghiệm thu điện thoại th�
 
 APK local: `dist/release/Orbit-1.0.1-preview-6ecfeb8.apk`, cùng file `.apk.sha256`.
 EAS ghi artifact hết hạn **28/12/2026 lúc 01:05:42 giờ Việt Nam**; giữ bản local
-và dùng asset GitHub prerelease sau khi đã upload, không coi EAS là lưu trữ vĩnh viễn.
+và dùng [APK/checksum trên GitHub prerelease](https://github.com/imkhari/Orbit/releases/tag/v1.0.1-beta.1); không coi EAS là lưu trữ vĩnh viễn.
 
 ## Gemini thật trên Render
 
@@ -105,3 +105,18 @@ Render Free vẫn ngủ khi không hoạt động; đã quan sát trang APPLICAT
 khi thức lại. Độ trễ này không được chữa bằng tăng timeout Gemini.
 Email vẫn `MAIL_MODE=disabled`; reset/xóa tài khoản qua email trả chưa khả dụng.
 Không đổi Neon/Flyway/dữ liệu hiện có. Không gọi bản này là stable/production-ready.
+
+## Git và prerelease đã hoàn thành
+
+- Dev đã kiểm chứng: `6a631d6f8b65fadda6076b4a6eee629f52d63de5`;
+  [CI dev xanh](https://github.com/imkhari/Orbit/actions/runs/49213230791).
+- [PR #12](https://github.com/imkhari/Orbit/pull/12) đã merge 25 commits dev vào main;
+  merge SHA `70f0c7c4e2b4fd1dbbf14ba8b3d1229ad95b4031`.
+  [CI bản ghép PR](https://github.com/imkhari/Orbit/actions/runs/49213416568) và
+  [CI main sau merge](https://github.com/imkhari/Orbit/actions/runs/49214141112) đều xanh.
+- Tag `v1.0.1-beta.1` trỏ đúng source APK **6ecfeb8**, không trỏ nhầm commit tài liệu.
+  Các runtime files mobile/backend không đổi giữa source APK và bản merge main.
+- [GitHub prerelease](https://github.com/imkhari/Orbit/releases/tag/v1.0.1-beta.1)
+  đã publish ngày 14/12/2026 lúc **11:48:42 Việt Nam**; `prerelease=true`, không stable/latest.
+- Hai assets APK và `.sha256` đã upload; GitHub digest khớp SHA-256 local.
+  Không có asset video vì chưa quay được. Sau merge chỉ bổ sung link/bằng chứng tài liệu.
