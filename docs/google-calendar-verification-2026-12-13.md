@@ -1,5 +1,8 @@
 # Kiểm chứng Google OAuth và Calendar thật — 13/12/2026
 
+> Đây là báo cáo **local ngày 13/12**. Kết quả mới trên Render và giới hạn APK
+> nằm ở [báo cáo 14/12](provider-release-verification-2026-12-14.md); không gộp hai môi trường.
+
 ## Môi trường và phạm vi
 
 Backend local Spring Boot, profile SQLite, callback localhost; baseline `4e0cfe1`.

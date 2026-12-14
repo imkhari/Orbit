@@ -67,7 +67,10 @@ trên clone tạm sau thay đổi dependency, không lấy test baseline để s
 Xem định nghĩa chính xác tại [AC hiện hành](prd/03_USER_STORIES_AC.md).
 Đây là bảng bằng chứng, không chấm điểm môn học hoặc xác nhận toàn bộ AC đã pass.
 
-## Blocker đã xác nhận với chủ dự án
+## Blocker tại thời điểm báo cáo 13/12
+
+> Cập nhật hiện tại nằm ở [provider/APK 14/12](provider-release-verification-2026-12-14.md).
+> Các mục Google/Gemini chưa cấu hình và APK 1.0.0 bên dưới là lịch sử, không phải trạng thái mới nhất.
 
 1. **Backend Render đã Live** tại https://orbit-api-qxaz.onrender.com/api/v1,
    commit `fc7cada`, CI xanh; health HTTPS 200, root 404, API riêng tư 401. Chủ dự

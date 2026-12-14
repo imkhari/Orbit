@@ -211,7 +211,7 @@ Khi ngắt kết nối, Orbit dừng đồng bộ và giữ các sự kiện hi�
 Đã kiểm chứng OAuth và đồng bộ Calendar hai chiều với Google thật ngày 13/12/2026
 qua API Orbit và giao diện Google Calendar; chủ dự án xác nhận luồng kết nối Android.
 Xem [báo cáo và giới hạn nghiệm thu](docs/google-calendar-verification-2026-12-13.md).
-Chưa nghiệm thu APK độc lập/điện thoại thật.
+Cập nhật 14/12: [Render OAuth/Calendar thật và APK 1.0.1](docs/provider-release-verification-2026-12-14.md) đã có bằng chứng riêng; chưa nghiệm thu toàn vòng OAuth trong APK và điện thoại thật.
 
 - [Cấu hình OAuth cho máy chủ](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [Quyền truy cập Google Calendar](https://developers.google.com/workspace/calendar/api/auth)
@@ -248,10 +248,10 @@ Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
 Xem [báo cáo chuẩn bị bản nộp 13/12/2026](docs/release-readiness-2026-12-13.md),
 [prompt triển khai](docs/release-preparation-prompt.md) và
 [hướng dẫn backend HTTPS, APK, nghiệm thu và video](docs/release-handoff.md).
-Bản nộp chưa có APK/video công khai; không coi Android export là APK đã ký.
+Đã có APK preview ký thành công; **chưa có video và chưa nghiệm thu điện thoại thật**. Xem [kết quả provider/APK 14/12](docs/provider-release-verification-2026-12-14.md) và [kịch bản quay demo](docs/orbit-demo-recording-2026-12-14.md).
 
 Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). Chốt môi trường: SQLite local, Neon PostgreSQL cho bản deploy và Render chạy backend; không tự sao chép dữ liệu local lên cloud. Xem [hướng dẫn Render/Neon](docs/render-deployment.md).
 
-Backend demo đã Live: [health HTTPS](https://orbit-api-qxaz.onrender.com/api/v1/health), API base `https://orbit-api-qxaz.onrender.com/api/v1`. Đây là API, chưa có trang web tại `/`. Email đang tắt rõ ràng cho demo; Google/Calendar và Gemini production chưa cấu hình, AI dùng fallback. Xem [bằng chứng triển khai và giới hạn](docs/render-deployment-verification-2026-12-13.md).
+Backend demo đã Live: [health HTTPS](https://orbit-api-qxaz.onrender.com/api/v1/health), API base `https://orbit-api-qxaz.onrender.com/api/v1`. Đây là API, chưa có trang web tại `/`. Gemini thật đã đạt 3/3 lượt cuối (1544/871/1295 ms, `isFallback=false`); Google sign-in và Calendar hai chiều đã kiểm chứng qua browser/API thật. Email vẫn tắt cho demo, Google ở Testing; kiểm thử OAuth toàn vòng trên APK còn chờ. Xem [bằng chứng và giới hạn](docs/provider-release-verification-2026-12-14.md).
 
-📱 **[Cài thử APK Orbit 1.0.0](https://expo.dev/accounts/imkharis-team/projects/orbit-adhd/builds/facd1319-0683-49bc-94a8-c4a8ba5b9e81)** — bản preview đã ký và trỏ Render, chưa phải stable release. [Hash APK, hướng dẫn cài và giới hạn](docs/apk-preview-verification-2026-12-14.md). Render Free có thể cần chờ thức lại khi mở app sau thời gian không dùng.
+📱 **[Cài thử APK Orbit 1.0.1](https://expo.dev/accounts/imkharis-team/projects/orbit-adhd/builds/2eb484a0-33df-4454-8796-cd4ce8656fea)** — bản preview đã ký và trỏ Render, chưa phải stable release. [Hash APK, hướng dẫn cài và giới hạn](docs/apk-preview-verification-2026-12-14.md). Render Free có thể cần chờ thức lại khi mở app sau thời gian không dùng.

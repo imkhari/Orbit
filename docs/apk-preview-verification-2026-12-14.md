@@ -1,5 +1,10 @@
 # Orbit APK preview — kiểm chứng ngày 14/12/2026
 
+**Bản mới nhất: APK 1.0.1** với scheme `orbitadhd`, source `6ecfeb8`, build
+`2eb484a0-33df-4454-8796-cd4ce8656fea`. [Link tải, hash và bằng chứng mới](provider-release-verification-2026-12-14.md).
+
+## Lịch sử APK 1.0.0 — được thay thế bởi 1.0.1
+
 Đã cấu hình EAS `preview` trỏ backend Render và build APK thành công. Đây là
 bản demo để cài thử; chưa nghiệm thu trên điện thoại thật hoặc phát hành stable.
 
@@ -71,9 +76,10 @@ sao lưu trước, hoặc cài APK trên thiết bị khác để nghiệm thu.
 
 APK chưa cài/chạy nghiệm thu trên máy thật trong phiên này; không khẳng định
 đăng nhập, bàn phím, âm thanh, offline hay cold-start UX đã qua trên thiết bị.
-Google OAuth/Calendar và Gemini chưa cấu hình trên Render; APK hiện dùng email
-login và AI fallback. Reset/xóa tài khoản qua email đang báo chưa khả dụng do
-`MAIL_MODE=disabled`. Chưa quay video, merge main/tag hoặc phát hành stable.
+Tại thời điểm build 1.0.0, Google/Gemini Render chưa cấu hình. Đến bản 1.0.1,
+Gemini thật và Google/Calendar browser/API đã kiểm chứng theo báo cáo mới;
+không suy ra vòng OAuth APK đã đạt từ bằng chứng này. Reset/xóa tài khoản qua email đang báo chưa khả dụng do
+`MAIL_MODE=disabled`. Chưa quay video hoặc phát hành stable. Trạng thái Git/tag xem báo cáo mới.
 
 Cấu hình APK trực tiếp được Expo hướng dẫn tại
 [build APK](https://docs.expo.dev/build-reference/apk/); môi trường EAS tại

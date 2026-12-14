@@ -1,22 +1,23 @@
 # Deploy Orbit trên Render
 
-## Backend demo đã hoạt động — 13/12/2026
+## Backend demo — cập nhật 14/12/2026
 
 - API base: **https://orbit-api-qxaz.onrender.com/api/v1**.
 - [Health HTTPS](https://orbit-api-qxaz.onrender.com/api/v1/health) trả `200`, `status=UP`.
 - Render service `orbit-api`, Free, Singapore; Docker, root `backend`, branch `dev`.
-- Commit app đang chạy: `fc7cadaeb3d5df29fc3563ea58300f93f8b46fdb`;
-  [deploy Live](https://dashboard.render.com/web/srv-dcfbf66gekts73ahl3b0/deploys/dep-dcfbi9q9lscs738dfrig),
-  [CI xanh](https://github.com/imkhari/Orbit/actions/runs/49127632590).
+- Commit app đang chạy: `6ecfeb81e0829ef962b751521e02543d8e9a33a0`;
+  [deploy Live](https://dashboard.render.com/web/srv-dcfbf66gekts73ahl3b0/deploys/dep-dcfe34ugekts73apl920),
+  [CI xanh](https://github.com/imkhari/Orbit/actions/runs/49144294249).
 - Neon gốc `orbit_db`: Flyway V3 up-to-date, Hibernate validate thành công.
 - Root `/` trả JSON 404 vì đây là backend API, không có website ở đường dẫn gốc.
   `/tasks`, `/auth/me` chưa đăng nhập trả 401; forgot-password trả 503 với code
   `EMAIL_DELIVERY_UNAVAILABLE` theo chế độ demo đã chọn.
 - Chỉ chuyển bộ biến DB/JWT và cấu hình demo cần thiết sau khi chủ dự án cho phép;
   không upload toàn bộ config riêng, không commit secret. File env tạm đã xóa.
-- Google OAuth/Calendar và Gemini key **chưa cấu hình trên Render**; AI dùng
-  fallback. Cấu hình Google/Gemini local không tự được mang lên deployment.
-- EAS preview đã trỏ URL này; APK 1.0.0 đã build và kiểm tra chữ ký/URL. Xem
+- Google OAuth/Calendar và Gemini đã cấu hình trên Render bằng đúng biến cần thiết.
+  Gemini thật 3/3 lượt cuối; Google sign-in và Calendar hai chiều qua browser/API thật.
+  Xem [kết quả và phạm vi chưa nghiệm thu](provider-release-verification-2026-12-14.md).
+- EAS preview đã trỏ URL này; APK 1.0.1 đã build và kiểm tra chữ ký/URL. Xem
   [bằng chứng APK](apk-preview-verification-2026-12-14.md). Chưa nghiệm thu điện thoại thật.
 
 Chi tiết và giới hạn tại [báo cáo triển khai](render-deployment-verification-2026-12-13.md).

@@ -312,6 +312,43 @@ class AccountIsolationTest {
             .andExpect(jsonPath("$.data.connected").value(false));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {400, 401, 403, 404})
+    void calendarProviderAccessFailureRequiresNewConsentBeforeRetry(int providerStatus) throws Exception {
+        stubGoogle(true);
+        Account owner = register("calendar-reconnect");
+        var flow = startGoogle("/google/calendar/start", owner.access());
+        googleCallback(flow);
+        call(POST, "/google/account/finish", owner.access(), Map.of("ticket", flow.path("ticket").asText()))
+            .andExpect(status().isOk());
+
+        var failure = org.springframework.web.client.HttpClientErrorException.create(
+            org.springframework.http.HttpStatus.valueOf(providerStatus), "Provider access unavailable",
+            org.springframework.http.HttpHeaders.EMPTY,
+            "{\"error\":\"invalid_grant\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            java.nio.charset.StandardCharsets.UTF_8);
+        when(google.refresh("renew")).thenThrow(failure);
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.requiresReconnect").value(true));
+        call(GET, "/google/calendar", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.requiresReconnect").value(true));
+        clearInvocations(google);
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.requiresReconnect").value(true));
+        verify(google, never()).refresh(anyString());
+
+        doReturn(json.valueToTree(Map.of("access_token", "refreshed"))).when(google).refresh("renew");
+        when(google.events("refreshed", "orbit-calendar", null)).thenReturn(json.readTree("{\"items\":[]}"));
+        var reconnect = startGoogle("/google/calendar/start", owner.access());
+        googleCallback(reconnect);
+        call(POST, "/google/account/finish", owner.access(), Map.of("ticket", reconnect.path("ticket").asText()))
+            .andExpect(status().isOk());
+        call(POST, "/google/calendar/sync", owner.access(), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.connected").value(true))
+            .andExpect(jsonPath("$.data.requiresReconnect").value(false))
+            .andExpect(jsonPath("$.data.lastSyncedAt").exists());
+    }
+
     @Test
     void concurrentBoardCreationRespectsFiveActiveBoardLimit() throws Exception {
         Account owner = register("board-limit");

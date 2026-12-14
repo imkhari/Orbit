@@ -1,0 +1,199 @@
+{
+  "date": "2026-12-14",
+  "runtimeSourceCommit": "6ecfeb81e0829ef962b751521e02543d8e9a33a0",
+  "apiBase": "https://orbit-api-qxaz.onrender.com/api/v1",
+  "render": {
+    "deployId": "dep-dcfe34ugekts73apl920",
+    "dashboardStatus": "Live",
+    "plan": "Free"
+  },
+  "gemini": {
+    "model": "gemini-3.5-flash-lite",
+    "finalSeries": [
+      {
+        "taskTitle": "Ôn 10 từ vựng tiếng Hàn cho bài kiểm tra",
+        "language": "vi",
+        "isFallback": false,
+        "elapsedMs": 1544,
+        "stepCount": 3,
+        "previewDidNotPersist": true,
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Mở danh sách 10 từ vựng tiếng Hàn cần ôn",
+            "estimatedMinutes": 2,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": true
+          },
+          {
+            "stepOrder": 2,
+            "title": "Đọc qua nghĩa và cách phát âm của từng từ",
+            "estimatedMinutes": 5,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": false
+          },
+          {
+            "stepOrder": 3,
+            "title": "Viết nháp lại các từ vựng vừa đọc",
+            "estimatedMinutes": 5,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": false
+          }
+        ]
+      },
+      {
+        "taskTitle": "Prepare a five-slide presentation about recycling",
+        "language": "en",
+        "isFallback": false,
+        "elapsedMs": 871,
+        "stepCount": 3,
+        "previewDidNotPersist": true,
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Open the presentation software",
+            "estimatedMinutes": 2,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": true
+          },
+          {
+            "stepOrder": 2,
+            "title": "Create title slide about recycling",
+            "estimatedMinutes": 3,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": false
+          },
+          {
+            "stepOrder": 3,
+            "title": "Outline the main points",
+            "estimatedMinutes": 5,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": false
+          }
+        ]
+      },
+      {
+        "taskTitle": "Dọn bàn học trước khi bắt đầu ôn thi",
+        "language": "vi",
+        "isFallback": false,
+        "elapsedMs": 1295,
+        "stepCount": 3,
+        "previewDidNotPersist": true,
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Thu gom sách vở cũ gọn gàng",
+            "estimatedMinutes": 2,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": true
+          },
+          {
+            "stepOrder": 2,
+            "title": "Lau sạch bề mặt bàn học",
+            "estimatedMinutes": 3,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": false
+          },
+          {
+            "stepOrder": 3,
+            "title": "Sắp xếp bút thước vào hộp",
+            "estimatedMinutes": 2,
+            "energyLevel": "LOW",
+            "isRecommendedStarter": false
+          }
+        ]
+      }
+    ],
+    "successes": 3,
+    "fallbacks": 0,
+    "deadlineMs": 5000,
+    "longTermReliabilityEstablished": false,
+    "earlierConfigurationFailure": "Old credential returned API_KEY_INVALID; replaced with owner-updated valid key before final series.",
+    "isolatedRegression": "AIServiceTest covers timeout/provider failure/PII/schema; production key was not deliberately corrupted."
+  },
+  "google": {
+    "method": "Real Google browser OAuth + Render API + Google Calendar UI",
+    "signIn": "Observed successful session issuance",
+    "passwordAccountInitialLink": "Automated provider-mocked regression only in this Render run; prior local owner confirmation is separate.",
+    "calendarConnect": "Observed connected=true, requiresReconnect=false and successful sync",
+    "calendarDisconnect": "Observed connected=false for QA account only",
+    "calendarReconnect": "Real re-consent completed; connected=true, requiresReconnect=false and sync successful",
+    "inbound": {
+      "googleEndTimeUTC": "2026-12-14T09:00:00Z",
+      "orbitDeadlineAfterSyncUTC": "2026-12-14T09:00:00Z",
+      "passed": true
+    },
+    "outbound": {
+      "orbitDeadlineUTC": "2026-12-14T09:30:00Z",
+      "googleUIStartUTC": "2026-12-14T09:15:00Z",
+      "googleUIEndUTC": "2026-12-14T09:30:00Z",
+      "matchingEventsAfterRepeatedSync": 1,
+      "passed": true
+    },
+    "googleTimezone": "UTC (left unchanged)",
+    "syncMechanism": "Polling / explicit sync, not push",
+    "liveRevocationOrExpiredRefreshToken": "Not tested; no global revocation of the existing Google client consent",
+    "testingMode": true,
+    "isolatedAccessLossRegression": {
+      "providerStatuses": [
+        400,
+        401,
+        403,
+        404
+      ],
+      "invalidGrantOrAccessDenied": "requiresReconnect=true persists, sync does not retry provider until new consent, reconnect restores sync",
+      "method": "AccountIsolationTest with mocked provider",
+      "tests": 4,
+      "result": "pass"
+    }
+  },
+  "apk": {
+    "buildId": "2eb484a0-33df-4454-8796-cd4ce8656fea",
+    "sourceCommit": "6ecfeb81e0829ef962b751521e02543d8e9a33a0",
+    "version": "1.0.1",
+    "versionCode": 2,
+    "package": "com.orbit.adhd",
+    "bytes": 92252725,
+    "sha256": "3959b88107b66671eeb32cf5fe04b0ce70cfee20b218336339f2066a74d0b77a",
+    "signatureVerified": true,
+    "bundledRenderURLVerified": true,
+    "scheme": "orbitadhd",
+    "isolatedEmulatorInstalled": true,
+    "androidSchemeResolution": "com.orbit.adhd/.MainActivity",
+    "endToEndStandaloneOAuth": "Not manually exercised",
+    "physicalDeviceAcceptance": "NOT TESTED"
+  },
+  "checks": {
+    "backend": {
+      "tests": 116,
+      "failures": 0,
+      "errors": 0
+    },
+    "mobile": {
+      "tests": 63,
+      "failures": 0,
+      "typecheck": "pass",
+      "lintErrors": 0,
+      "existingLintWarnings": 35
+    },
+    "sourceCI": "https://github.com/imkhari/Orbit/actions/runs/49144294249",
+    "targetedAccountIsolation": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "includesNewCalendarAccessLossCases": 4
+    },
+    "backendPackage": "pass (-DskipTests package after targeted tests)"
+  },
+  "video": {
+    "recorded": false,
+    "blocker": "Computer-use inventory does not expose the isolated Android Emulator window; native app selection returns Invalid app. Manual recording script supplied."
+  },
+  "limitations": [
+    "Render Free cold start",
+    "Google Testing / allowed test accounts only",
+    "MAIL_MODE=disabled",
+    "No physical-phone acceptance",
+    "No recorded video"
+  ]
+}

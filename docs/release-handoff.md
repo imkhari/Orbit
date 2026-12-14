@@ -1,14 +1,15 @@
 # Orbit — bàn giao triển khai và nghiệm thu bản nộp
 
-Trạng thái hiện tại nằm ở [báo cáo 13/12/2026](release-readiness-2026-12-13.md).
+Trạng thái provider/APK hiện tại: [báo cáo 14/12/2026](provider-release-verification-2026-12-14.md).
+Báo cáo 13/12 giữ làm lịch sử kiểm chứng.
 Đây là hướng dẫn các bước còn lại, không phải chứng nhận đã release.
 
 ## Backend dùng độc lập
 
 Backend demo đã Live tại **https://orbit-api-qxaz.onrender.com/api/v1**; health
 HTTPS đã trả UP. Xem [bằng chứng và giới hạn](render-deployment-verification-2026-12-13.md)
-và [Docker/env](render-deployment.md). EAS preview đã trỏ Render; APK 1.0.0 build
-`facd1319-0683-49bc-94a8-c4a8ba5b9e81` đã hoàn tất và kiểm tra chữ ký/URL.
+và [Docker/env](render-deployment.md). EAS preview đã trỏ Render; APK 1.0.1 build
+`2eb484a0-33df-4454-8796-cd4ce8656fea` đã hoàn tất và kiểm tra chữ ký/URL.
 Xem [APK và hướng dẫn cài](apk-preview-verification-2026-12-14.md); chưa nghiệm thu máy thật.
 
 Đã chốt Render chạy Java 17+/HTTPS, giữ Neon PostgreSQL cho bản deploy.
@@ -34,8 +35,9 @@ Healthcheck `/api/v1/health` phải trả HTTP 200; log không lộ SQL hoặc m
 Flyway V1–V3 áp dụng lên database rỗng. Neon gốc đã được baseline V3 sau backup,
 restore thử và nghiệm thu nhánh riêng; [quy trình](flyway-legacy-adoption.md).
 Đã kiểm tra production trên Render với Neon thật: Flyway up-to-date, Hibernate
-validate, health HTTPS 200, email disabled trả 503. Google/Gemini production chưa
-cấu hình; không suy ra các provider đã hoạt động từ kết quả local trước đây.
+validate, health HTTPS 200, email disabled trả 503. Cập nhật 14/12: Gemini thật
+và Google/Calendar đã kiểm chứng trên Render qua browser/API theo báo cáo mới;
+OAuth toàn vòng trong APK chưa nghiệm thu.
 
 Khi bật Google: callback là `https://<backend>/api/v1/google/callback`, khớp Google
 Cloud; bật GOOGLE_CALENDAR_ENABLED và khóa mã hóa 32 byte ổn định.
@@ -81,7 +83,7 @@ shasum -a 256 /duong-dan/Orbit.apk
 ## Phiếu nghiệm thu thiết bị thật
 
 Ghi thiết bị/Android, commit, build ID/hash APK, API URL và ngày thử.
-Mỗi dòng cần kết quả thực tế và ghi chú; hiện tất cả còn chờ APK/thiết bị thật.
+Mỗi dòng cần kết quả thực tế và ghi chú; APK đã có, các ca trên **điện thoại thật** vẫn chờ chủ dự án nghiệm thu.
 
 | ID | Ca thử | Kết quả cần có | Trạng thái |
 | --- | --- | --- | --- |
@@ -100,6 +102,8 @@ Mỗi dòng cần kết quả thực tế và ghi chú; hiện tất cả còn c
 
 ## Kịch bản video 3–5 phút
 
+**Chưa có video.** [Script quay thủ công và blocker công cụ](orbit-demo-recording-2026-12-14.md).
+
 | Mốc | Nội dung |
 | --- | --- |
 | 00:00–00:25 | Nêu vấn đề khó bắt đầu/quên điểm dừng; giới thiệu Hôm nay |
@@ -115,8 +119,9 @@ Google Cloud secrets. Ghi rõ nếu đoạn nào dùng emulator, fallback hoặc
 
 ## Release notes mẫu — chưa phát hành
 
-- Phiên bản/tag dự kiến: `v1.0.0-rc.1` (chỉ tạo khi đủ gate).
-- Commit đã kiểm chứng: điền SHA cuối cùng; CI cùng SHA xanh.
+- Phiên bản/tag dự kiến: `v1.0.1-beta.1` (chỉ tạo khi đủ gate).
+- Source APK đã kiểm chứng: `6ecfeb81e0829ef962b751521e02543d8e9a33a0`; CI source xanh.
+  Tag phải trỏ đúng source APK; docs mới trên dev/main có thể là commit hậu duệ.
 - APK: gắn artifact thật, SHA-256 và API URL thực tế.
 - Demo: gắn video thật; chưa có thì ghi chưa có.
 - Đính kèm báo cáo và phiếu R-01–R-12 đã điền.
