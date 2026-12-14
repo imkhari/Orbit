@@ -15,6 +15,7 @@
 <p align="center">
   <a href="#tinh-nang">Tính năng</a> ·
   <a href="#giao-dien">Giao diện</a> ·
+  <a href="#video-demo">Video demo</a> ·
   <a href="#kien-truc">Kiến trúc</a> ·
   <a href="#chay-du-an">Chạy dự án</a> ·
   <a href="#google">Thiết lập Google</a> ·
@@ -55,6 +56,14 @@
 | :---: | :---: | :---: |
 | <a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" width="220" alt="Màn Hôm nay hiển thị bước đang làm và nút Tiếp tục" /></a> | <a href="docs/screenshots/breakdown.png"><img src="docs/screenshots/breakdown.png" width="220" alt="Màn Chia bước hiển thị bước đầu tiên và danh sách bước có thể chỉnh sửa" /></a> | <a href="docs/screenshots/focus.png"><img src="docs/screenshots/focus.png" width="220" alt="Màn Tập trung hiển thị bước hiện tại, đồng hồ và checklist" /></a> |
 | Xem bước đang dở và quay lại bằng **Tiếp tục**. | Chọn hoặc sửa gợi ý trước khi bắt đầu. | Theo dõi thời gian và đánh dấu từng bước đã xong. |
+
+<a id="video-demo"></a>
+
+### ▶️ Video demo
+
+**[Xem hoặc tải video demo Orbit (MP4, 1 phút 25 giây)](https://github.com/imkhari/Orbit/releases/download/v1.0.1-beta.1/Orbit-1.0.1-demo.mp4)**
+
+Quay từ APK 1.0.1 trên Android Emulator. Video minh họa luồng ghi việc, chia bước, tập trung, hoàn thành bước đầu, lưu điểm dừng và xem tiến bộ tuần.
 
 ---
 
@@ -248,7 +257,7 @@ Commit dùng tiền tố Conventional Commits như `feat:`, `fix:` và `docs:`.
 Xem [báo cáo chuẩn bị bản nộp 13/12/2026](docs/release-readiness-2026-12-13.md),
 [prompt triển khai](docs/release-preparation-prompt.md) và
 [hướng dẫn backend HTTPS, APK, nghiệm thu và video](docs/release-handoff.md).
-Đã có APK preview ký thành công; **chưa có video và chưa nghiệm thu điện thoại thật**. Xem [kết quả provider/APK 14/12](docs/provider-release-verification-2026-12-14.md) và [kịch bản quay demo](docs/orbit-demo-recording-2026-12-14.md).
+Đã có APK preview đã ký và [video demo](#video-demo). **Nghiệm thu điện thoại thật còn chờ.** Xem [kết quả provider/APK 14/12](docs/provider-release-verification-2026-12-14.md).
 
 Xem [báo cáo micro-step, PII và offline ngày 04/12](docs/offline-privacy-hardening-2026-12-04.md) và [hướng dẫn tài khoản, môi trường, migration, backup và đồng bộ phiên tập trung](docs/beta-readiness.md). Chốt môi trường: SQLite local, Neon PostgreSQL cho bản deploy và Render chạy backend; không tự sao chép dữ liệu local lên cloud. Xem [hướng dẫn Render/Neon](docs/render-deployment.md).
 
@@ -256,4 +265,4 @@ Backend demo đã Live: [health HTTPS](https://orbit-api-qxaz.onrender.com/api/v
 
 📱 **[Tải APK Orbit 1.0.1 beta](https://github.com/imkhari/Orbit/releases/download/v1.0.1-beta.1/Orbit-1.0.1-preview-6ecfeb8.apk)** — bản preview đã ký và trỏ Render, chưa phải stable release. [Hash APK, hướng dẫn cài và giới hạn](docs/apk-preview-verification-2026-12-14.md). Render Free có thể cần chờ thức lại khi mở app sau thời gian không dùng.
 
-🏷️ **[GitHub prerelease v1.0.1-beta.1](https://github.com/imkhari/Orbit/releases/tag/v1.0.1-beta.1)** — APK và checksum đã đính kèm; tag khớp source APK `6ecfeb8`. PR [#12](https://github.com/imkhari/Orbit/pull/12) đã merge vào main, [CI main xanh](https://github.com/imkhari/Orbit/actions/runs/49214141112). **Chưa có video, chưa nghiệm thu điện thoại thật.**
+🏷️ **[GitHub prerelease v1.0.1-beta.1](https://github.com/imkhari/Orbit/releases/tag/v1.0.1-beta.1)** có APK, checksum và video demo. Tag khớp source APK `6ecfeb8`. PR [#12](https://github.com/imkhari/Orbit/pull/12) đã merge vào main. [CI của bản bàn giao](https://github.com/imkhari/Orbit/actions/runs/49215466077).
